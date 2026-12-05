@@ -60,8 +60,8 @@ struct KeyboardGuideView: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
+                        .accessibilityIdentifier("wide-alignment-flick")
                     }
-                    .accessibilityIdentifier("wide-alignment-flick")
                     LabeledContent("QWERTY") {
                         Picker("QWERTY", selection: $qwertyWideAlignment) {
                             ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
@@ -70,8 +70,8 @@ struct KeyboardGuideView: View {
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
+                        .accessibilityIdentifier("wide-alignment-qwerty")
                     }
-                    .accessibilityIdentifier("wide-alignment-qwerty")
                 } header: {
                     Text("広い画面での位置")
                 } footer: {
