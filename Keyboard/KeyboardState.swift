@@ -113,11 +113,28 @@ final class KeyboardState: ObservableObject {
 
     private var proxy: (any UITextDocumentProxy)? { proxyOverride ?? controller?.textDocumentProxy }
     /// The conversion engine. Loading the dictionary runs, so do not create it until the first input.
-    /// Recreating it reloads the dictionary each time and memory grows, so create just one per process and reuse it
+    /// Recreating it reloads the dictionary each time and memory grows, so create just one per process and reuse it.
+    /// The engine is not thread-safe: every access to it (and to the user dictionary bookkeeping below) happens on
+    /// `converterQueue`. Candidate requests run there asynchronously so that typing does not wait for conversion;
+    /// everything else uses `converterQueue.sync` from the main thread
     private static var sharedConverter: KanaKanjiConverter?
+    private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
+    /// Whether candidate requests run on `converterQueue` without blocking the main thread.
+    /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
+    static var convertsInBackground = true
     private var converterStorage: KanaKanjiConverter? {
-        get { Self.sharedConverter }
-        set { Self.sharedConverter = newValue }
+        get {
+            #if DEBUG
+            dispatchPrecondition(condition: .onQueue(Self.converterQueue))
+            #endif
+            return Self.sharedConverter
+        }
+        set {
+            #if DEBUG
+            dispatchPrecondition(condition: .onQueue(Self.converterQueue))
+            #endif
+            Self.sharedConverter = newValue
+        }
     }
     private var converter: KanaKanjiConverter {
         if let converterStorage {
@@ -130,7 +147,7 @@ final class KeyboardState: ObservableObject {
         converterStorage = converter
         // A newly created conversion engine does not yet have the user dictionary
         Self.importedUserDictionary = nil
-        syncUserDictionary()
+        syncUserDictionaryOnQueue()
         return converter
     }
 
@@ -139,10 +156,14 @@ final class KeyboardState: ObservableObject {
 
     /// When the keyboard terminates, release everything large (memory is freed even if this state remains held by something)
     func tearDown() {
-        if isComposing {
-            converterStorage?.stopComposition()
+        let wasComposing = isComposing
+        cancelCandidateRequests()
+        Self.converterQueue.sync {
+            if wasComposing {
+                converterStorage?.stopComposition()
+            }
+            converterStorage?.commitUpdateLearningData()
         }
-        converterStorage?.commitUpdateLearningData()
         composing = ComposingText()
         candidates = []
         completions = []
@@ -159,15 +180,15 @@ final class KeyboardState: ObservableObject {
         if !isEmojiVisible {
             emoji.releaseCache()
         }
-        guard !isComposing, converterStorage != nil else { return }
-        guard includingConverter else {
+        guard !isComposing else { return }
+        Self.converterQueue.sync {
+            guard converterStorage != nil else { return }
             converterStorage?.commitUpdateLearningData()
-            return
+            guard includingConverter else { return }
+            converterStorage = nil
+            Self.importedUserDictionary = nil
+            KeyboardLog.add("変換エンジンを解放（\(reason)）")
         }
-        converterStorage?.commitUpdateLearningData()
-        converterStorage = nil
-        Self.importedUserDictionary = nil
-        KeyboardLog.add("変換エンジンを解放（\(reason)）")
     }
     private var composing = ComposingText()
 
@@ -205,21 +226,24 @@ final class KeyboardState: ObservableObject {
         if alignment != wideAlignment {
             wideAlignment = alignment
         }
-        Self.userDictionary = UserDictionaryStore.load()
-        syncUserDictionary()
+        let dictionary = UserDictionaryStore.load()
+        Self.converterQueue.sync {
+            Self.userDictionary = dictionary
+            syncUserDictionaryOnQueue()
+        }
         resetLearningIfRequested()
     }
 
     // MARK: - User dictionary
 
-    /// Words registered in the app (reloaded each time the keyboard appears)
+    /// Words registered in the app (reloaded each time the keyboard appears). Accessed only on `converterQueue`
     private static var userDictionary: [UserDictionaryEntry] = []
-    /// The words already put into the current conversion engine (not re-added if unchanged)
+    /// The words already put into the current conversion engine (not re-added if unchanged). Accessed only on `converterQueue`
     private static var importedUserDictionary: [UserDictionaryEntry]?
 
     /// Put the registered words into the conversion engine. If the engine has not been created yet, they are put in when it is created
-    /// (the dictionary is not loaded just for the user dictionary)
-    private func syncUserDictionary() {
+    /// (the dictionary is not loaded just for the user dictionary). Call on `converterQueue`
+    private func syncUserDictionaryOnQueue() {
         guard let converter = converterStorage, Self.importedUserDictionary != Self.userDictionary else { return }
         converter.importDynamicUserDictionary(Self.dicdata(for: Self.userDictionary))
         Self.importedUserDictionary = Self.userDictionary
@@ -244,10 +268,14 @@ final class KeyboardState: ObservableObject {
         guard LearningReset.shouldReset(requested: requested, handled: handled > 0 ? handled : nil, isComposing: isComposing),
               let requested
         else { return }
-        // If the conversion engine keeps what it learned, it writes it back to the file later, so clear inside the engine too
-        converterStorage?.resetMemory()
+        // If the conversion engine keeps what it learned, it writes it back to the file later, so clear inside the engine too.
+        // Remove the files on the converter queue as well, so a learning write from the engine cannot run in between
+        let removal = Self.converterQueue.sync { () -> Result<Int, Error> in
+            converterStorage?.resetMemory()
+            return Result { try LearningReset.removeLearningFiles(in: Self.learningDirectory) }
+        }
         do {
-            let removed = try LearningReset.removeLearningFiles(in: Self.learningDirectory)
+            let removed = try removal.get()
             KeyboardLog.add("変換の学習を消した（ファイル \(removed)個）")
         } catch {
             // If clearing failed, try again the next time the keyboard appears. If it keeps failing, give up after a fixed number of attempts
@@ -664,6 +692,8 @@ final class KeyboardState: ObservableObject {
     }
 
     private func selectNextCandidate() {
+        // The selection must match what is being typed now, so wait for a candidate request still running
+        waitForCandidates()
         guard !candidates.isEmpty else { return }
         selectedCandidate = ((selectedCandidate ?? -1) + 1) % candidates.count
         showSelectedCandidate()
@@ -695,6 +725,7 @@ final class KeyboardState: ObservableObject {
             proxy?.insertText("\n")
             return
         }
+        waitForCandidates()
         if let selectedCandidate {
             // Commit with the selected candidate. If something remains, continue converting it in the candidate list
             choose(selectedCandidate)
@@ -753,12 +784,30 @@ final class KeyboardState: ObservableObject {
 
     private func choose(_ index: Int) {
         guard candidates.indices.contains(index) else { return }
-        let candidate = candidates[index]
+        var candidate = candidates[index]
+        if appliedGeneration < requestedGeneration {
+            // The candidates on screen are for an earlier state of the text (a request for what was typed since is still
+            // running), so how much of the reading they cover may not match any more. Wait for the new candidates and
+            // choose the one with the same text as the one tapped. If it is gone, ignore the tap (the new list is now on screen)
+            let tapped = candidate.text
+            waitForCandidates()
+            if candidates.indices.contains(index), candidates[index].text == tapped {
+                candidate = candidates[index]
+            } else if let same = candidates.first(where: { $0.text == tapped }) {
+                candidate = same
+            } else {
+                KeyboardLog.add("候補のタップを無視（入力が変わって、その候補がなくなった）")
+                return
+            }
+        }
         commitMarkedText(as: candidate.text)
-        converter.setCompletedData(candidate)
         // Conversions chosen in fields such as passwords and card numbers are not kept in learning (so they do not show up later as predictions)
-        if !isSensitiveField {
-            converter.updateLearningData(candidate)
+        let learns = !isSensitiveField
+        Self.converterQueue.sync {
+            converter.setCompletedData(candidate)
+            if learns {
+                converter.updateLearningData(candidate)
+            }
         }
         composing.prefixComplete(composingCount: candidate.composingCount)
         if composing.isEmpty {
@@ -828,6 +877,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func finishComposition() {
+        cancelCandidateRequests()
         composing = ComposingText()
         candidates = []
         isComposing = false
@@ -835,8 +885,16 @@ final class KeyboardState: ObservableObject {
         selectedCandidate = nil
         composingText = ""
         targetText = ""
-        converterStorage?.stopComposition()
-        converterStorage?.commitUpdateLearningData()
+        // Nothing waits for this, so it does not block the keys (unit tests run it in place, to read the saved learning right after)
+        let finish = {
+            Self.sharedConverter?.stopComposition()
+            Self.sharedConverter?.commitUpdateLearningData()
+        }
+        if Self.convertsInBackground {
+            Self.converterQueue.async(execute: finish)
+        } else {
+            Self.converterQueue.sync(execute: finish)
+        }
     }
 
     // MARK: - Display
@@ -856,23 +914,76 @@ final class KeyboardState: ObservableObject {
                 ? NSRange(location: (text as NSString).length, length: 0)
                 : NSRange(location: 0, length: targetLength)
         )
-        let requestStart = Date()
+        composingText = text
+        targetText = target.convertTarget
         // While the range is being shrunk, do not show prediction candidates.
         // Predictions include readings beyond the range ("感じ" for "かん"), so choosing one would overlap the remaining text ("感じじ")
         var requestOptions = options
         requestOptions.requireJapanesePrediction = isWhole
-        candidates = converter.requestCandidates(target, options: requestOptions).mainResults
-        let elapsed = Date().timeIntervalSince(requestStart)
-        if elapsed > 0.3 {
-            KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(target.convertTarget.count)文字）")
+        requestCandidates(for: target, options: requestOptions)
+    }
+
+    // MARK: - Candidate requests
+
+    /// The newest request asked for, and the newest one whose result is on screen (main thread only)
+    private var requestedGeneration = 0
+    private var appliedGeneration = 0
+    private let candidateRequests = CandidateRequests()
+
+    /// Ask the conversion engine for candidates. The keys stay responsive while it works: the result is shown when it
+    /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
+    private func requestCandidates(for target: ComposingText, options requestOptions: ConvertRequestOptions) {
+        requestedGeneration += 1
+        let generation = requestedGeneration
+        candidateRequests.request(generation)
+        let work = { [weak self] in
+            guard let self, self.candidateRequests.isLatest(generation) else { return }
+            let start = Date()
+            let results = self.converter.requestCandidates(target, options: requestOptions).mainResults
+            let elapsed = Date().timeIntervalSince(start)
+            if elapsed > 0.3 {
+                KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(target.convertTarget.count)文字）")
+            }
+            self.candidateRequests.finish(generation, results)
         }
-        composingText = text
-        targetText = target.convertTarget
+        guard Self.convertsInBackground else {
+            Self.converterQueue.sync(execute: work)
+            applyFinishedCandidates()
+            return
+        }
+        Self.converterQueue.async {
+            work()
+            DispatchQueue.main.async { [weak self] in
+                self?.applyFinishedCandidates()
+            }
+        }
+    }
+
+    /// Show the result of the latest request if it has arrived (main thread)
+    private func applyFinishedCandidates() {
+        guard let results = candidateRequests.take(requestedGeneration), isComposing else { return }
+        appliedGeneration = requestedGeneration
+        candidates = results
         // While the candidate list is open, keep the first candidate selected even after the range changes
         selectedCandidate = isCandidatePanelOpen && !candidates.isEmpty ? 0 : nil
         if selectedCandidate != nil {
             showSelectedCandidate()
         }
+    }
+
+    /// Wait for a candidate request that is still running and show its result.
+    /// Used before an action that must match the text being typed now (convert, commit with the selected candidate)
+    func waitForCandidates() {
+        guard isComposing, appliedGeneration < requestedGeneration else { return }
+        Self.converterQueue.sync {}
+        applyFinishedCandidates()
+    }
+
+    /// Forget requests still running (their results are not shown)
+    private func cancelCandidateRequests() {
+        requestedGeneration += 1
+        appliedGeneration = requestedGeneration
+        candidateRequests.request(requestedGeneration)
     }
 
     private func showMarkedText(_ text: String) {
@@ -911,5 +1022,44 @@ enum ExternalTextChange {
         // If there is selected text (such as a part added by completion), it is not empty
         guard observation.selectedLength == 0, !observation.hasText else { return .recheck }
         return .discard
+    }
+}
+
+/// Hand-over between the main thread and the converter queue for candidate requests (lock-protected)
+private final class CandidateRequests {
+    private let lock = NSLock()
+    private var latest = 0
+    private var finished: (generation: Int, candidates: [Candidate])?
+
+    /// Record the newest request (requests older than this are skipped or discarded)
+    func request(_ generation: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        latest = generation
+        if let finished, finished.generation != generation {
+            self.finished = nil
+        }
+    }
+
+    func isLatest(_ generation: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return latest == generation
+    }
+
+    func finish(_ generation: Int, _ candidates: [Candidate]) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard latest == generation else { return }
+        finished = (generation, candidates)
+    }
+
+    /// The result for the given request, once (nil if it has not arrived or was replaced)
+    func take(_ generation: Int) -> [Candidate]? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let finished, finished.generation == generation else { return nil }
+        self.finished = nil
+        return finished.candidates
     }
 }
