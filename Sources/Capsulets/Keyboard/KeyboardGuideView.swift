@@ -29,9 +29,6 @@ struct KeyboardGuideView: View {
                     NavigationLink("定型文") {
                         SnippetListView()
                     }
-                    NavigationLink("キーボードのログ") {
-                        KeyboardLogView()
-                    }
                 }
                 Section {
                     Picker("キーボードの色", selection: $accentColor) {
@@ -121,6 +118,13 @@ struct KeyboardGuideView: View {
                     Text("データの引き継ぎ")
                 } footer: {
                     Text("定型文・登録した単語・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文と単語が足され、設定はファイルのものに変わります。変換の学習は入りません。")
+                }
+                // Rarely used (for troubleshooting), so it sits at the bottom
+                Section {
+                    NavigationLink("キーボードのログ") {
+                        KeyboardLogView()
+                    }
+                    .accessibilityIdentifier("keyboard-log")
                 }
             }
             .navigationTitle("キーボード")

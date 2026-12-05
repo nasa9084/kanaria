@@ -53,6 +53,13 @@ class AppUITestCase: XCTestCase {
         _ = target.wait(for: .notRunning, timeout: 30)
     }
 
+    /// Scroll the screen up until it appears (the settings screen is tall)
+    func scrollTo(_ target: XCUIElement) {
+        for _ in 0..<8 where !(target.exists && target.isHittable) {
+            app.swipeUp()
+        }
+    }
+
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -153,7 +160,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
     func testKeyboardLogShowsAndClears() {
         launch("keyboard", environment: ["LOG_LINES": "テストの1行目|⚠️ テストの警告"])
-        app.buttons["キーボードのログ"].tap()
+        // The log link is the last row of the settings screen
+        let link = element("keyboard-log")
+        assertExists(app.navigationBars.firstMatch, "キーボードの画面が出ない")
+        scrollTo(link)
+        assertExists(link, "「キーボードのログ」が出ない")
+        link.tap()
         assertExists(text(containing: "テストの1行目"), "ログが出ない")
         assertExists(text(containing: "テストの警告"), "ログが出ない")
         app.buttons["消去"].firstMatch.tap()
@@ -172,13 +184,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
 /// The user dictionary (registering words) and the operation to clear conversion learning
 final class UserDictionaryUITests: AppUITestCase {
-    /// Scroll the screen up until it appears (the settings screen is tall)
-    private func scrollTo(_ target: XCUIElement) {
-        for _ in 0..<8 where !(target.exists && target.isHittable) {
-            app.swipeUp()
-        }
-    }
-
     /// Open "Register words" from the settings screen
     private func openDictionary() {
         let link = element("user-dictionary")

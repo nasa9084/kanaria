@@ -8,6 +8,11 @@ final class KeyboardAppUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["キーボード"].waitForExistence(timeout: 30), "キーボードの画面が出ない")
         XCTAssertTrue(app.buttons["定型文"].exists, "定型文の入口がない")
-        XCTAssertTrue(app.buttons["キーボードのログ"].exists, "ログの入口がない")
+        // The log link is the last row, so scroll down to it
+        let log = app.buttons["キーボードのログ"]
+        for _ in 0..<8 where !(log.exists && log.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(log.exists, "ログの入口がない")
     }
 }
