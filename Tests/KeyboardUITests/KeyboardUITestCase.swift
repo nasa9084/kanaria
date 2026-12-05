@@ -69,7 +69,17 @@ class KeyboardUITestCase: XCTestCase {
     private func terminateAndWait(_ target: XCUIApplication) {
         // Only for a running instance (an app that is not installed reports notRunning or unknown)
         guard [.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(target.state) else { return }
-        target.terminate()
+        // The instance can exit between the state check and terminate() (seen as "Failed to terminate ...:0" when the
+        // previous test's app went away). That is the state we want, so do not let it fail the test.
+        // Whether the app is really gone is checked by waiting for notRunning, and launch() reports a real problem
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        let continued = continueAfterFailure
+        continueAfterFailure = true
+        XCTExpectFailure("終わりかけのアプリの terminate が失敗することがある", options: options) {
+            target.terminate()
+        }
+        continueAfterFailure = continued
         _ = target.wait(for: .notRunning, timeout: 30)
     }
 
