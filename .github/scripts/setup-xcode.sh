@@ -16,4 +16,6 @@ curl -fsSL -o "$tmp/xcodegen.zip" \
 echo "$XCODEGEN_SHA256  $tmp/xcodegen.zip" | shasum -a 256 -c -
 rm -rf "$tmp/xcodegen"
 unzip -q "$tmp/xcodegen.zip" -d "$tmp"
+# The Zenzai model is bundled as a resource, so fetch it before generating the project
+"$(dirname "$0")/fetch-zenzai-model.sh"
 "$tmp/xcodegen/bin/xcodegen" generate
