@@ -1,6 +1,6 @@
 import XCTest
 
-/// Tests that use the real keyboard extension (CapsuletsKeyboard) in Capsulets' test-typing field.
+/// Tests that use the real keyboard extension (KeyboardAppExtension) in Kanaria's test-typing field.
 /// The keyboard must be enabled in the simulator settings (extension-e2e in .github/scripts/run-tests.sh).
 /// Full Access stays off (the default).
 ///
@@ -48,7 +48,7 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
         print("E2E[\(when)] SpringBoard の keyboard を含む要素: \(globe)")
     }
 
-    /// Open the "Keyboard" tab's test-typing field and wait for the Capsulets keyboard to appear.
+    /// Open the test-typing field and wait for the Kanaria keyboard to appear.
     ///
     /// If the extension does not start in time, iOS shows the standard keyboard of the same language (Japanese kana) instead
     /// (this happened on CI right after restarting the simulator, and after a test that used the emoji list).
@@ -77,23 +77,30 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
         }
         logKeyboardElements("見つからない")
         attachScreen("no-keyboard")
-        XCTFail("Capsulets のキーボードのキー（flick-あ）が見えない", file: file, line: line)
+        XCTFail("Kanaria のキーボードのキー（flick-あ）が見えない", file: file, line: line)
         return false
     }
 
-    /// Open the "Keyboard" tab and select the test-typing field
-    func focusTextView(file: StaticString, line: UInt) -> Bool {
-        // The element type of the tab changes with the iOS version, so find it by name
+    /// Show the keyboard screen (with the test-typing field).
+    /// Kanaria shows it directly. Only if the screen is not there (hosted in a tab bar), tap the "キーボード" tab
+    func showKeyboardScreen() -> Bool {
+        if textView.waitForExistence(timeout: 30) { return true }
+        // The element type of a tab changes with the iOS version, so find it by name
         let tab = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@ AND elementType != %d", "キーボード", XCUIElement.ElementType.navigationBar.rawValue))
             .firstMatch
-        guard tab.waitForExistence(timeout: 30) else {
-            print("E2E[タブなし]\n" + app.debugDescription.split(separator: "\n").prefix(120).joined(separator: "\n"))
-            attachScreen("no-tab")
+        guard tab.exists else {
+            print("E2E[画面なし]\n" + app.debugDescription.split(separator: "\n").prefix(120).joined(separator: "\n"))
+            attachScreen("no-keyboard-screen")
             return false
         }
         tab.tap()
-        guard textView.waitForExistence(timeout: 15) else { return false }
+        return textView.waitForExistence(timeout: 15)
+    }
+
+    /// Show the keyboard screen and select the test-typing field
+    func focusTextView(file: StaticString, line: UInt) -> Bool {
+        guard showKeyboardScreen() else { return false }
         textView.tap()
         return true
     }
@@ -296,7 +303,7 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
 final class KeyboardExtensionE2ETests: KeyboardExtensionE2ETestCase {
     /// The test that runs first (first by name). Do the extension's first launch, right after restarting the simulator, here
     func test0WarmUpKeyboard() {
-        XCTAssertTrue(openOurKeyboard(), "Capsulets のキーボードが出ない")
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
         // Also finish preparing the conversion engine (the first character loads the dictionary)
         flick("あ")
         XCTAssertTrue(waitForText("value == %@", "あ", timeout: 30), "最初の 1 文字が入らない（欄: \(text)）")
@@ -493,7 +500,7 @@ final class KeyboardExtensionE2ETests: KeyboardExtensionE2ETestCase {
 final class KeyboardExtensionFlickE2ETests: KeyboardExtensionE2ETestCase {
     /// Even when only this class is run, do the extension's first launch here
     func test0WarmUpKeyboard() {
-        XCTAssertTrue(openOurKeyboard(), "Capsulets のキーボードが出ない")
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
         // Also finish preparing the conversion engine (the first character loads the dictionary)
         flick("あ")
         XCTAssertTrue(waitForText("value == %@", "あ", timeout: 30), "最初の 1 文字が入らない（欄: \(text)）")
@@ -540,12 +547,12 @@ final class KeyboardExtensionFlickE2ETests: KeyboardExtensionE2ETestCase {
 }
 
 /// User dictionary test (suite extension-e2e-dictionary).
-/// Register a word in the app's "Register words" (the only keyboard usable in the simulator is Capsulets', so
+/// Register a word in the app's "Register words" (the only keyboard usable in the simulator is Kanaria's, so
 /// the text field is also typed with this keyboard), then type the reading in the test-typing field and check that the registered word appears as a candidate
 final class KeyboardExtensionUserDictionaryE2ETests: KeyboardExtensionE2ETestCase {
     /// Even when only this class is run, do the extension's first launch here
     func test0WarmUpKeyboard() {
-        XCTAssertTrue(openOurKeyboard(), "Capsulets のキーボードが出ない")
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
         flick("あ")
         XCTAssertTrue(waitForText("value == %@", "あ", timeout: 30), "最初の 1 文字が入らない（欄: \(text)）")
         clear()
@@ -578,15 +585,10 @@ final class KeyboardExtensionUserDictionaryE2ETests: KeyboardExtensionE2ETestCas
         let word = "えええ"
         let reading = "ううう"
 
-        // 1. Add the word with "Register words" in the "Keyboard" tab
-        let tab = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@ AND elementType != %d", "キーボード", XCUIElement.ElementType.navigationBar.rawValue))
-            .firstMatch
-        guard tab.waitForExistence(timeout: 30) else { return XCTFail("「キーボード」タブが出ない") }
-        tab.tap()
+        // 1. Add the word with "Register words" on the keyboard screen
+        guard showKeyboardScreen() else { return XCTFail("キーボードの画面が出ない") }
         let link = element("user-dictionary")
         // Rows below the fold are not in the accessibility tree yet, so scroll before waiting for the link
-        _ = textView.waitForExistence(timeout: 15)
         scrollTo(link)
         guard link.waitForExistence(timeout: 15) else {
             attachScreen("dictionary-link-missing")

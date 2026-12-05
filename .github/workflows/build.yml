@@ -1,0 +1,88 @@
+name: Build
+
+# Check that Kanaria builds and that the built app contains only the permissions and settings it uses.
+# Nothing is published from here (distribution is TestFlight only: testflight.yml)
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Grant no permissions by default. Give only the needed permissions to the jobs that need them
+permissions: {}
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MARKETING_VERSION: "1.0"
+
+jobs:
+  # The build runs code fetched from outside (dependencies such as the conversion engine, and XcodeGen),
+  # so this job gets read-only permissions and no persisted token
+  build:
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Select the newest Xcode and install XcodeGen (pinned version, hash-checked), then generate the project
+      - name: Set up Xcode and generate the project
+        run: .github/scripts/setup-xcode.sh
+
+      - name: Build (unsigned)
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          start=$SECONDS
+          xcodebuild \
+            -project Kanaria.xcodeproj \
+            -scheme Kanaria \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          echo "- Kanaria のビルド: $((SECONDS - start)) 秒" >> "$GITHUB_STEP_SUMMARY"
+
+      # Check that the app and its extension contain only the permissions and settings they use
+      - name: Check the built app
+        run: |
+          P=build/Build/Products/Release-iphoneos
+          APP=KeyboardApp.app
+          EXT=KeyboardApp.app/PlugIns/KeyboardAppExtension.appex
+          fail=0
+          get() { /usr/libexec/PlistBuddy -c "Print :$2" "$P/$1/Info.plist" 2>/dev/null; }
+          expect() { if [ "$2" != "$3" ]; then echo "::error::$1: 「$3」のはずが「$2」"; fail=1; fi; }
+          for target in "$APP" "$EXT"; do
+            echo "$target: $(get "$target" CFBundleIdentifier) / $(get "$target" CFBundleDisplayName)"
+            [ -f "$P/$target/PrivacyInfo.xcprivacy" ] || { echo "::error::$target に PrivacyInfo.xcprivacy がない"; fail=1; }
+            expect "$target CFBundleURLTypes" "$(get "$target" CFBundleURLTypes)" ""
+            # iPhone only (UIDeviceFamily = [1]). With iPad, App Store Connect requires all four orientations
+            expect "$target UIDeviceFamily:0" "$(get "$target" UIDeviceFamily:0)" 1
+            expect "$target UIDeviceFamily:1" "$(get "$target" UIDeviceFamily:1)" ""
+          done
+          expect "KeyboardApp CFBundleIdentifier" "$(get "$APP" CFBundleIdentifier)" tech.web-apps.kanaria
+          expect "KeyboardAppExtension CFBundleIdentifier" "$(get "$EXT" CFBundleIdentifier)" tech.web-apps.kanaria.keyboard
+          expect "KeyboardApp ITSAppUsesNonExemptEncryption" "$(get "$APP" ITSAppUsesNonExemptEncryption)" false
+          # No location permission and no background modes
+          expect "KeyboardApp UIBackgroundModes" "$(get "$APP" UIBackgroundModes)" ""
+          expect "KeyboardApp NSLocationWhenInUseUsageDescription" "$(get "$APP" NSLocationWhenInUseUsageDescription)" ""
+          expect "KeyboardApp NSLocationAlwaysAndWhenInUseUsageDescription" "$(get "$APP" NSLocationAlwaysAndWhenInUseUsageDescription)" ""
+          # Exactly one extension: the keyboard
+          expect "KeyboardApp PlugIns" "$(ls "$P/$APP/PlugIns")" KeyboardAppExtension.appex
+          expect "KeyboardAppExtension RequestsOpenAccess" \
+            "$(get "$EXT" NSExtension:NSExtensionAttributes:RequestsOpenAccess)" true
+          for target in "$APP" "$EXT"; do
+            [ -f "$P/$target/ja.lproj/InfoPlist.strings" ] || { echo "::error::$target に日本語の名前がない"; fail=1; }
+          done
+          exit $fail

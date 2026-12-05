@@ -3,26 +3,22 @@ import XCTest
 
 /// The part that builds the App Group ID from the Bundle ID
 final class AppGroupTests: XCTestCase {
-    func testCapsuletsKeyboardExtensionUsesBaseGroup() {
-        XCTAssertEqual(AppGroup.groupID(forBundleID: "com.nasa9084.capsulets.Keyboard"), "group.com.nasa9084.capsulets")
-    }
-
-    func testKanariaLowercaseKeyboardExtensionUsesAppGroup() {
+    func testLowercaseKeyboardExtensionUsesAppGroup() {
         XCTAssertEqual(AppGroup.groupID(forBundleID: "tech.web-apps.kanaria.keyboard"), "group.tech.web-apps.kanaria")
     }
 
-    func testWidgetsExtensionUsesAppGroup() {
-        XCTAssertEqual(AppGroup.groupID(forBundleID: "com.nasa9084.capsulets.Widgets"), "group.com.nasa9084.capsulets")
+    func testSuffixIsCaseSensitive() {
+        // The registered App ID is lowercase, so an uppercase suffix is not an extension of this app
+        XCTAssertEqual(AppGroup.groupID(forBundleID: "tech.web-apps.kanaria.Keyboard"), "group.tech.web-apps.kanaria.Keyboard")
     }
 
     func testAppWithoutSuffixKeepsItsBundleID() {
         XCTAssertEqual(AppGroup.groupID(forBundleID: "tech.web-apps.kanaria"), "group.tech.web-apps.kanaria")
-        XCTAssertEqual(AppGroup.groupID(forBundleID: "com.nasa9084.capsulets"), "group.com.nasa9084.capsulets")
     }
 
-    func testSideStoreTeamIDSuffixIsKept() {
-        // SideStore appends the team ID, so the extension suffix is not at the end and nothing is removed
-        XCTAssertEqual(AppGroup.groupID(forBundleID: "com.nasa9084.capsulets.Keyboard.ABCDE12345"),
-                       "group.com.nasa9084.capsulets.Keyboard.ABCDE12345")
+    func testTeamIDSuffixIsKept() {
+        // When a re-signer appends the team ID, the extension suffix is not at the end and nothing is removed
+        XCTAssertEqual(AppGroup.groupID(forBundleID: "tech.web-apps.kanaria.keyboard.ABCDE12345"),
+                       "group.tech.web-apps.kanaria.keyboard.ABCDE12345")
     }
 }

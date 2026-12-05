@@ -1,18 +1,14 @@
 import Foundation
 
-/// Storage shared by the app and its extensions (such as the keyboard) (all capsulets use one App Group).
-/// For split-out apps (the keyboard app), it is an App Group of just that app and its extension.
-/// An app without an App Group (built with NO_APP_GROUP) uses the UserDefaults inside the app
+/// Storage shared by Kanaria and its keyboard extension (the App Group group.<app Bundle ID>)
 enum AppGroup {
-    static let baseBundleID = "com.nasa9084.capsulets"
-    /// The suffix of an extension's Bundle ID (stripped to get back to the main app's Bundle ID).
-    /// ".keyboard" (lowercase) is the Kanaria extension. An App ID registered with Apple must match exactly, including case,
-    /// and the one registered was lowercase, so Kanaria's extension uses lowercase. The Capsulets main app's extension is ".Keyboard"
-    static let extensionBundleSuffixes = [".Keyboard", ".keyboard", ".Widgets"]
+    static let baseBundleID = "tech.web-apps.kanaria"
+    /// The suffix of the extension's Bundle ID (stripped to get back to the app's Bundle ID).
+    /// An App ID registered with Apple must match exactly, including case, and the one registered is lowercase
+    static let extensionBundleSuffixes = [".keyboard"]
 
-    /// SideStore re-signs with the Team ID appended to the Bundle ID and the App Group ID.
-    /// (Example: com.nasa9084.capsulets.ABCDE12345 / group.com.nasa9084.capsulets.ABCDE12345)
-    /// Building the App Group ID from the running Bundle ID gives a match in either environment.
+    /// Build the App Group ID from the running Bundle ID, so the app, the extension and the test hosts
+    /// (each with its own Bundle ID and App Group) all find their group.
     static var id: String {
         groupID(forBundleID: Bundle.main.bundleIdentifier ?? baseBundleID)
     }
@@ -29,16 +25,11 @@ enum AppGroup {
     }
 
     static var defaults: UserDefaults {
-        #if NO_APP_GROUP
-        // There is no extension to share with, so no App Group is attached
-        return .standard
-        #else
-        return UserDefaults(suiteName: id) ?? .standard
-        #endif
+        UserDefaults(suiteName: id) ?? .standard
     }
 }
 
-/// Prefix keys per capsulet so names do not collide within the same UserDefaults
+/// Prefix keys per feature (for example "keyboard.") so names do not collide within the same UserDefaults
 struct CapsuletStorage {
     let prefix: String
 

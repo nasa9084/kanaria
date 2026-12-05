@@ -1,63 +1,43 @@
-# Capsulets
+# Kanaria（カナリア）
 
-自分用の小さなアプリ（capsulet）をひとつにまとめたiOSアプリ。画面下部のタブで capsulet を切り替える。
+自作の日本語入力キーボード（iOS）。フリックと QWERTY、定型文、ユーザー辞書、絵文字。かな漢字変換は [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) を使う。
 
-| capsulet | 内容 |
+アプリ（`KeyboardApp`）は使い方・試し打ち・設定・定型文・単語の登録・ログの画面で、キーボード本体は拡張機能（`KeyboardAppExtension`）。
+
+| | Bundle ID |
 | --- | --- |
-| ごはんくじ | 食事の候補を複数選んで、ボタンを押すとその中から1つ選ばれる |
-| 足あと | 位置をバックグラウンドで記録して、時間から・地図から調べる。記録は端末の中だけに保存 |
-| キーボード | 日本語入力キーボード（フリック）の使い方と試し打ち、定型文の登録。キーボード本体は拡張機能 `CapsuletsKeyboard` |
-
-GitHub Actionsで未署名のIPAをビルドし、SideStoreで無料Apple IDで署名してiPhoneにインストールする。
-
-## 構成
-
-- `project.yml` — XcodeGenの定義（Actions上で `.xcodeproj` を生成する。プロジェクトファイルはコミットしない）
-- `Sources/App/` — タブの土台。`Capsulet.swift` の `CapsuletRegistry` に並べたものがタブになる
-- `Sources/Capsulets/<名前>/` — 各 capsulet の画面
-- `Shared/` — データまわりのコード（ウィジェットを作るときは拡張機能と共有する）
-  - `AppGroup.swift` — 共有の保存先。capsulet ごとに `CapsuletStorage(prefix:)` でキーに接頭辞を付ける
-  - `Shared/<名前>/` — 各 capsulet のデータ
-- `Keyboard/` — 日本語入力キーボード（拡張機能）。かな漢字変換は [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) を使う
-- `tools/draw_icon.py` — アイコン（`icon.png` と AppIcon）を生成する
-- `.github/workflows/build.yml` — mainへのpushでビルドし、次を行う
-  - `build-<番号>` リリースに `Capsulets.ipa` を添付
-  - `source` リリースの `source.json`（SideStore用ソース）を最新ビルドで上書き
-
-## 分けたアプリ（準備中）
-
-App Store に出すために、同じソースから別のアプリも作れるようにしてある（まだ配布しない。`build.yml` がビルドできるかだけを確かめる）。
-
-- Kanaria（カナリア）: キーボードだけ。ターゲットは `KeyboardApp`（＋ `KeyboardAppExtension`）、`Apps/KeyboardApp/`。Bundle ID `tech.web-apps.kanaria`（拡張機能 `tech.web-apps.kanaria.keyboard`）
-- Wherebook（足あと）: 足あとだけ。ターゲットは `LocationLogApp`、`Apps/LocationLogApp/`。Bundle ID `tech.web-apps.wherebook`
-- `CapsuletsLite`: キーボードと足あとを外した Capsulets（今はごはんくじだけ。Bundle ID `tech.web-apps.capsulets`）
-- Bundle ID とチーム ID は `project.yml` の先頭。Kanaria と Wherebook は `.github/workflows/testflight.yml` を手で動かすと TestFlight へ送れる（準備ができるまでは何もせずに終わる）。残っている作業は `docs/app-store-readiness.md`
-
-## capsulet の足し方
-
-1. `Sources/Capsulets/<名前>/` に画面を作る
-2. `Sources/App/Capsulet.swift` の `CapsuletRegistry.all` に追加する（タブ名・SF Symbolsのアイコン・画面）。`CapsuletsLite` にも入れるなら、`CAPSULETS_LITE` の側の一覧と、`project.yml` の `CapsuletsLite` のソースにも足す
-3. 保存するデータがあれば `CapsuletStorage(prefix: "<名前>")` を使う（`@AppStorage` を使うときもキーに `<名前>.` を付ける）
-4. ウィジェットを作るなら、すべての capsulet で1つのウィジェット拡張機能にまとめる（App IDを増やさないため）。ごはんくじのウィジェットを入れていたときの構成は git の履歴にある
-
-## 外からのデータ読み込み
-
-`capsulets://import/<capsulet id>?data=<base64url の JSON>` を開くと、確認ダイアログのあとでその capsulet にデータを読み込む（`Capsulet` の `importer` で受け付ける）。
-
-- 旧アプリ「ごはんくじ」（nasa9084/fortune-meal）のメニューの「Capsulets へ移行」がこれを使う
+| アプリ | `tech.web-apps.kanaria` |
+| キーボード拡張機能 | `tech.web-apps.kanaria.keyboard` |
+| App Group（アプリと拡張機能で共有） | `group.tech.web-apps.kanaria` |
 
 ## インストール
 
-1. リポジトリは**public**のままにする（SideStoreが認証なしでリリースからダウンロードするため）
-2. SideStoreの Sources → ＋ で次のURLを追加し、「Capsulets」をインストール
-   `https://github.com/nasa9084/capsulets/releases/download/source/source.json`
-3. 初回のダイアログでは「Keep App Extensions (Register App ID for Each Extension)」を選ぶ
-4. キーボードを使うには、設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 で「Capsulets」を選ぶ
+TestFlight で配る（App Store に出す準備中。残りは `docs/app-store-readiness.md`）。
 
-## 更新
+1. TestFlight アプリから Kanaria を入れる
+2. 設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 で「カナリア」を選ぶ
+3. タイプ音・クリップボード・ログを使うなら、同じ画面で「フルアクセスを許可」をオンにする（なくてもキーボードとして使える）
 
-- mainにpushするとビルド番号が上がる。SideStoreの「My Apps」を下に引っぱって更新するとアップデートが表示される（タップで更新）
+Capsulets（SideStore）のキーボードから移るときは、Capsulets のキーボードのタブ → データの引き継ぎ で書き出し、Kanaria の同じ欄で読み込む（定型文・登録した単語・設定）。
 
-## 注意
+## 構成
 
-- 無料Apple IDでは同時に有効なアプリが3つまで（SideStore自身を含む）。App IDは本体とキーボードで2つ使う
+- `project.yml` — XcodeGen の定義（Actions 上で `Kanaria.xcodeproj` を生成する。プロジェクトファイルはコミットしない）
+- `Apps/KeyboardApp/` — アプリの `@main`、プライバシーマニフェスト、日本語の名前（`ja.lproj`）
+- `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェストと日本語の名前（`Info.plist` は XcodeGen が作る）
+- `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
+- `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
+- `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル。フォルダ名は分ける前（Capsulets）のまま
+- `Tests/` — テスト（`docs/testing.md`）
+- `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き
+
+## CI
+
+- `.github/workflows/build.yml` — PR と main への push で、署名なしの Release ビルドと、アプリ・拡張機能の Info.plist の確認。何も配布しない
+- `.github/workflows/test.yml` — PR と push では `unit smoke`、毎晩と手動の `all` ですべてのスイート（`docs/testing.md`）
+- `.github/workflows/testflight.yml` — 手動でだけ動く。main から署名して TestFlight へ送る（Environment `testflight` の秘密の値を使う）。ビルド番号は実行番号＋100
+
+## 履歴
+
+このリポジトリは [nasa9084/capsulets](https://github.com/nasa9084/capsulets) の `aad80714bd8cc67e672a45653e5f517cd4df32e7` から、キーボードに関わるファイルの履歴ごと `git filter-repo` で分けたもの。
+分ける前のコミットのメッセージにある PR の番号は `nasa9084/capsulets#<番号>` に書き換えてある（capsulets の PR を指す）。
