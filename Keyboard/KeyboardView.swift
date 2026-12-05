@@ -302,6 +302,10 @@ struct FlickKey: View {
     var title: String?
     /// Lay out small the characters entered by flicking, below the center character
     var showsFlickHints = false
+    /// A small character in the top right corner (the digit of a QWERTY top-row key)
+    var cornerHint: String?
+    /// For accessibility and tests ("flick-<center character>" if omitted)
+    var identifier: String?
     let flick: FlickModel
     let action: (String) -> Void
 
@@ -333,11 +337,20 @@ struct FlickKey: View {
                 }
             }
             .foregroundStyle(Color.primary)
+            .overlay(alignment: .topTrailing) {
+                if let cornerHint {
+                    Text(cornerHint)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color.secondary)
+                        .padding(.top, 3)
+                        .padding(.trailing, 4)
+                }
+            }
             .accessibilityHidden(true)
             // Touches are received with UIKit (KeyTouch.swift). To accessibility and tests, this looks like a single key
             .overlay {
                 KeyTouchSurface(
-                    identifier: "flick-\(labels[0])",
+                    identifier: identifier ?? "flick-\(labels[0])",
                     label: title ?? labels[0],
                     kind: "フリックキー",
                     began: { point in

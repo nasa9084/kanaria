@@ -70,6 +70,8 @@ final class KeyboardState: ObservableObject {
     var wideAlignment: KeyboardSettings.WideAlignment {
         layout == .qwerty ? qwertyWideAlignment : flickWideAlignment
     }
+    /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
+    @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Whether the conversion candidates are spread over the whole keyboard (opened with the "convert" key while typing)
     @Published private(set) var isCandidatePanelOpen = false
     /// The candidate selected with "convert" / "next candidate"
@@ -122,12 +124,12 @@ final class KeyboardState: ObservableObject {
     /// The engine is not thread-safe: every access to it (and to the user dictionary bookkeeping below) happens on
     /// `converterQueue`. Candidate requests run there asynchronously so that typing does not wait for conversion;
     /// everything else uses `converterQueue.sync` from the main thread
-    private static var sharedConverter: KanaKanjiConverter?
+    private static var sharedConverter: KanaKanjiEngine?
     private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
     /// Whether candidate requests run on `converterQueue` without blocking the main thread.
     /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
     static var convertsInBackground = true
-    private var converterStorage: KanaKanjiConverter? {
+    private var converterStorage: KanaKanjiEngine? {
         get {
             #if DEBUG
             dispatchPrecondition(condition: .onQueue(Self.converterQueue))
@@ -141,13 +143,13 @@ final class KeyboardState: ObservableObject {
             Self.sharedConverter = newValue
         }
     }
-    private var converter: KanaKanjiConverter {
+    private var converter: KanaKanjiEngine {
         if let converterStorage {
             return converterStorage
         }
         KeyboardLog.add("変換エンジンの準備を開始")
         let start = Date()
-        let converter = KanaKanjiConverter.withDefaultDictionary()
+        let converter = KanaKanjiEngine()
         KeyboardLog.add("変換エンジンの準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         converterStorage = converter
         // A newly created conversion engine does not yet have the user dictionary
@@ -226,6 +228,9 @@ final class KeyboardState: ObservableObject {
         let color = Color(hex: KeyboardSettings.accentColor)
         if color != accent {
             accent = color
+        }
+        if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
+            qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         }
         let alignment = KeyboardSettings.wideAlignment
         if alignment != flickWideAlignment {
@@ -951,7 +956,7 @@ final class KeyboardState: ObservableObject {
         let work = { [weak self] in
             guard let self, self.candidateRequests.isLatest(generation) else { return }
             let start = Date()
-            let results = self.converter.requestCandidates(target, options: requestOptions).mainResults
+            let results = self.converter.requestCandidates(target, options: requestOptions)
             let elapsed = Date().timeIntervalSince(start)
             if elapsed > 0.3 {
                 KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(target.convertTarget.count)文字）")

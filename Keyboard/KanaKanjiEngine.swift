@@ -1,0 +1,96 @@
+import Foundation
+import KanaKanjiConverterModuleWithDefaultDictionary
+
+/// The conversion engine used by the keyboard: two AzooKeyKanaKanjiConverter instances side by side.
+///
+/// On iOS the converter corrects typos by default: for direct (flick) input it also reads "た" as "だ", "か" as "が",
+/// "つ" as "っ" and so on, with a small penalty. That helps when a dakuten was forgotten ("ありかとう" → ありがとう),
+/// but a frequent corrected reading often beats what was actually typed ("じかんたったから" → 時間だったから first,
+/// 時間だったがら second), and the corrected variants fill the search beam so that good conversions of the typed
+/// reading (時間経ったから) are not returned at all.
+///
+/// So a second converter with typo correction off converts the typed reading as is, and its best few candidates are
+/// placed right after the first candidate of the correcting converter. Both converters share one instance of the
+/// dictionary files on disk but keep separate lattices, so each one's incremental cache stays consistent.
+/// Not thread-safe: use it from one serial queue only (KeyboardState's converter queue).
+final class KanaKanjiEngine {
+    /// How many candidates of the typed reading go right after the first candidate
+    static let exactCandidateCount = 3
+
+    private let correcting: KanaKanjiConverter
+    /// Created on the first request, so the dictionary is not loaded twice before anything is typed
+    private var exactStorage: KanaKanjiConverter?
+    private var userDictionary: [DicdataElement]?
+
+    init() {
+        correcting = KanaKanjiConverter.withDefaultDictionary()
+    }
+
+    private var exact: KanaKanjiConverter {
+        if let exactStorage {
+            return exactStorage
+        }
+        let start = Date()
+        let converter = KanaKanjiConverter.withDefaultDictionary()
+        if let userDictionary {
+            converter.importDynamicUserDictionary(userDictionary)
+        }
+        KeyboardLog.add("変換エンジン（打ったとおりの読み用）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
+        exactStorage = converter
+        return converter
+    }
+
+    func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+        var correctingOptions = options
+        correctingOptions.needTypoCorrection = true
+        var exactOptions = options
+        exactOptions.needTypoCorrection = false
+        // Learning is read but only the correcting converter writes it (both use the same files)
+        if exactOptions.learningType == .inputAndOutput {
+            exactOptions.learningType = .onlyOutput
+        }
+        let corrected = correcting.requestCandidates(composing, options: correctingOptions).mainResults
+        let typed = exact.requestCandidates(composing, options: exactOptions).mainResults
+        return Self.merge(corrected: corrected, typed: typed)
+    }
+
+    /// The first candidate of the correcting converter, then the best few for the typed reading, then the rest.
+    /// Duplicates (same text) keep their first place
+    static func merge(corrected: [Candidate], typed: [Candidate], typedCount: Int = exactCandidateCount) -> [Candidate] {
+        var seen = Set<String>()
+        var result: [Candidate] = []
+        for candidate in corrected.prefix(1) + typed.prefix(typedCount) + corrected.dropFirst() where seen.insert(candidate.text).inserted {
+            result.append(candidate)
+        }
+        return result
+    }
+
+    func setCompletedData(_ candidate: Candidate) {
+        correcting.setCompletedData(candidate)
+        exactStorage?.setCompletedData(candidate)
+    }
+
+    func updateLearningData(_ candidate: Candidate) {
+        correcting.updateLearningData(candidate)
+    }
+
+    func commitUpdateLearningData() {
+        correcting.commitUpdateLearningData()
+    }
+
+    func stopComposition() {
+        correcting.stopComposition()
+        exactStorage?.stopComposition()
+    }
+
+    func resetMemory() {
+        correcting.resetMemory()
+        exactStorage?.resetMemory()
+    }
+
+    func importDynamicUserDictionary(_ entries: [DicdataElement]) {
+        userDictionary = entries
+        correcting.importDynamicUserDictionary(entries)
+        exactStorage?.importDynamicUserDictionary(entries)
+    }
+}

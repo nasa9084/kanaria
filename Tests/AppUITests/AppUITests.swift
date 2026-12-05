@@ -108,6 +108,11 @@ final class KeyboardSettingsUITests: AppUITestCase {
         launch("keyboard")
         assertExists(app.buttons["左"].firstMatch, "広い画面での位置が出ない")
         app.buttons["左"].firstMatch.tap()
+        // There is a row for flick and one for QWERTY. Choose "full width" for QWERTY (the second "全幅").
+        // Do it before scrolling: rows scrolled out of view leave the accessibility tree
+        let qwertyStretch = app.buttons.matching(NSPredicate(format: "label == %@", "全幅")).element(boundBy: 1)
+        assertExists(qwertyStretch, "QWERTY の位置が出ない")
+        qwertyStretch.tap()
 
         // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
         // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
@@ -117,11 +122,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
             scrollTo(picker)
             XCTAssertTrue(picker.exists, "「\(title)」が出ない")
         }
-
-        // There is a row for flick and one for QWERTY. Choose "full width" for QWERTY (the last "全幅")
-        let qwertyStretch = app.buttons.matching(NSPredicate(format: "label == %@", "全幅")).element(boundBy: 1)
-        assertExists(qwertyStretch, "QWERTY の位置が出ない")
-        qwertyStretch.tap()
 
         relaunch("keyboard")
         assertExists(app.buttons["左"].firstMatch, "設定の画面が出ない")
