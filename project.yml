@@ -9,6 +9,8 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
     SWIFT_VERSION: "5.0"
+    # Zenzai (llama.cpp, marisa-trie) is built with C++ interoperability, so modules that import the converter need it too
+    SWIFT_OBJC_INTEROP_MODE: objcxx
     # Bundle ID of the app. The extension is <this ID>.keyboard (lowercase: the App ID registered with Apple is lowercase,
     # and IDs must match exactly) and the App Group is group.<this ID>.
     # An ID cannot be changed once the app is on the App Store
