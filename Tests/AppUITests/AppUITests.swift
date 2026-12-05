@@ -53,6 +53,13 @@ class AppUITestCase: XCTestCase {
         _ = target.wait(for: .notRunning, timeout: 30)
     }
 
+    /// Scroll the screen up until it appears (the settings screen is tall)
+    func scrollTo(_ target: XCUIElement) {
+        for _ in 0..<8 where !(target.exists && target.isHittable) {
+            app.swipeUp()
+        }
+    }
+
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -104,8 +111,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
         // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch.exists)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "行削除フリックの感度")).firstMatch.exists)
+        // Rows below the fold are not in the accessibility tree yet, so scroll to each first
+        for title in ["キーボードの色", "行削除フリックの感度"] {
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            scrollTo(picker)
+            XCTAssertTrue(picker.exists, "「\(title)」が出ない")
+        }
 
         relaunch("keyboard")
         assertExists(app.buttons["左"], "設定の画面が出ない")
@@ -153,7 +164,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
     func testKeyboardLogShowsAndClears() {
         launch("keyboard", environment: ["LOG_LINES": "テストの1行目|⚠️ テストの警告"])
-        app.buttons["キーボードのログ"].tap()
+        // The log link is the last row of the settings screen
+        let link = element("keyboard-log")
+        assertExists(app.navigationBars.firstMatch, "キーボードの画面が出ない")
+        scrollTo(link)
+        assertExists(link, "「キーボードのログ」が出ない")
+        link.tap()
         assertExists(text(containing: "テストの1行目"), "ログが出ない")
         assertExists(text(containing: "テストの警告"), "ログが出ない")
         app.buttons["消去"].firstMatch.tap()
@@ -172,13 +188,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
 /// The user dictionary (registering words) and the operation to clear conversion learning
 final class UserDictionaryUITests: AppUITestCase {
-    /// Scroll the screen up until it appears (the settings screen is tall)
-    private func scrollTo(_ target: XCUIElement) {
-        for _ in 0..<8 where !(target.exists && target.isHittable) {
-            app.swipeUp()
-        }
-    }
-
     /// Open "Register words" from the settings screen
     private func openDictionary() {
         let link = element("user-dictionary")
