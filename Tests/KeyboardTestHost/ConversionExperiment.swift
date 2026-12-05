@@ -104,26 +104,35 @@ enum ConversionExperiment {
             results.append(perCase)
             report += "EXP \(strategy.name): time total \(Int(total * 1000))ms, worst key \(Int(worst * 1000))ms, memory \(before)→\(footprintMB())MB\n"
         }
-        // Strategy D: B's list, with A's best typo-corrected candidate inserted at index 1
+        // Values of the top candidate with and without typo correction, and strategy F at several thresholds:
+        // keep A's order only if A's top beats B's top by more than T, otherwise B's order with A's top at #2
+        let thresholds: [Float] = [0, 2, 4, 6, 8, 10]
+        var wins = [Int](repeating: 0, count: thresholds.count)
         for (i, c) in cases.enumerated() {
-            let typedKata = katakana(c.typed)
-            func isExact(_ cand: Candidate) -> Bool {
-                cand.data.isEmpty || cand.data.map(\.ruby).joined() == typedKata
-                    || typedKata.hasPrefix(cand.data.map(\.ruby).joined())
+            let a = results[0][i], b = results[1][i]
+            guard let a0 = a.first, let b0 = b.first else { continue }
+            let gap = Float(a0.value) - Float(b0.value)
+            report += "EXP case \(c.typed) → want \(c.intended): A0 \(a0.text) \(a0.value) / B0 \(b0.text) \(b0.value) gap \(gap)\n"
+            for (k, t) in thresholds.enumerated() {
+                var merged: [Candidate]
+                if gap > t {
+                    merged = a
+                    if !merged.prefix(2).contains(where: { $0.text == b0.text }) {
+                        merged.removeAll { $0.text == b0.text }
+                        merged.insert(b0, at: min(1, merged.count))
+                    }
+                } else {
+                    merged = b
+                    merged.removeAll { $0.text == a0.text }
+                    merged.insert(a0, at: min(1, merged.count))
+                }
+                let rank = merged.firstIndex { $0.text == c.intended }
+                if let rank, rank < 2 { wins[k] += 1 }
+                report += "EXP   F(T=\(Int(t))) [\(rank.map { "#\($0 + 1)" } ?? "-")] \(merged.prefix(4).map(\.text).joined(separator: " / "))\n"
             }
-            var merged = Array(results[1][i].prefix(8))
-            if let corrected = results[0][i].first(where: { !isExact($0) }) {
-                merged.removeAll { $0.text == corrected.text }
-                merged.insert(corrected, at: min(1, merged.count))
-            }
-            report += "EXP case \(c.typed) → want \(c.intended)\n"
-            for (s, strategy) in strategies.enumerated() {
-                let list = results[s][i].prefix(5).map(\.text)
-                let rank = results[s][i].firstIndex { $0.text == c.intended }.map { "#\($0 + 1)" } ?? "-"
-                report += "EXP   \(strategy.name.prefix(1)) [\(rank)] \(list.joined(separator: " / "))\n"
-            }
-            let dRank = merged.firstIndex { $0.text == c.intended }.map { "#\($0 + 1)" } ?? "-"
-            report += "EXP   D [\(dRank)] \(merged.prefix(5).map(\.text).joined(separator: " / "))\n"
+        }
+        for (k, t) in thresholds.enumerated() {
+            report += "EXP F(T=\(Int(t))) intended in top 2: \(wins[k])/\(cases.count)\n"
         }
         return report
     }
