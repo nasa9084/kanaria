@@ -254,7 +254,7 @@ final class BackupFileTests: XCTestCase {
     /// A file exported by the old Capsulets app (capsulets- prefix) is read the same way: the name is never checked
     func testFileWithOldCapsuletsNameIsStillRead() throws {
         let url = directory.appending(path: "capsulets-keyboard-2025-12-01.json")
-        try Data(#"{"kind":"keyboard","version":1,"exportedAt":1768003200,"snippets":["a"]}"#.utf8).write(to: url)
+        try Data(#"{"kind":"keyboard","version":1,"exportedAt":1768003200,"snippets":["a"],"settings":{"accentColor":"34C759","wideAlignment":"leading","deleteFlickDistance":48}}"#.utf8).write(to: url)
         let backup = try KeyboardBackup.decode(BackupFile.read(url, maxSize: 1000))
         XCTAssertEqual(backup.snippets, ["a"])
     }
