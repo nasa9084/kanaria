@@ -63,7 +63,10 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 - ユニットテストと UI テストの各スイートは、別々の `xcodebuild test-without-building` で動かす（ビルドは 1 回だけ）
 - `keyboard-ui` と `app-ui` は、さらにテストのクラスごとに別の `xcodebuild` で動かし、失敗したクラスだけもう 1 回動かす。
   シミュレータが固まってテストが時間切れになると、xcodebuild はその回の残りのテストを動かさずに終わる（再試行もされない）ため
+- `smoke` も、キーボードの UI テストとアプリ本体の UI テストを別々の `xcodebuild` で動かし（間でテスト用アプリを終わらせる）、失敗した方だけもう 1 回動かす
 - UI テストは、失敗したものだけもう 1 回動かす（シミュレータがまれにアプリを起動できないため）。2 回とも失敗したら失敗になる。もう 1 回で通ったテストはログの `Test Case ... failed` で分かる
+  - ただし、テストが固まって時間切れになったときは、`xcodebuild` の再試行（`-retry-tests-on-failure`）は動かない。上の「`xcodebuild` ごともう 1 回」で拾う
+- UI テストでアプリを起動する前に、前のアプリが終わりきるのを待つ（終わりきる前に起動すると、起動が固まって `does not have a process ID` で失敗することがあった）
 - 毎晩の実行が失敗すると、Actions に失敗した実行として残る
 - リポジトリの変数 `UI_TESTS_ON_PUSH` を `false` にすると、PR と push では `smoke` も止まり `unit` だけになる
 - 失敗したときは、実行の Artifacts の `test-results` に `.xcresult` が入っている
