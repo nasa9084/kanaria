@@ -105,9 +105,11 @@ class KeyboardUITestCase: XCTestCase {
     var committed: String { String(element("committed").label.dropFirst(2)) }
     var marked: String { String(element("marked").label.dropFirst(2)) }
 
-    /// Wait until the display satisfies the condition (machines on Actions are slow when busy, so wait longer)
+    /// Wait until the display satisfies the condition (machines on Actions are slow when busy, so wait longer).
+    /// While the simulator stalls, a single query can take 15 to 20 seconds, and a 15-second wait failed even though
+    /// the display already showed the expected text. The wait ends as soon as the condition holds, so a longer limit costs nothing
     func wait(
-        for element: XCUIElement, _ format: String, _ arguments: CVarArg..., timeout: TimeInterval = 15
+        for element: XCUIElement, _ format: String, _ arguments: CVarArg..., timeout: TimeInterval = 30
     ) -> Bool {
         let predicate = NSPredicate(format: format, argumentArray: arguments)
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
@@ -130,7 +132,7 @@ class KeyboardUITestCase: XCTestCase {
     }
 
     func waitForExistence(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element(identifier).waitForExistence(timeout: 15), "\(identifier) が出ない", file: file, line: line)
+        XCTAssertTrue(element(identifier).waitForExistence(timeout: 30), "\(identifier) が出ない", file: file, line: line)
     }
 
     /// Press a key, move quickly in the given direction, and release
@@ -178,7 +180,7 @@ class KeyboardUITestCase: XCTestCase {
         let candidate = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'candidate-' AND label BEGINSWITH %@", emoji))
             .firstMatch
-        XCTAssertTrue(candidate.waitForExistence(timeout: 15), "\(emoji) が候補に出ない", file: file, line: line)
+        XCTAssertTrue(candidate.waitForExistence(timeout: 30), "\(emoji) が候補に出ない", file: file, line: line)
         candidate.tap()
     }
 
