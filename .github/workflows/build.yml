@@ -82,7 +82,9 @@ jobs:
           expect "KeyboardApp PlugIns" "$(ls "$P/$APP/PlugIns")" KeyboardAppExtension.appex
           expect "KeyboardAppExtension RequestsOpenAccess" \
             "$(get "$EXT" NSExtension:NSExtensionAttributes:RequestsOpenAccess)" true
+          # The name is "Kanaria" in every language: no localized name overrides, and the display name is Kanaria
           for target in "$APP" "$EXT"; do
-            [ -f "$P/$target/ja.lproj/InfoPlist.strings" ] || { echo "::error::$target に日本語の名前がない"; fail=1; }
+            expect "$target CFBundleDisplayName" "$(get "$target" CFBundleDisplayName)" Kanaria
+            if [ -f "$P/$target/ja.lproj/InfoPlist.strings" ]; then echo "::error::$target に日本語の名前の上書きがある"; fail=1; fi
           done
           exit $fail
