@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// An app for testing the app's own screens (not distributed).
-/// It shows the same screens as Capsulets.app, without the keyboard extension and without starting location recording
+/// An app for testing Kanaria's own screens (not distributed).
+/// It shows the same screen as Kanaria (KeyboardApp), without the keyboard extension and its conversion engine
 @main
 struct AppTestHostApp: App {
     private let environment = ProcessInfo.processInfo.environment
@@ -13,9 +13,10 @@ struct AppTestHostApp: App {
 
     var body: some Scene {
         WindowGroup {
-            // CAPSULET: the id of the capsulet to show (shows nothing for unit tests)
-            if let id = environment["CAPSULET"], let capsulet = CapsuletRegistry.capsulet(id: id) {
-                capsulet.makeView()
+            // CAPSULET=keyboard: show the keyboard app's screen (shows nothing for unit tests).
+            // The variable name is kept from Capsulets so the UI tests did not have to change
+            if environment["CAPSULET"] == "keyboard" {
+                KeyboardGuideView()
             } else {
                 Text("AppTestHost")
             }
@@ -30,7 +31,7 @@ enum AppTestSetup {
         if environment["KEEP_DATA"] != "1" {
             let defaults = AppGroup.defaults
             for key in defaults.dictionaryRepresentation().keys
-            where key.hasPrefix("fortuneMeal.") || key.hasPrefix("keyboard.") {
+            where key.hasPrefix("keyboard.") {
                 defaults.removeObject(forKey: key)
             }
             KeyboardLog.clear()

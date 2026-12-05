@@ -8,29 +8,24 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 | --- | --- | --- |
 | `KeyboardUnitTests` | キーボードのロジック（変換・確定・部分確定・矢印・削除・配列の切り替え・補完・絵文字の名前・定型文・設定） | `KeyboardTestHost` |
 | `KeyboardUITests` | キーボードの画面を実際にタップ・フリックする | `KeyboardTestHost` |
-| `AppUnitTests` | アプリ本体のロジック（足あとの検索・バックアップ・保存先の移し替え、ごはんくじのデータ、設定の保存、データの引き継ぎのファイル、ユーザー辞書、変換の学習を消す手続き） | `AppTestHost` |
-| `AppUITests` | アプリ本体の画面（ごはんくじ、キーボードの設定・定型文・ログ、データの引き継ぎの入口、単語の登録、変換の学習を消す確認） | `AppTestHost` |
-| `CapsuletsLiteUITests` | CapsuletsLite が起動して、ごはんくじの画面が出る（タブなし） | `CapsuletsLite`（配布するものと同じターゲット） |
-| `LocationLogAppUITests` | 足あとのアプリが起動して画面が出る。起動しても、設定を開いても、位置情報の許可を求めない | `LocationLogApp` |
-| `KeyboardAppUITests` | キーボードのアプリが起動して、設定の画面が出る（キーボード拡張機能そのものは動かさない） | `KeyboardApp` |
-| `KeyboardExtensionE2ETests` | 本物のキーボード拡張機能を、Capsulets の試し打ちの欄で使う（候補のセルのいろいろな場所を押して確定するか） | `Capsulets`（配布するものと同じ。拡張機能入り） |
+| `AppUnitTests` | アプリ本体のロジック（App Group の ID、設定の保存、データの引き継ぎのファイル、ユーザー辞書、変換の学習を消す手続き） | `AppTestHost` |
+| `AppUITests` | アプリ本体の画面（キーボードの設定・定型文・ログ、データの引き継ぎの入口、単語の登録、変換の学習を消す確認） | `AppTestHost` |
+| `KeyboardAppUITests` | Kanaria が起動して、設定の画面が出る（キーボード拡張機能そのものは動かさない） | `KeyboardApp`（配布するものと同じターゲット） |
+| `KeyboardExtensionE2ETests` | 本物のキーボード拡張機能を、Kanaria の試し打ちの欄で使う（候補のセルのいろいろな場所を押して確定するか） | `KeyboardApp`（配布するものと同じ。拡張機能入り） |
 
 - `KeyboardTestHost` は、キーボードの画面を入力欄のまね（`FakeTextProxy`）と一緒にふつうのアプリに置いたもの
 - `AppTestHost` は、アプリ本体の画面をキーボード拡張機能なしで置いたもの。変換エンジンを使わない
-- どちらもテスト用で、配布する IPA には入らない。テストはすべて `Tests` スキームで動かす
-- `AppTestHost` は Capsulets と同じ設定（App Group あり、`CAPSULETS_LITE` なし）でビルドする。
-  分けたアプリだけで使う `CAPSULETS_LITE` / `NO_APP_GROUP` のコードは、分けたアプリそのものを起動するテスト（`standalone-ui`）でだけ動く
-- 分けたアプリのテストは、起動するアプリをテストのターゲット（`project.yml` の dependencies）で決める（`XCUIApplication()`）。
+- どちらもテスト用で、配布するアプリには入らない。Bundle ID は `tech.web-apps.kanaria.tests.*`（シミュレータでだけ使う）
+- `KeyboardApp` を起動するテストは、起動するアプリをテストのターゲット（`project.yml` の dependencies）で決める（`XCUIApplication()`）。
   Bundle ID はテストに書かないので、`project.yml` の先頭で ID を変えてもテストは直さなくてよい
-- 分けたアプリのテストは、PR で使う `Tests` スキームとは別のスキーム（`StandaloneTests`、`KeyboardAppTests`）でビルドする
+- `KeyboardApp` を起動するテストは、PR で使う `Tests` スキームとは別のスキーム（`KeyboardAppTests`、`ExtensionE2E`）でビルドする
 
 ## ビルドの確認（`.github/workflows/build.yml`）
 
-テストとは別に、`build.yml` も PR のたびに動く（main への push のときだけ配布まで進む）。
+テストとは別に、`build.yml` も PR と main への push のたびに動く。何も配布しない（配布は `testflight.yml` を手で動かしたときだけ）。
 
-- `build` ジョブ: Capsulets の IPA を作り、続けて分けたアプリ（スキーム `StandaloneApps`: CapsuletsLite・KeyboardApp・LocationLogApp）をビルドする。分けたアプリは配布しない
-- そのあと、分けたアプリの Info.plist などを確かめる（PrivacyInfo.xcprivacy があること、位置情報の許可と裏での実行は足あとのアプリだけ、拡張機能はキーボードのアプリだけ、など）。違っていればジョブが失敗する
-- `publish` ジョブ（リリースへの書き込み）は main への push のときだけ動く
+- `build` ジョブ: Kanaria（スキーム `Kanaria`）を署名なしの Release でビルドする
+- そのあと、アプリと拡張機能の Info.plist などを確かめる（PrivacyInfo.xcprivacy があること、iPhone だけ、拡張機能の ID、位置情報の許可や裏での実行がないこと、フルアクセスを求めること、日本語の名前があること、など）。違っていればジョブが失敗する
 - テストのワークフローとは何も共有しない（キャッシュも成果物も渡さない）
 
 ## いつ何が動くか
@@ -62,9 +57,9 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
   - `unit`: `KeyboardUnitTests` と `AppUnitTests`
   - `smoke`: UI テストのうち `KeyboardSmokeUITests` と `AppSmokeUITests`（ふだんの入力の基本だけ）
   - `keyboard-ui` / `app-ui`: それぞれの UI テストすべて。`ui` は両方
-  - `standalone-ui`: 分けたアプリ（CapsuletsLite・足あと・キーボード）の起動の確かめ。毎晩と手動だけで動く
+  - `app-launch`: Kanaria（`KeyboardApp`）そのものの起動の確かめ。毎晩と手動だけで動く
   - `extension-e2e`: 本物のキーボード拡張機能のテスト。毎晩と手動だけで動く。`extension-e2e-touch`（押せる範囲）・`extension-e2e-flick`（隣のキーまでのフリック）・`extension-e2e-dictionary`（ユーザー辞書）だけを動かすこともできる
-  - `all` は `unit`・`ui`・`standalone-ui`・`extension-e2e`
+  - `all` は `unit`・`ui`・`app-launch`・`extension-e2e`
 - ユニットテストと UI テストの各スイートは、別々の `xcodebuild test-without-building` で動かす（ビルドは 1 回だけ）
 - `keyboard-ui` と `app-ui` は、さらにテストのクラスごとに別の `xcodebuild` で動かし、失敗したクラスだけもう 1 回動かす。
   シミュレータが固まってテストが時間切れになると、xcodebuild はその回の残りのテストを動かさずに終わる（再試行もされない）ため
@@ -94,10 +89,11 @@ gh workflow run test.yml --ref <ブランチ> -f suites="unit keyboard-ui"
 
 ## 本物のキーボード拡張機能のテスト（extension-e2e）
 
-- `run-tests.sh` が、Capsulets を入れたあと、シミュレータの設定（`defaults write -g AppleKeyboards` など）で
-  Capsulets のキーボード（と絵文字）だけを使えるキーボードにして、シミュレータを起動し直す。設定アプリは操作しない
+- `run-tests.sh` が、Kanaria を入れたあと、シミュレータの設定（`defaults write -g AppleKeyboards` など）で
+  Kanaria のキーボード（と絵文字）だけを使えるキーボードにして、シミュレータを起動し直す。設定アプリは操作しない
   - `com.apple.Preferences` に書くだけでは効かず、全体の領域（`-g`）に書く必要があった（iOS 27.2 のシミュレータ）
-  - 拡張機能の ID は、ビルドした Capsulets.app の中から読む
+  - 拡張機能の ID は、ビルドした KeyboardApp.app の中の `KeyboardAppExtension.appex` から読む
+- Kanaria はタブなしでキーボードの画面を出すので、テストはそのまま試し打ちの欄を選ぶ（画面が無いときだけ「キーボード」のタブを探して押す）
 - 拡張機能のキー（`flick-あ` など）と候補（`candidate-<番号>`）は、テストから見える（accessibility で取れる）。
   `app.keyboards` には出てこないので、`app.descendants` で探す
 - フルアクセスはオフのまま。オンにするには、設定アプリで「フルアクセスを許可」を押して確認に答える必要がある（未対応）
