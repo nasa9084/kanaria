@@ -111,8 +111,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
         // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch.exists)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "行削除フリックの感度")).firstMatch.exists)
+        // Rows below the fold are not in the accessibility tree yet, so scroll to each first
+        for title in ["キーボードの色", "行削除フリックの感度"] {
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            scrollTo(picker)
+            XCTAssertTrue(picker.exists, "「\(title)」が出ない")
+        }
 
         relaunch("keyboard")
         assertExists(app.buttons["左"], "設定の画面が出ない")
