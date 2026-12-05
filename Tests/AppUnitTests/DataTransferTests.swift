@@ -28,9 +28,21 @@ final class KeyboardBackupTests: XCTestCase {
     override func tearDown() {
         KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
         KeyboardSettings.wideAlignment = .center
+        KeyboardSettings.qwertyWideAlignmentIfSet = nil
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
         SnippetStore.save([])
         UserDictionaryStore.save([])
+    }
+
+    func testQwertyAlignmentIsCarriedOnlyWhenChosen() throws {
+        KeyboardSettings.wideAlignment = .trailing
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.qwertyWideAlignment)
+        KeyboardSettings.qwertyWideAlignment = .stretch
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.qwertyWideAlignment, "stretch")
+        KeyboardSettings.qwertyWideAlignmentIfSet = nil
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.qwertyWideAlignment, .stretch)
     }
 
     private func backup(

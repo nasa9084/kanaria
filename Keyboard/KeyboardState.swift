@@ -63,8 +63,13 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var isComposing = false
     /// Flick display, candidate selection, and confirm key colors (read from the app's settings)
     @Published private(set) var accent = Color(hex: KeyboardSettings.accentColor)
-    /// Where to place the keyboard on wide screens
-    @Published private(set) var wideAlignment = KeyboardSettings.wideAlignment
+    /// Where to place the keyboard on wide screens, for each layout
+    @Published private(set) var flickWideAlignment = KeyboardSettings.wideAlignment
+    @Published private(set) var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+    /// Where to place the keyboard on wide screens (for the layout in use)
+    var wideAlignment: KeyboardSettings.WideAlignment {
+        layout == .qwerty ? qwertyWideAlignment : flickWideAlignment
+    }
     /// Whether the conversion candidates are spread over the whole keyboard (opened with the "convert" key while typing)
     @Published private(set) var isCandidatePanelOpen = false
     /// The candidate selected with "convert" / "next candidate"
@@ -223,8 +228,12 @@ final class KeyboardState: ObservableObject {
             accent = color
         }
         let alignment = KeyboardSettings.wideAlignment
-        if alignment != wideAlignment {
-            wideAlignment = alignment
+        if alignment != flickWideAlignment {
+            flickWideAlignment = alignment
+        }
+        let qwertyAlignment = KeyboardSettings.qwertyWideAlignment
+        if qwertyAlignment != qwertyWideAlignment {
+            qwertyWideAlignment = qwertyAlignment
         }
         let dictionary = UserDictionaryStore.load()
         Self.converterQueue.sync {

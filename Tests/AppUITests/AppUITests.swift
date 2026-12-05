@@ -106,8 +106,8 @@ final class DataTransferUITests: AppUITestCase {
 final class KeyboardSettingsUITests: AppUITestCase {
     func testSettingsAreSaved() {
         launch("keyboard")
-        assertExists(app.buttons["左"], "広い画面での位置が出ない")
-        app.buttons["左"].tap()
+        assertExists(app.buttons["左"].firstMatch, "広い画面での位置が出ない")
+        app.buttons["左"].firstMatch.tap()
 
         // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
         // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
@@ -118,10 +118,17 @@ final class KeyboardSettingsUITests: AppUITestCase {
             XCTAssertTrue(picker.exists, "「\(title)」が出ない")
         }
 
+        // There is a row for flick and one for QWERTY. Choose "full width" for QWERTY (the last "全幅")
+        let qwertyStretch = app.buttons.matching(NSPredicate(format: "label == %@", "全幅")).element(boundBy: 1)
+        assertExists(qwertyStretch, "QWERTY の位置が出ない")
+        qwertyStretch.tap()
+
         relaunch("keyboard")
-        assertExists(app.buttons["左"], "設定の画面が出ない")
-        // Still there after relaunching
-        XCTAssertTrue(app.buttons["左"].isSelected, "広い画面での位置が保存されていない")
+        assertExists(app.buttons["左"].firstMatch, "設定の画面が出ない")
+        // Still there after relaunching (flick: left, QWERTY: full width)
+        XCTAssertTrue(app.buttons["左"].firstMatch.isSelected, "広い画面での位置が保存されていない")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "全幅")).element(boundBy: 1).isSelected, "QWERTY の位置が保存されていない")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "全幅")).element(boundBy: 0).isSelected)
     }
 
     func testSnippetCrud() {
@@ -397,6 +404,6 @@ final class AppSmokeUITests: AppUITestCase {
     func testKeyboardSettingsOpen() {
         launch("keyboard")
         XCTAssertTrue(app.buttons["定型文"].waitForExistence(timeout: 10), "キーボードの画面が出ない")
-        XCTAssertTrue(app.buttons["左"].exists)
+        XCTAssertTrue(app.buttons["左"].firstMatch.exists)
     }
 }
