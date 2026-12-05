@@ -408,3 +408,33 @@ final class BackgroundConversionTests: KeyboardStateTestCase {
         XCTAssertEqual(state.composingText, "を")
     }
 }
+
+/// Typo correction (dakuten the user may have forgotten) and the typed reading side by side
+final class TypoCorrectionRankingTests: KeyboardStateTestCase {
+    private func texts(_ count: Int) -> [String] {
+        state.candidates.prefix(count).map(\.text)
+    }
+
+    func testTypedReadingIsOfferedNearTheTop() {
+        // "たった" was typed: the corrected "だった" may stay first, but conversions of "たった" come right after
+        type("じかんたったから")
+        XCTAssertTrue(texts(4).contains("時間経ったから"), "\(texts(6))")
+        // The doubly corrected "がら" is no longer second
+        XCTAssertNotEqual(state.candidates[1].text, "時間だったがら", "\(texts(6))")
+    }
+
+    func testForgottenDakutenIsStillCorrectedFirst() {
+        type("ありかとう")
+        XCTAssertEqual(state.candidates.first?.text, "ありがとう", "\(texts(6))")
+        state.commitAsIs()
+        type("てんしゃにのる")
+        XCTAssertEqual(state.candidates.first?.text, "電車に乗る", "\(texts(6))")
+    }
+
+    func testNoDuplicateCandidates() {
+        type("てがみをかいた")
+        let all = state.candidates.map(\.text)
+        XCTAssertEqual(all.count, Set(all).count, "\(all)")
+        XCTAssertEqual(all.first, "手紙を書いた")
+    }
+}
