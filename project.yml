@@ -9,6 +9,8 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
     SWIFT_VERSION: "5.0"
+    # Zenzai (llama.cpp, marisa-trie) is built with C++ interoperability, so modules that import the converter need it too
+    SWIFT_OBJC_INTEROP_MODE: objcxx
     # Bundle ID of the app. The extension is <this ID>.keyboard (lowercase: the App ID registered with Apple is lowercase,
     # and IDs must match exactly) and the App Group is group.<this ID>.
     # An ID cannot be changed once the app is on the App Store
@@ -22,6 +24,9 @@ packages:
   AzooKeyKanaKanjiConverter:
     url: https://github.com/azooKey/AzooKeyKanaKanjiConverter
     exactVersion: 0.11.2
+    # Zenzai (neural conversion), on the CPU. Used only when turned on in the settings
+    traits:
+      - ZenzaiCPU
 targets:
   # Kanaria (the app): try-typing, settings, snippets, user dictionary, log
   KeyboardApp:
@@ -71,6 +76,10 @@ targets:
         excludes: [Info.plist, PrivacyInfo.xcprivacy]
       - path: Apps/KeyboardAppExtension/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The Zenzai model (.github/scripts/fetch-zenzai-model.sh). Optional: the build works without it
+      - path: Resources/Zenzai
+        optional: true
+        buildPhase: resources
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
@@ -110,6 +119,9 @@ targets:
         excludes: [Info.plist]
       - Shared
       - Tests/KeyboardTestHost
+      - path: Resources/Zenzai
+        optional: true
+        buildPhase: resources
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary

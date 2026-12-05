@@ -6,6 +6,7 @@ struct KeyboardGuideView: View {
     @State private var deleteFlickDistance = KeyboardSettings.deleteFlickDistance
     @State private var accentColor = KeyboardSettings.accentColor
     @State private var wideAlignment = KeyboardSettings.wideAlignment
+    @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -105,6 +106,15 @@ struct KeyboardGuideView: View {
                     Button("キャンセル", role: .cancel) {}
                 } message: {
                     Text("どの候補を選んだかの記録を消します。登録した単語、定型文、キーボードの設定は消えません。元に戻せません。消えるのは、次にキーボードを開いたときです。")
+                }
+                Section {
+                    Toggle("Zenzai（実験）", isOn: $zenzaiEnabled)
+                        .accessibilityIdentifier("zenzai")
+                } footer: {
+                    Text("文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。打ち忘れた濁点は 2 番目以降で補います。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）")
+                }
+                .onChange(of: zenzaiEnabled) { _, isOn in
+                    KeyboardSettings.zenzaiEnabled = isOn
                 }
                 Section {
                     Button("データを書き出す", action: exportData)

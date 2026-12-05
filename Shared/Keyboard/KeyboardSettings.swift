@@ -67,6 +67,14 @@ enum KeyboardSettings {
         set { storage.set(newValue, accentColorKey) }
     }
 
+    private static let zenzaiEnabledKey = "zenzaiEnabled"
+
+    /// Use Zenzai (neural kana-kanji conversion; experimental, off unless turned on)
+    static var zenzaiEnabled: Bool {
+        get { storage.defaults.bool(forKey: storage.key(zenzaiEnabledKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
+    }
+
     static var deleteFlickDistance: Double {
         get {
             let value = storage.defaults.double(forKey: storage.key(deleteFlickDistanceKey))

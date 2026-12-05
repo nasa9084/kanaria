@@ -3,3 +3,5 @@ Kanaria.xcodeproj/
 Apps/KeyboardAppExtension/Info.plist
 # Build output
 build/
+# Zenzai model (downloaded by .github/scripts/fetch-zenzai-model.sh)
+Resources/Zenzai/

@@ -232,7 +232,17 @@ final class KeyboardState: ObservableObject {
             syncUserDictionaryOnQueue()
         }
         resetLearningIfRequested()
+        let zenzai = KeyboardSettings.zenzaiEnabled
+        if zenzai != usesZenzai {
+            usesZenzai = zenzai
+            if zenzai, KanaKanjiEngine.zenzaiModelURL == nil {
+                KeyboardLog.add("Zenzai がオンだが、このビルドにはモデルが入っていない")
+            }
+        }
     }
+
+    /// Whether Zenzai is turned on in the app (read each time the keyboard appears)
+    private var usesZenzai = false
 
     // MARK: - User dictionary
 
@@ -923,6 +933,19 @@ final class KeyboardState: ObservableObject {
         // Predictions include readings beyond the range ("感じ" for "かん"), so choosing one would overlap the remaining text ("感じじ")
         var requestOptions = options
         requestOptions.requireJapanesePrediction = isWhole
+        if usesZenzai, let model = KanaKanjiEngine.zenzaiModelURL {
+            // The text before the composing text is given as context (it reads the sentence so far)
+            var context = proxy?.documentContextBeforeInput ?? ""
+            if context.hasSuffix(text) {
+                context.removeLast(text.count)
+            }
+            requestOptions.zenzaiMode = .on(
+                weight: model,
+                inferenceLimit: 1,
+                personalizationMode: nil,
+                versionDependentMode: .v3(.init(leftSideContext: context, maxLeftSideContextLength: 20))
+            )
+        }
         requestCandidates(for: target, options: requestOptions)
     }
 

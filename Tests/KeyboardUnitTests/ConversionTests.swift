@@ -438,3 +438,30 @@ final class TypoCorrectionRankingTests: KeyboardStateTestCase {
         XCTAssertEqual(all.first, "手紙を書いた")
     }
 }
+
+/// Zenzai (turned on in the settings; needs the model bundled by .github/scripts/fetch-zenzai-model.sh)
+final class ZenzaiConversionTests: KeyboardStateTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        try XCTSkipIf(KanaKanjiEngine.zenzaiModelURL == nil, "このビルドには Zenzai のモデルがない")
+        // Loading the model and running it on the simulator's CPU takes a while
+        executionTimeAllowance = 600
+        KeyboardSettings.zenzaiEnabled = true
+        state.reloadSettings()
+    }
+
+    override func tearDown() async throws {
+        KeyboardSettings.zenzaiEnabled = false
+        try await super.tearDown()
+    }
+
+    func testZenzaiReadsWordCombinations() {
+        type("じかんたったから")
+        XCTAssertEqual(state.candidates.first?.text, "時間経ったから", "\(state.candidates.prefix(5).map(\.text))")
+    }
+
+    func testForgottenDakutenStillOffered() {
+        type("ありかとう")
+        XCTAssertTrue(state.candidates.prefix(3).contains { $0.text == "ありがとう" }, "\(state.candidates.prefix(5).map(\.text))")
+    }
+}

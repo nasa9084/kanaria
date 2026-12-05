@@ -17,10 +17,14 @@ final class KanaKanjiEngine {
     /// How many candidates of the typed reading go right after the first candidate
     static let exactCandidateCount = 3
 
+    /// The Zenzai model bundled with the keyboard (nil if this build does not have it)
+    static let zenzaiModelURL = Bundle.main.url(forResource: "zenz-v3-small", withExtension: "gguf")
+
     private let correcting: KanaKanjiConverter
     /// Created on the first request, so the dictionary is not loaded twice before anything is typed
     private var exactStorage: KanaKanjiConverter?
     private var userDictionary: [DicdataElement]?
+    private var zenzaiLogged = false
 
     init() {
         correcting = KanaKanjiConverter.withDefaultDictionary()
@@ -40,8 +44,14 @@ final class KanaKanjiEngine {
         return converter
     }
 
+    /// With Zenzai (options.zenzaiMode on), the second converter runs Zenzai on the typed reading and its best candidate
+    /// comes first, followed by the correcting converter's candidates (which still offer forgotten dakuten).
+    /// Zenzai reads the whole sentence with a small language model, so word combinations such as 時間 + 経った are judged well,
+    /// but its own list after the first candidate is thin and it does not correct typos
     func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+        let usesZenzai = options.zenzaiMode != .off
         var correctingOptions = options
+        correctingOptions.zenzaiMode = .off
         correctingOptions.needTypoCorrection = true
         var exactOptions = options
         exactOptions.needTypoCorrection = false
@@ -50,7 +60,14 @@ final class KanaKanjiEngine {
             exactOptions.learningType = .onlyOutput
         }
         let corrected = correcting.requestCandidates(composing, options: correctingOptions).mainResults
+        if usesZenzai, !zenzaiLogged {
+            zenzaiLogged = true
+            KeyboardLog.add("Zenzai を使い始める")
+        }
         let typed = exact.requestCandidates(composing, options: exactOptions).mainResults
+        if usesZenzai {
+            return Self.merge(corrected: typed.prefix(1) + corrected, typed: [], typedCount: 0)
+        }
         return Self.merge(corrected: corrected, typed: typed)
     }
 
