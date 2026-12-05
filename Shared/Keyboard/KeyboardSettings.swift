@@ -75,6 +75,14 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
     }
 
+    private static let qwertyFlickDigitsKey = "qwertyFlickDigits"
+
+    /// Flick down on the QWERTY top letter row to enter digits (off unless turned on)
+    static var qwertyFlickDigits: Bool {
+        get { storage.defaults.bool(forKey: storage.key(qwertyFlickDigitsKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
+    }
+
     static var deleteFlickDistance: Double {
         get {
             let value = storage.defaults.double(forKey: storage.key(deleteFlickDistanceKey))
