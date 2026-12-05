@@ -108,13 +108,21 @@ run_group() {
   local retry=()
   # The simulator occasionally fails to launch the app in UI tests (does not have a process ID),
   # so rerun only the failed tests once. A real failure fails both times, so it is not missed
-  if [ "${name#ui-}" != "$name" ]; then retry=(-retry-tests-on-failure -test-iterations 2); fi
+  # Time allowance per test. On a busy runner the simulator sometimes stalls for 2 to 3 minutes inside XCTest's own steps
+  # (waiting for the app to idle, synthesizing a touch, terminating the app) while the test itself is fine.
+  # At 3 minutes such a test was killed, and the rerun inside the same xcodebuild never runs after a timeout,
+  # so UI tests get 6 minutes. A real hang is still cut off
+  local allowance=180
+  if [ "${name#ui-}" != "$name" ]; then
+    retry=(-retry-tests-on-failure -test-iterations 2)
+    allowance=360
+  fi
   local scheme=("${common[@]}")
   if [ "$name" = ui-app-launch ]; then scheme=("${keyboard_app[@]}"); fi
   case "$name" in ui-extension-e2e*) scheme=("${extension_e2e[@]}") ;; esac
   xcodebuild test-without-building "${scheme[@]}" "${only[@]}" ${retry[@]+"${retry[@]}"} \
     -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance "$allowance" \
     -resultBundlePath "build/$name.xcresult" 2>&1 | quiet | tee "build/$name.log" || result=$?
   if [ "$result" -eq 0 ]; then
     summary "- ${name}（$*）: 成功、$((SECONDS - t)) 秒 （アプリの準備を含む）"
