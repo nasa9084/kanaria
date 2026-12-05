@@ -15,6 +15,14 @@ See `Kanaria_Final_Icon_Reference.png`. Treat this image as the approved visual 
 - Overall feel: minimal, distinctive, polished; the bird and keyboard should read as one integrated mark
 - No extra dots, sparkles, text, or decorative elements
 
+## Production source
+`kanaria-icon.svg` is the production vector source (approved 2026-12-05). It was vectorized from `reference.png`, then:
+- the white border and rounded-corner background were replaced by a full-bleed rect using the same gradient, and the canvas was cropped to the square (viewBox `57 57 1141 1141`);
+- non-dark paths got a same-color 1.6px stroke to hide hairline seams between color bands;
+- the blotchy dark interior of the bird was flattened to `rgb(24,24,25)`.
+
+`Sources/Assets.xcassets/AppIcon.appiconset/icon.png` is rendered from it at 1024x1024 (opaque RGB, no alpha), e.g. `rsvg-convert kanaria-icon.svg -o icon.png`.
+
 ## Implementation notes
 - Keep the approved composition, proportions, colors, and diagonal angle as close to the reference as practical.
 - The attached PNG is a visual reference, not a guaranteed production-ready iOS asset or editable vector source.
