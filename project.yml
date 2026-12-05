@@ -25,7 +25,7 @@ packages:
     url: https://github.com/azooKey/AzooKeyKanaKanjiConverter
     exactVersion: 0.11.2
     traits:
-      - Zenzai
+      - ZenzaiCPU
 targets:
   # Kanaria (the app): try-typing, settings, snippets, user dictionary, log
   KeyboardApp:
