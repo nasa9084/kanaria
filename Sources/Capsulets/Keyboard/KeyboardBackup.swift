@@ -13,6 +13,8 @@ struct KeyboardBackup: Codable, Equatable {
         var accentColor: String?
         var wideAlignment: String?
         var deleteFlickDistance: Double?
+        /// Digits by flicking down the QWERTY top row (older files do not have it)
+        var qwertyFlickDigits: Bool? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -45,7 +47,8 @@ struct KeyboardBackup: Codable, Equatable {
             settings: Settings(
                 accentColor: KeyboardSettings.accentColor,
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
-                deleteFlickDistance: KeyboardSettings.deleteFlickDistance
+                deleteFlickDistance: KeyboardSettings.deleteFlickDistance,
+                qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -126,6 +129,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let distance = settings.deleteFlickDistance {
             KeyboardSettings.deleteFlickDistance = distance
+        }
+        if let digits = settings.qwertyFlickDigits {
+            KeyboardSettings.qwertyFlickDigits = digits
         }
     }
 }

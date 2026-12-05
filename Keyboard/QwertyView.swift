@@ -32,6 +32,8 @@ struct QwertyKeys: View {
 
     /// Flick of the "." key. [center, left, up, right, down]
     private static let periodFlicks = [".", ",", ":", "", ";"]
+    /// The digit entered by flicking down each key of the top letter row (when turned on in the settings)
+    static let topRowDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
     private var rows: [[String]] {
         state.tab == .number ? Self.symbols[state.symbolPage] : Self.letters
@@ -39,7 +41,7 @@ struct QwertyKeys: View {
 
     var body: some View {
         VStack(spacing: spacing) {
-            letterRow(rows[0])
+            letterRow(rows[0], digits: state.tab != .number && state.qwertyFlickDigits ? Self.topRowDigits : nil)
             letterRow(rows[1])
             HStack(spacing: spacing) {
                 modeKey
@@ -94,10 +96,23 @@ struct QwertyKeys: View {
         }
     }
 
-    private func letterRow(_ keys: [String]) -> some View {
+    private func letterRow(_ keys: [String], digits: [String]? = nil) -> some View {
         HStack(spacing: spacing) {
-            ForEach(keys, id: \.self) { key in
-                if key == ".", state.tab != .number {
+            ForEach(Array(keys.enumerated()), id: \.element) { index, key in
+                if let digits, digits.indices.contains(index) {
+                    // Tap for the letter, flick down for the digit
+                    let label = state.shift == .off ? key : key.uppercased()
+                    let digit = digits[index]
+                    FlickKey(
+                        labels: [label, "", "", "", digit],
+                        cornerHint: digit,
+                        identifier: "key-\(label)",
+                        flick: state.flick
+                    ) { typed in
+                        state.inputQwerty(typed == digit ? digit : key)
+                    }
+                    .frame(width: unit)
+                } else if key == ".", state.tab != .number {
                     // Only the "." on the letter page can type commonly used symbols by flicking.
                     // It is the rightmost key, so right-flick is not used (the extended display would go off screen)
                     FlickKey(labels: Self.periodFlicks, flick: state.flick) {

@@ -354,3 +354,23 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(SnippetStore.load(), snippets)
     }
 }
+
+/// Digits by flicking down the QWERTY top row (off unless turned on)
+@MainActor
+final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
+    override func tearDown() async throws {
+        KeyboardSettings.qwertyFlickDigits = false
+        try await super.tearDown()
+    }
+
+    func testOffByDefaultAndReloaded() {
+        XCTAssertFalse(state.qwertyFlickDigits)
+        KeyboardSettings.qwertyFlickDigits = true
+        state.reloadSettings()
+        XCTAssertTrue(state.qwertyFlickDigits)
+    }
+
+    func testDigitsMatchTheTopRow() {
+        XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+    }
+}

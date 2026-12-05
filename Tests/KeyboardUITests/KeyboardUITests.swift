@@ -391,6 +391,16 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForCommitted("Hi|")
     }
 
+    func testTopRowFlickDownTypesDigitsWhenTurnedOn() {
+        launch(settings: ["LAYOUT": "qwerty", "QWERTY_FLICK_DIGITS": "1"], waitFor: "key-q")
+        element("key-q").tap()
+        flick("key-w", dy: 40)
+        flick("key-p", dy: 40)
+        // Other directions still type the letter
+        flick("key-e", dy: -40)
+        waitForCommitted("q20e|")
+    }
+
     func testPeriodKeyFlicks() {
         launchQwerty()
         flick("flick-.", dx: -40)
