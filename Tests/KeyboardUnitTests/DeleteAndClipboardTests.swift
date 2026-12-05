@@ -7,6 +7,7 @@ final class DeleteLineTests: XCTestCase {
     private var proxy: FakeTextProxy!
 
     override func setUp() async throws {
+        KeyboardState.convertsInBackground = false
         state = KeyboardState()
         proxy = FakeTextProxy()
         state.proxyOverride = proxy
@@ -89,6 +90,7 @@ final class ClipboardTests: XCTestCase {
     private var proxy: FakeTextProxy!
 
     override func setUp() async throws {
+        KeyboardState.convertsInBackground = false
         state = KeyboardState()
         proxy = FakeTextProxy()
         state.proxyOverride = proxy

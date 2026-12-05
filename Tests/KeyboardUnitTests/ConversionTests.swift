@@ -10,6 +10,8 @@ class KeyboardStateTestCase: XCTestCase {
     override func setUp() async throws {
         UserDefaults.standard.set("flick", forKey: "keyboard.layout")
         UserDefaults.standard.removeObject(forKey: "keyboard.recentEmoji")
+        // Read candidates right after typing (BackgroundConversionTests covers the background path)
+        KeyboardState.convertsInBackground = false
         state = KeyboardState()
         proxy = FakeTextProxy()
         state.proxyOverride = proxy
@@ -344,5 +346,65 @@ final class PanelRangeSequenceTests: KeyboardStateTestCase {
         state.enter()
         // When a candidate that includes beyond the range, such as "感じ", is first, the remaining "じ" is duplicated (SuspiciousConversionTests)
         XCTAssertTrue(state.isComposing, "残りの変換に続かない（確定: \(proxy.committed)、選んだ候補: \(selected.text)）")
+    }
+}
+
+/// Candidate requests run on the converter queue, so typing does not wait for conversion
+final class BackgroundConversionTests: KeyboardStateTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        KeyboardState.convertsInBackground = true
+    }
+
+    override func tearDown() async throws {
+        try await super.tearDown()
+        KeyboardState.convertsInBackground = false
+    }
+
+    /// Let the main queue run the blocks that show finished requests
+    private func settle() async throws {
+        try await Task.sleep(for: .milliseconds(300))
+    }
+
+    func testCandidatesArriveForTheLatestText() async throws {
+        type("かんじ")
+        // The composing text is shown right away; the candidates come when the request finishes
+        XCTAssertEqual(proxy.marked, "かんじ")
+        state.waitForCandidates()
+        XCTAssertTrue(state.candidates.contains { $0.text == "漢字" }, "\(state.candidates.map(\.text))")
+        try await settle()
+        // A late block for an older request does not replace them
+        XCTAssertTrue(state.candidates.contains { $0.text == "漢字" })
+    }
+
+    func testConvertRightAfterTypingSelectsACandidateForTheCurrentText() {
+        type("かんじ")
+        state.space()
+        XCTAssertEqual(state.selectedCandidate, 0)
+        XCTAssertTrue(state.candidates.contains { $0.text == "漢字" })
+        XCTAssertEqual(proxy.marked, state.candidates[0].text)
+    }
+
+    func testCommitBeforeCandidatesArriveLeavesNothingBehind() async throws {
+        type("かんじ")
+        state.enter()
+        XCTAssertEqual(proxy.committed, "かんじ")
+        try await settle()
+        // The request that was still running is not shown after the commit
+        XCTAssertEqual(proxy.marked, "")
+        XCTAssertTrue(state.candidates.isEmpty)
+        XCTAssertFalse(state.isComposing)
+    }
+
+    func testTapOnAnOlderListChoosesTheSameCandidate() async throws {
+        type("かんじ")
+        state.waitForCandidates()
+        let index = try XCTUnwrap(state.candidates.firstIndex { $0.text == "漢字" })
+        // Typing more starts a new request; the tap lands on the list still on screen
+        state.inputKana("を")
+        state.tapCandidate(index)
+        XCTAssertEqual(proxy.committed, "漢字")
+        state.waitForCandidates()
+        XCTAssertEqual(state.composingText, "を")
     }
 }

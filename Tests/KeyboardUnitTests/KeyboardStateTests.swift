@@ -8,6 +8,7 @@ final class KeyboardStateTests: XCTestCase {
     private var proxy: FakeTextProxy!
 
     override func setUp() async throws {
+        KeyboardState.convertsInBackground = false
         state = KeyboardState()
         proxy = FakeTextProxy()
         state.proxyOverride = proxy
