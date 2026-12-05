@@ -35,12 +35,12 @@ enum BackupFile {
         return data
     }
 
-    /// The name of the exported file (example: capsulets-keyboard-2026-12-01.json)
+    /// The name of the exported file (example: kanaria-keyboard-2026-12-01.json)
     static func filename(_ name: String, date: Date = Date()) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return "capsulets-\(name)-\(formatter.string(from: date)).json"
+        return "kanaria-\(name)-\(formatter.string(from: date)).json"
     }
 
     static func encoder() -> JSONEncoder {

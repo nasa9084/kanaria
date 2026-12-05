@@ -10,7 +10,7 @@ import Foundation
 /// - If the keyboard has Full Access, it writes to the App Group that it cleared, as doneAt (so the app can show "cleared").
 ///   Without Full Access it cannot write to the App Group, so the app cannot know whether it was cleared
 enum LearningReset {
-    private static let storage = CapsuletStorage(prefix: "keyboard")
+    private static let storage = KanariaStorage(prefix: "keyboard")
     private static let requestedKey = "learningResetRequestedAt"
     private static let doneKey = "learningResetDoneAt"
     /// The key stored in a place only the keyboard extension reads (the extension's own UserDefaults)

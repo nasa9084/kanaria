@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Keyboard settings (changed in the app and read by the keyboard extension; App Group UserDefaults)
 enum KeyboardSettings {
-    private static let storage = CapsuletStorage(prefix: "keyboard")
+    private static let storage = KanariaStorage(prefix: "keyboard")
     private static let deleteFlickDistanceKey = "deleteFlickDistance"
 
     /// The choices for the finger movement distance (pt) that counts as the delete key's line-delete flick

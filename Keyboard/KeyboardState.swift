@@ -190,7 +190,7 @@ final class KeyboardState: ObservableObject {
             textReplacer: .withDefaultEmojiDictionary(),
             specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
             zenzaiMode: .off, // Switch here when trying Zenzai (neural conversion)
-            metadata: .init(versionString: "Capsulets Keyboard")
+            metadata: .init(versionString: "Kanaria Keyboard")
         )
     }()
 

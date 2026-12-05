@@ -8,7 +8,7 @@ struct Snippet: Codable, Identifiable, Equatable {
 
 /// Where snippets are saved (edited in the app and read by the keyboard extension; App Group UserDefaults)
 enum SnippetStore {
-    private static let storage = CapsuletStorage(prefix: "keyboard")
+    private static let storage = KanariaStorage(prefix: "keyboard")
     private static let key = "snippets"
 
     static func load() -> [Snippet] { storage.decode([Snippet].self, key) ?? [] }

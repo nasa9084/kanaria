@@ -13,9 +13,9 @@ enum KeyboardLog {
 
     private static let maxLines = 2000
     #if DEBUG
-    private static let debugLogger = Logger(subsystem: "com.nasa9084.capsulets", category: "KeyboardLog")
+    private static let debugLogger = Logger(subsystem: "tech.web-apps.kanaria", category: "KeyboardLog")
     #endif
-    private static let queue = DispatchQueue(label: "com.nasa9084.capsulets.keyboard-log")
+    private static let queue = DispatchQueue(label: "tech.web-apps.kanaria.keyboard-log")
     private static let sessionKey = "keyboard.log.sessionOpen"
 
     private static var fileURL: URL? {
