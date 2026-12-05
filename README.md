@@ -1,4 +1,4 @@
-# Kanaria（カナリア）
+# Kanaria
 
 自作の日本語入力キーボード（iOS）。フリックと QWERTY、定型文、ユーザー辞書、絵文字。かな漢字変換は [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) を使う。
 
@@ -15,7 +15,7 @@
 TestFlight で配る（App Store に出す準備中。残りは `docs/app-store-readiness.md`）。
 
 1. TestFlight アプリから Kanaria を入れる
-2. 設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 で「カナリア」を選ぶ
+2. 設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 で「Kanaria」を選ぶ
 3. タイプ音・クリップボード・ログを使うなら、同じ画面で「フルアクセスを許可」をオンにする（なくてもキーボードとして使える）
 
 Capsulets（SideStore）のキーボードから移るときは、Capsulets のキーボードのタブ → データの引き継ぎ で書き出し、Kanaria の同じ欄で読み込む（定型文・登録した単語・設定）。
@@ -23,7 +23,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 ## 構成
 
 - `project.yml` — XcodeGen の定義（Actions 上で `Kanaria.xcodeproj` を生成する。プロジェクトファイルはコミットしない）
-- `Apps/KeyboardApp/` — アプリの `@main`、プライバシーマニフェスト、日本語の名前（`ja.lproj`）
+- `Apps/KeyboardApp/` — アプリの `@main`、プライバシーマニフェスト
 - `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェストと日本語の名前（`Info.plist` は XcodeGen が作る）
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）

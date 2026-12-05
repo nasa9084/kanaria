@@ -7,10 +7,10 @@ Kanaria を App Store（途中で TestFlight）に出すための残りの作業
 
 | ターゲット | 中身 | 許可・拡張機能 |
 | --- | --- | --- |
-| `KeyboardApp` + `KeyboardAppExtension` | Kanaria（カナリア）: キーボードのアプリ | キーボード拡張機能・App Group（アプリと拡張機能だけ） |
+| `KeyboardApp` + `KeyboardAppExtension` | Kanaria: キーボードのアプリ | キーボード拡張機能・App Group（アプリと拡張機能だけ） |
 
 - Bundle ID は `tech.web-apps.kanaria`、拡張機能 `tech.web-apps.kanaria.keyboard`、App Group `group.tech.web-apps.kanaria`（`project.yml` の先頭の `KEYBOARD_APP_BUNDLE_ID`）
-- 名前は Kanaria / カナリア（`INFOPLIST_KEY_CFBundleDisplayName` と `Apps/*/ja.lproj/InfoPlist.strings`。設定アプリのキーボードの一覧も同じ）
+- 名前はどの言語でも Kanaria（`INFOPLIST_KEY_CFBundleDisplayName` とキーボード拡張機能の `CFBundleDisplayName`。設定アプリのキーボードの一覧も同じ。日本語名の上書き `ja.lproj/InfoPlist.strings` は置かない）
 - App Store の名前は 30 文字まで（[App Review Guidelines 2.3.7](https://developer.apple.com/app-store/review/guidelines/)）で、ほかのアプリと重ねられない。Bundle ID は公開後に変えられない
 - このリポジトリは nasa9084/capsulets から分けた。Capsulets・Wherebook（足あと）の分はそれぞれのリポジトリにある
 
@@ -134,7 +134,7 @@ API でできること・手でやること（Apple の説明で確かめたこ�
 ## 実機・有料アカウントでしか確かめられないこと
 
 - 有料のチームで署名したアプリの App Group（`group.<キーボードの ID>`。entitlements で Bundle ID から作る）が、アプリと拡張機能で一致すること
-- 分けたキーボードで、空の定型文リストにアプリの名前（「カナリア」）が出ること（拡張機能から入れ物のアプリの名前を読んでいる）
+- 分けたキーボードで、空の定型文リストにアプリの名前（「Kanaria」）が出ること（拡張機能から入れ物のアプリの名前を読んでいる）
 - フルアクセスなしでのキーボードの動き
 - 書き出したファイルを別のアプリで読み込めること（「ファイル」・Google Drive 経由）
 - CI からの署名と TestFlight への送信
