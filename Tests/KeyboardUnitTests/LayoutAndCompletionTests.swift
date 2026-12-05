@@ -276,6 +276,7 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
     override func tearDown() async throws {
         KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
         KeyboardSettings.wideAlignment = .center
+        KeyboardSettings.qwertyWideAlignmentIfSet = nil
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
         SnippetStore.save([])
         try await super.tearDown()
@@ -305,6 +306,27 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(KeyboardSettings.WideAlignment.leading.alignment, .leading)
         XCTAssertEqual(KeyboardSettings.WideAlignment.center.alignment, .center)
         XCTAssertEqual(KeyboardSettings.WideAlignment.trailing.alignment, .trailing)
+    }
+
+    func testQwertyAlignmentFollowsFlickUntilChosen() {
+        KeyboardSettings.wideAlignment = .trailing
+        XCTAssertNil(KeyboardSettings.qwertyWideAlignmentIfSet)
+        XCTAssertEqual(KeyboardSettings.qwertyWideAlignment, .trailing)
+        KeyboardSettings.qwertyWideAlignment = .stretch
+        KeyboardSettings.wideAlignment = .leading
+        XCTAssertEqual(KeyboardSettings.qwertyWideAlignment, .stretch)
+    }
+
+    func testAlignmentDependsOnLayout() {
+        KeyboardSettings.wideAlignment = .trailing
+        KeyboardSettings.qwertyWideAlignment = .stretch
+        state.reloadSettings()
+        XCTAssertEqual(state.layout, .flick)
+        XCTAssertEqual(state.wideAlignment, .trailing)
+        state.toggleLayout()
+        XCTAssertEqual(state.wideAlignment, .stretch)
+        state.toggleLayout()
+        XCTAssertEqual(state.wideAlignment, .trailing)
     }
 
     func testInsertSnippetCommitsComposingTextFirst() {

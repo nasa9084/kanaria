@@ -106,22 +106,35 @@ final class DataTransferUITests: AppUITestCase {
 final class KeyboardSettingsUITests: AppUITestCase {
     func testSettingsAreSaved() {
         launch("keyboard")
-        assertExists(app.buttons["左"], "広い画面での位置が出ない")
-        app.buttons["左"].tap()
+        // Two rows of positions: flick and QWERTY (segmented controls)
+        let flickRow = app.segmentedControls["wide-alignment-flick"]
+        let qwertyRow = app.segmentedControls["wide-alignment-qwerty"]
+        assertExists(flickRow, "広い画面での位置が出ない")
+        // Tap each row while it is on screen (rows scrolled out of view leave the accessibility tree).
+        // The screen only scrolls down here, so check things in their order on screen
+        flickRow.buttons["左"].tap()
 
         // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
         // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
-        // Rows below the fold are not in the accessibility tree yet, so scroll to each first
-        for title in ["キーボードの色", "行削除フリックの感度"] {
-            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
-            scrollTo(picker)
-            XCTAssertTrue(picker.exists, "「\(title)」が出ない")
-        }
+        let colorPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch
+        scrollTo(colorPicker)
+        XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
+
+        scrollTo(qwertyRow)
+        assertExists(qwertyRow, "QWERTY の位置が出ない")
+        qwertyRow.buttons["全幅"].tap()
+
+        let sensitivityPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "行削除フリックの感度")).firstMatch
+        scrollTo(sensitivityPicker)
+        XCTAssertTrue(sensitivityPicker.exists, "「行削除フリックの感度」が出ない")
 
         relaunch("keyboard")
-        assertExists(app.buttons["左"], "設定の画面が出ない")
-        // Still there after relaunching
-        XCTAssertTrue(app.buttons["左"].isSelected, "広い画面での位置が保存されていない")
+        assertExists(app.segmentedControls["wide-alignment-flick"], "設定の画面が出ない")
+        // Still there after relaunching (flick: left, QWERTY: full width)
+        XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].buttons["左"].isSelected, "広い画面での位置が保存されていない")
+        XCTAssertFalse(app.segmentedControls["wide-alignment-flick"].buttons["全幅"].isSelected)
+        scrollTo(app.segmentedControls["wide-alignment-qwerty"])
+        XCTAssertTrue(app.segmentedControls["wide-alignment-qwerty"].buttons["全幅"].isSelected, "QWERTY の位置が保存されていない")
     }
 
     func testSnippetCrud() {
@@ -397,6 +410,6 @@ final class AppSmokeUITests: AppUITestCase {
     func testKeyboardSettingsOpen() {
         launch("keyboard")
         XCTAssertTrue(app.buttons["定型文"].waitForExistence(timeout: 10), "キーボードの画面が出ない")
-        XCTAssertTrue(app.buttons["左"].exists)
+        XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].exists)
     }
 }

@@ -19,7 +19,8 @@ struct KeyboardView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let isWide = geometry.size.width > Self.wideThreshold
+            // "Full width" keeps the ordinary layout even on a wide screen
+            let isWide = geometry.size.width > Self.wideThreshold && state.wideAlignment != .stretch
             content(isWide: isWide)
                 .frame(width: isWide ? Self.wideWidth : geometry.size.width)
                 .frame(maxWidth: .infinity, alignment: state.wideAlignment.alignment)
