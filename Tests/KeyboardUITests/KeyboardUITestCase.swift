@@ -13,9 +13,12 @@ class KeyboardUITestCase: XCTestCase {
     }
 
     override func tearDown() {
-        // After a failed test the state is unknown, so relaunch
-        if testRun?.hasSucceeded == false, let running = Self.running {
-            running.app.terminate()
+        // After a failed test the state is unknown, so relaunch in the next test.
+        // Do not use testRun.hasSucceeded here: it stays false until the run has stopped, which is after tearDown,
+        // so it was false for every test. The app was then terminated after every test, the reuse above never happened,
+        // and every test paid for a terminate plus a launch (the steps where the simulator sometimes hangs).
+        // Only forget the app here. The next launch() terminates it and waits until it has exited
+        if let run = testRun, run.totalFailureCount > 0 || run.unexpectedExceptionCount > 0 {
             Self.running = nil
         }
     }
@@ -40,19 +43,34 @@ class KeyboardUITestCase: XCTestCase {
         } else {
             // Terminate the previous app first (waiting for it to finish when launching a new one sometimes made the launch fail)
             let previous: XCUIApplication = Self.running?.app ?? app ?? XCUIApplication()
-            if previous.state != .notRunning {
-                previous.terminate()
-                _ = previous.wait(for: .notRunning, timeout: 30)
-            }
             Self.running = nil
             app = XCUIApplication()
             app.launchEnvironment = environment
-            app.launch()
+            launchAfterTerminating(previous)
             Self.running = (app, environment)
             XCTAssertTrue(element(key).waitForExistence(timeout: 20), "キーボードが出ない（\(key)）")
             warmUp(key, before: before, after: after)
         }
         XCTAssertTrue(element(key).waitForExistence(timeout: 20), "キーボードが出ない（\(key)）")
+    }
+
+    /// Launch app once the previous instance has fully exited, and wait until it is in the foreground.
+    /// If it does not reach the foreground, terminate it and launch once more (a bounded retry of the launch step only;
+    /// the test itself is not retried)
+    private func launchAfterTerminating(_ previous: XCUIApplication) {
+        terminateAndWait(previous)
+        app.launch()
+        if app.wait(for: .runningForeground, timeout: 30) { return }
+        terminateAndWait(app)
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "テスト用アプリが前面に出ない")
+    }
+
+    private func terminateAndWait(_ target: XCUIApplication) {
+        // Only for a running instance (an app that is not installed reports notRunning or unknown)
+        guard [.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(target.state) else { return }
+        target.terminate()
+        _ = target.wait(for: .notRunning, timeout: 30)
     }
 
     /// Right after launch, the first tap sometimes did not arrive. Press until a key responds (up to 3 times), then restore with a reset

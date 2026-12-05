@@ -14,12 +14,33 @@ class AppUITestCase: XCTestCase {
         app.launchEnvironment = environment
         app.launchEnvironment["CAPSULET"] = capsulet
         app.launchEnvironment["KEEP_DATA"] = keepData ? "1" : "0"
+        // Launching while an instance of the same app (or the keyboard UI tests' app, which the keyboard UI tests
+        // leave running and which run in the same xcodebuild for the smoke suite) is still exiting sometimes hung
+        // in launch() until it failed with "does not have a process ID". Wait until they have exited first
+        for leftover in [app!, XCUIApplication(bundleIdentifier: Self.keyboardTestHost)] {
+            terminateAndWait(leftover)
+        }
         app.launch()
+        // Bounded retry of the launch step only: if the app does not come to the foreground, launch it once more
+        if !app.wait(for: .runningForeground, timeout: 30) {
+            terminateAndWait(app)
+            app.launch()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "テスト用アプリが前面に出ない")
+        }
     }
 
     func relaunch(_ capsulet: String) {
-        app.terminate()
+        // launch() terminates the running app and waits until it has exited
         launch(capsulet, keepData: true)
+    }
+
+    private static let keyboardTestHost = "tech.web-apps.kanaria.tests.KeyboardTestHost"
+
+    private func terminateAndWait(_ target: XCUIApplication) {
+        // Only for a running instance (an app that is not installed reports notRunning or unknown)
+        guard [.runningForeground, .runningBackground, .runningBackgroundSuspended].contains(target.state) else { return }
+        target.terminate()
+        _ = target.wait(for: .notRunning, timeout: 30)
     }
 
     func element(_ identifier: String) -> XCUIElement {

@@ -27,6 +27,8 @@ only_testing() {
   case "$1" in
     unit) echo "-only-testing:KeyboardUnitTests -only-testing:AppUnitTests" ;;
     smoke) echo "-only-testing:KeyboardUITests/KeyboardSmokeUITests -only-testing:KeyboardUITests/CandidateHitAreaSmokeUITests -only-testing:AppUITests/AppSmokeUITests" ;;
+    smoke-keyboard) echo "-only-testing:KeyboardUITests/KeyboardSmokeUITests -only-testing:KeyboardUITests/CandidateHitAreaSmokeUITests" ;;
+    smoke-app) echo "-only-testing:AppUITests/AppSmokeUITests" ;;
     keyboard-ui) echo "-only-testing:KeyboardUITests" ;;
     app-ui) echo "-only-testing:AppUITests" ;;
     app-launch) echo "-only-testing:KeyboardAppUITests" ;;
@@ -182,13 +184,29 @@ ui=()
 for suite in "${suites[@]}"; do
   if [ "$suite" = unit ]; then unit+=("$suite"); else ui+=("$suite"); fi
 done
+terminate_test_apps() {
+  xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.KeyboardTestHost >/dev/null 2>&1 || true
+  xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.AppTestHost >/dev/null 2>&1 || true
+}
+
+# Run one UI test class (or a few) in its own xcodebuild, and if it fails, once more.
+# -retry-tests-on-failure does not help when a test hangs: after the time allowance xcodebuild restarts the runner
+# and goes on with the next test, and the retry of the hung test is never run ("Executed 0 tests"). A real failure fails both times
+run_ui_group() {
+  local name="$1"
+  shift
+  if run_group "ui-$name" "$@"; then return 0; fi
+  summary "  - $name をもう 1 回動かす"
+  terminate_test_apps
+  run_group "ui-$name-again" "$@"
+}
+
 status=0
 if [ ${#unit[@]} -gt 0 ]; then run_group unit-tests "${unit[@]}" || status=1; fi
 # Run each UI test suite in its own xcodebuild (so a simulator problem in one suite does not carry over to the next)
 for suite in ${ui[@]+"${ui[@]}"}; do
   # Terminate the app from the previous suite
-  xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.KeyboardTestHost >/dev/null 2>&1 || true
-  xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.AppTestHost >/dev/null 2>&1 || true
+  terminate_test_apps
   case "$suite" in extension-e2e*) enable_extension_keyboard || status=1 ;; esac
   case "$suite" in
     keyboard-ui | app-ui)
@@ -197,13 +215,17 @@ for suite in ${ui[@]+"${ui[@]}"}; do
       # Rerun only the failed classes once. A real failure fails both times
       target=$([ "$suite" = keyboard-ui ] && echo KeyboardUITests || echo AppUITests)
       for class in $(grep -hoE "^final class [A-Za-z]+UITests" "Tests/$target"/*.swift | awk '{print $3}' | sort); do
-        if ! run_group "ui-$class" "class:$target/$class"; then
-          summary "  - $class をもう 1 回動かす"
-          xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.KeyboardTestHost >/dev/null 2>&1 || true
-          xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.AppTestHost >/dev/null 2>&1 || true
-          run_group "ui-$class-again" "class:$target/$class" || status=1
-        fi
+        run_ui_group "$class" "class:$target/$class" || status=1
+        terminate_test_apps
       done
+      ;;
+    smoke)
+      # Keyboard and app smoke tests in separate xcodebuild runs, with the test apps terminated in between.
+      # In one run, the app UI tests started while the keyboard test app was still running or exiting,
+      # and the launch of the app test host (or the runner itself) sometimes hung
+      run_ui_group smoke-keyboard smoke-keyboard || status=1
+      terminate_test_apps
+      run_ui_group smoke-app smoke-app || status=1
       ;;
     *) run_group "ui-$suite" "$suite" || status=1 ;;
   esac
