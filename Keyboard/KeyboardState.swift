@@ -678,6 +678,9 @@ final class KeyboardState: ObservableObject {
         playSound(.function)
         resetCompletion()
         if isComposing {
+            // Show the candidates for the current text before opening the list. Arriving while the list is open
+            // would select the first one already, and selecting the next would then skip it
+            waitForCandidates()
             isCandidatePanelOpen = true
             selectNextCandidate()
             return
