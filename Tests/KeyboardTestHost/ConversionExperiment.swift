@@ -54,12 +54,35 @@ enum ConversionExperiment {
         s.applyingTransform(.hiraganaToKatakana, reverse: false) ?? s
     }
 
+    static let modelURL = URL(string: "https://huggingface.co/Miwa-Keita/zenz-v3-small-gguf/resolve/main/ggml-model-Q5_K_M.gguf")!
+
+    static func downloadModel() -> URL? {
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("zenz-v3-small.gguf")
+        if FileManager.default.fileExists(atPath: destination.path) { return destination }
+        let semaphore = DispatchSemaphore(value: 0)
+        var result: URL?
+        URLSession.shared.downloadTask(with: modelURL) { url, _, error in
+            if let url {
+                try? FileManager.default.moveItem(at: url, to: destination)
+                result = destination
+            } else {
+                print("EXP download failed: \(String(describing: error))")
+            }
+            semaphore.signal()
+        }.resume()
+        _ = semaphore.wait(timeout: .now() + 600)
+        return result
+    }
+
     static func run() -> String {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("exp-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        func options(typo: Bool, nBest: Int) -> ConvertRequestOptions {
+        guard let model = downloadModel() else { return "EXP no model" }
+        let size = (try? FileManager.default.attributesOfItem(atPath: model.path)[.size] as? Int) ?? -1
+        var report = "EXP model \(size / 1_048_576)MB, memory at start: \(footprintMB())MB\n"
+        func options(typo: Bool, zenzai: Int?) -> ConvertRequestOptions {
             ConvertRequestOptions(
-                N_best: nBest,
+                N_best: 10,
                 needTypoCorrection: typo,
                 requireJapanesePrediction: true,
                 requireEnglishPrediction: false,
@@ -69,24 +92,25 @@ enum ConversionExperiment {
                 sharedContainerURL: dir,
                 textReplacer: .withDefaultEmojiDictionary(),
                 specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
+                zenzaiMode: zenzai.map { .on(weight: model, inferenceLimit: $0, personalizationMode: nil) } ?? .off,
                 metadata: .init(versionString: "exp")
             )
         }
-        let strategies: [Strategy] = [
-            .init(name: "A typo-on N10 (current)", typo: true, nBest: 10),
-            .init(name: "B typo-off N10", typo: false, nBest: 10),
-            .init(name: "C typo-on N20", typo: true, nBest: 20),
+        let strategies: [(String, ConvertRequestOptions)] = [
+            ("A typo-on (current)", options(typo: true, zenzai: nil)),
+            ("Z1 typo-on zenzai limit1", options(typo: true, zenzai: 1)),
+            ("Z1off typo-off zenzai limit1", options(typo: false, zenzai: 1)),
+            ("Z5 typo-on zenzai limit5", options(typo: true, zenzai: 5)),
         ]
-        var report = "EXP memory at start: \(footprintMB())MB\n"
-        // results[strategy][case] = top candidates
         var results: [[[Candidate]]] = []
-        for strategy in strategies {
+        for (name, opts) in strategies {
             let before = footprintMB()
             let converter = KanaKanjiConverter.withDefaultDictionary()
-            let opts = options(typo: strategy.typo, nBest: strategy.nBest)
             var perCase: [[Candidate]] = []
             var total: TimeInterval = 0
             var worst: TimeInterval = 0
+            var peak = 0
+            var keys = 0
             for c in cases {
                 var composing = ComposingText()
                 var last: [Candidate] = []
@@ -96,43 +120,28 @@ enum ConversionExperiment {
                     last = converter.requestCandidates(composing, options: opts).mainResults
                     let t = Date().timeIntervalSince(start)
                     total += t
+                    keys += 1
                     worst = max(worst, t)
+                    peak = max(peak, footprintMB())
                 }
                 converter.stopComposition()
                 perCase.append(last)
             }
             results.append(perCase)
-            report += "EXP \(strategy.name): time total \(Int(total * 1000))ms, worst key \(Int(worst * 1000))ms, memory \(before)→\(footprintMB())MB\n"
+            report += "EXP \(name): avg key \(Int(total / Double(keys) * 1000))ms, worst key \(Int(worst * 1000))ms, memory \(before)→\(footprintMB())MB (peak \(peak)MB)\n"
         }
-        // Values of the top candidate with and without typo correction, and strategy F at several thresholds:
-        // keep A's order only if A's top beats B's top by more than T, otherwise B's order with A's top at #2
-        let thresholds: [Float] = [0, 2, 4, 6, 8, 10]
-        var wins = [Int](repeating: 0, count: thresholds.count)
+        var top1 = [Int](repeating: 0, count: strategies.count)
         for (i, c) in cases.enumerated() {
-            let a = results[0][i], b = results[1][i]
-            guard let a0 = a.first, let b0 = b.first else { continue }
-            let gap = Float(a0.value) - Float(b0.value)
-            report += "EXP case \(c.typed) → want \(c.intended): A0 \(a0.text) \(a0.value) / B0 \(b0.text) \(b0.value) gap \(gap)\n"
-            for (k, t) in thresholds.enumerated() {
-                var merged: [Candidate]
-                if gap > t {
-                    merged = a
-                    if !merged.prefix(2).contains(where: { $0.text == b0.text }) {
-                        merged.removeAll { $0.text == b0.text }
-                        merged.insert(b0, at: min(1, merged.count))
-                    }
-                } else {
-                    merged = b
-                    merged.removeAll { $0.text == a0.text }
-                    merged.insert(a0, at: min(1, merged.count))
-                }
-                let rank = merged.firstIndex { $0.text == c.intended }
-                if let rank, rank < 2 { wins[k] += 1 }
-                report += "EXP   F(T=\(Int(t))) [\(rank.map { "#\($0 + 1)" } ?? "-")] \(merged.prefix(4).map(\.text).joined(separator: " / "))\n"
+            report += "EXP case \(c.typed) → want \(c.intended)\n"
+            for (s, strategy) in strategies.enumerated() {
+                let list = results[s][i]
+                let rank = list.firstIndex { $0.text == c.intended }
+                if rank == 0 { top1[s] += 1 }
+                report += "EXP   \(strategy.0.split(separator: " ")[0]) [\(rank.map { "#\($0 + 1)" } ?? "-")] \(list.prefix(4).map(\.text).joined(separator: " / "))\n"
             }
         }
-        for (k, t) in thresholds.enumerated() {
-            report += "EXP F(T=\(Int(t))) intended in top 2: \(wins[k])/\(cases.count)\n"
+        for (s, strategy) in strategies.enumerated() {
+            report += "EXP \(strategy.0): intended first \(top1[s])/\(cases.count)\n"
         }
         return report
     }
