@@ -24,7 +24,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 
 - `project.yml` — XcodeGen の定義（Actions 上で `Kanaria.xcodeproj` を生成する。プロジェクトファイルはコミットしない）
 - `Apps/KeyboardApp/` — アプリの `@main`、プライバシーマニフェスト
-- `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェストと日本語の名前（`Info.plist` は XcodeGen が作る）
+- `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェスト（`Info.plist` は XcodeGen が作る）
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル。フォルダ名は分ける前（Capsulets）のまま
