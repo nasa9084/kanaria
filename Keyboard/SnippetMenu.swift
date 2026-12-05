@@ -61,7 +61,7 @@ enum SnippetMenuLayout {
 
 /// The app this keyboard is contained in. Used to show that app's name even in a split-out app (the keyboard-only app)
 enum ContainingApp {
-    /// The name shown on the home screen. Capsulets when outside the extension (such as the test app) or when it could not be read
+    /// The name shown on the home screen. Kanaria when outside the extension (such as the test app) or when it could not be read
     static let name: String = {
         let url = Bundle.main.bundleURL
         // An extension lives in <app>.app/PlugIns/<extension>.appex
@@ -70,7 +70,7 @@ enum ContainingApp {
               let name = (app.localizedInfoDictionary?["CFBundleDisplayName"]
                   ?? app.infoDictionary?["CFBundleDisplayName"]) as? String,
               !name.isEmpty
-        else { return "Capsulets" }
+        else { return "Kanaria" }
         return name
     }()
 }

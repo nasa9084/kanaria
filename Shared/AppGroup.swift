@@ -30,7 +30,7 @@ enum AppGroup {
 }
 
 /// Prefix keys per feature (for example "keyboard.") so names do not collide within the same UserDefaults
-struct CapsuletStorage {
+struct KanariaStorage {
     let prefix: String
 
     var defaults: UserDefaults { AppGroup.defaults }

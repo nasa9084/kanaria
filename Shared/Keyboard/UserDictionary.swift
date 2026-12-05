@@ -198,7 +198,7 @@ enum UserDictionary {
 /// Where the user dictionary is saved (edited in the app and read by the keyboard extension; App Group UserDefaults.
 /// The keyboard can read the App Group even without Full Access, so it is usable just by reading)
 enum UserDictionaryStore {
-    private static let storage = CapsuletStorage(prefix: "keyboard")
+    private static let storage = KanariaStorage(prefix: "keyboard")
     private static let key = "userDictionary"
 
     static func load() -> [UserDictionaryEntry] {
