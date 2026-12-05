@@ -13,6 +13,8 @@ struct KeyboardBackup: Codable, Equatable {
         var accentColor: String?
         var wideAlignment: String?
         var deleteFlickDistance: Double?
+        /// The QWERTY keyboard's position, only when chosen on its own (older files do not have it)
+        var qwertyWideAlignment: String? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
         var qwertyFlickDigits: Bool? = nil
     }
@@ -48,6 +50,7 @@ struct KeyboardBackup: Codable, Equatable {
                 accentColor: KeyboardSettings.accentColor,
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
                 deleteFlickDistance: KeyboardSettings.deleteFlickDistance,
+                qwertyWideAlignment: KeyboardSettings.qwertyWideAlignmentIfSet?.rawValue,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
@@ -83,6 +86,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let alignment = backup.settings.wideAlignment, KeyboardSettings.WideAlignment(rawValue: alignment) == nil {
             backup.settings.wideAlignment = nil
+        }
+        if let alignment = backup.settings.qwertyWideAlignment, KeyboardSettings.WideAlignment(rawValue: alignment) == nil {
+            backup.settings.qwertyWideAlignment = nil
         }
         if let distance = backup.settings.deleteFlickDistance,
            !KeyboardSettings.deleteFlickDistanceChoices.contains(where: { $0.distance == distance }) {
@@ -126,6 +132,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let alignment = settings.wideAlignment.flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) {
             KeyboardSettings.wideAlignment = alignment
+        }
+        if let alignment = settings.qwertyWideAlignment.flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) {
+            KeyboardSettings.qwertyWideAlignment = alignment
         }
         if let distance = settings.deleteFlickDistance {
             KeyboardSettings.deleteFlickDistance = distance

@@ -34,17 +34,22 @@ enum KeyboardSettings {
 
     // MARK: - Position on wide screens
 
+    /// The flick keyboard's position (the key name is from before QWERTY had its own setting)
     private static let wideAlignmentKey = "wideAlignment"
+    private static let qwertyWideAlignmentKey = "qwertyWideAlignment"
 
     /// Where to place the keyboard when the screen is wide, such as the inner screen of the iPhone Duo
     enum WideAlignment: String, CaseIterable {
         case leading, center, trailing
+        /// Not narrowed: use the whole width (for typing QWERTY with both hands)
+        case stretch
 
         var title: String {
             switch self {
             case .leading: "左"
             case .center: "中央"
             case .trailing: "右"
+            case .stretch: "全幅"
             }
         }
 
@@ -53,13 +58,27 @@ enum KeyboardSettings {
             case .leading: .leading
             case .center: .center
             case .trailing: .trailing
+            case .stretch: .center
             }
         }
     }
 
+    /// The flick keyboard's position on wide screens
     static var wideAlignment: WideAlignment {
         get { storage.string(wideAlignmentKey).flatMap(WideAlignment.init(rawValue:)) ?? .center }
         set { storage.set(newValue.rawValue, wideAlignmentKey) }
+    }
+
+    /// The QWERTY keyboard's position, if chosen. Until then it follows the flick keyboard's
+    static var qwertyWideAlignmentIfSet: WideAlignment? {
+        get { storage.string(qwertyWideAlignmentKey).flatMap(WideAlignment.init(rawValue:)) }
+        set { storage.set(newValue?.rawValue, qwertyWideAlignmentKey) }
+    }
+
+    /// The QWERTY keyboard's position on wide screens
+    static var qwertyWideAlignment: WideAlignment {
+        get { qwertyWideAlignmentIfSet ?? wideAlignment }
+        set { qwertyWideAlignmentIfSet = newValue }
     }
 
     static var accentColor: String {

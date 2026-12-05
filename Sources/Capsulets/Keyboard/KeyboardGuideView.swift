@@ -7,6 +7,7 @@ struct KeyboardGuideView: View {
     @State private var accentColor = KeyboardSettings.accentColor
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
+    @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
@@ -52,19 +53,40 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.accentColor = color
                 }
                 Section {
-                    Picker("広い画面での位置", selection: $wideAlignment) {
-                        ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
-                            Text(alignment.title).tag(alignment)
+                    LabeledContent("フリック") {
+                        Picker("フリック", selection: $wideAlignment) {
+                            ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
+                                Text(alignment.title).tag(alignment)
+                            }
                         }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityIdentifier("wide-alignment-flick")
                     }
-                    .pickerStyle(.segmented)
+                    LabeledContent("QWERTY") {
+                        Picker("QWERTY", selection: $qwertyWideAlignment) {
+                            ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
+                                Text(alignment.title).tag(alignment)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityIdentifier("wide-alignment-qwerty")
+                    }
                 } header: {
                     Text("広い画面での位置")
                 } footer: {
-                    Text("iPhone Duo の内側の画面など横に広いときは、キーボードを iPhone くらいの幅にして、ここで選んだ側に寄せます。次にキーボードを出したときから変わります。")
+                    Text("iPhone Duo の内側の画面など横に広いときは、キーボードを iPhone くらいの幅にして、ここで選んだ側に寄せます。「全幅」にすると、幅を狭めずに画面の横いっぱいに広げます（QWERTY を両手で打つときなど）。次にキーボードを出したときから変わります。")
                 }
                 .onChange(of: wideAlignment) { _, alignment in
                     KeyboardSettings.wideAlignment = alignment
+                    // QWERTY follows the flick keyboard until it is chosen on its own
+                    qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+                }
+                .onChange(of: qwertyWideAlignment) { _, alignment in
+                    if alignment != KeyboardSettings.qwertyWideAlignment {
+                        KeyboardSettings.qwertyWideAlignment = alignment
+                    }
                 }
                 Section {
                     Toggle("QWERTY の上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
@@ -215,6 +237,7 @@ struct KeyboardGuideView: View {
         // Make the screen's selection match the re-saved setting too (this only saves the same value again via onChange)
         accentColor = KeyboardSettings.accentColor
         wideAlignment = KeyboardSettings.wideAlignment
+        qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         deleteFlickDistance = KeyboardSettings.deleteFlickDistance
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"
