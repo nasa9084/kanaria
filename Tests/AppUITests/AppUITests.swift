@@ -413,3 +413,25 @@ final class AppSmokeUITests: AppUITestCase {
         XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].exists)
     }
 }
+
+/// The (i) button: about this app, and the open source licenses
+final class AboutUITests: AppUITestCase {
+    func testAboutShowsNameVersionAndLicenses() {
+        launch("keyboard")
+        let about = element("about")
+        assertExists(about, "(i) ボタンがない")
+        about.tap()
+        assertExists(element("about-title"), "このアプリについての画面が出ない")
+        XCTAssertEqual(element("about-title").label, "Kanaria")
+        XCTAssertTrue(element("about-version").label.hasPrefix("バージョン "), element("about-version").label)
+        assertExists(element("about-privacy-policy"), "プライバシーポリシーのリンクがない")
+
+        element("about-licenses").tap()
+        let engine = element("license-AzooKeyKanaKanjiConverter")
+        assertExists(engine, "ライセンスの一覧に変換エンジンがない")
+        engine.tap()
+        let text = element("license-text")
+        assertExists(text, "ライセンスの本文が出ない")
+        XCTAssertTrue(text.label.contains("MIT License"), "本文が違う")
+    }
+}

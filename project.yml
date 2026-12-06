@@ -39,6 +39,7 @@ targets:
         buildPhase: resources
       - Sources/Capsulets/Keyboard
       - Sources/Capsulets/Common
+      - Sources/Capsulets/About
       - Sources/Assets.xcassets
       - Shared/AppGroup.swift
       - Shared/Keyboard
