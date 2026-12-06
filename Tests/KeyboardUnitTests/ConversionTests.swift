@@ -465,3 +465,15 @@ final class ZenzaiConversionTests: KeyboardStateTestCase {
         XCTAssertTrue(state.candidates.prefix(3).contains { $0.text == "ありがとう" }, "\(state.candidates.prefix(5).map(\.text))")
     }
 }
+
+/// Zenzai's first candidate is used only when its reading matches what was typed
+final class ZenzaiReadingGuardTests: XCTestCase {
+    func testReadingFitsTypedTextOrItsStart() {
+        XCTAssertTrue(KanaKanjiEngine.reading("ドウイウ", fits: "どういう"))
+        XCTAssertTrue(KanaKanjiEngine.reading("ジカン", fits: "じかんたったから"))
+        XCTAssertFalse(KanaKanjiEngine.reading("デキタッポイ", fits: "どういう"))
+        XCTAssertFalse(KanaKanjiEngine.reading("ソレダト", fits: "へんな"))
+        XCTAssertFalse(KanaKanjiEngine.reading("ドウイウコト", fits: "どういう"))
+        XCTAssertFalse(KanaKanjiEngine.reading("", fits: "どういう"))
+    }
+}
