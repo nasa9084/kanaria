@@ -17,6 +17,8 @@ struct KeyboardGuideView: View {
     @State private var backupMessage: String?
     // Clear conversion learning
     @State private var isConfirmingLearningReset = false
+    // The (i) button: about this app
+    @State private var isShowingAbout = false
     @State private var learningResetStatus = LearningReset.status(requested: LearningReset.requestedAt, done: LearningReset.doneAt)
 
     var body: some View {
@@ -170,6 +172,20 @@ struct KeyboardGuideView: View {
                 }
             }
             .navigationTitle("キーボード")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isShowingAbout = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                    }
+                    .accessibilityLabel("このアプリについて")
+                    .accessibilityIdentifier("about")
+                }
+            }
+            .sheet(isPresented: $isShowingAbout) {
+                AboutView()
+            }
             .onAppear(perform: reloadLearningResetStatus)
             .fileExporter(
                 isPresented: $isExporting,
