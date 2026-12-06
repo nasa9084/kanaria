@@ -44,6 +44,11 @@ targets:
       - Shared/Keyboard
     dependencies:
       - target: KeyboardAppExtension
+      # Only so that the app embeds the converter's dynamic frameworks (llama.framework for Zenzai) in its Frameworks
+      # folder. The keyboard extension links them but an app extension cannot embed frameworks itself; without this the
+      # keyboard fails to launch. The product without the dictionary keeps the app from carrying a second copy of it
+      - package: AzooKeyKanaKanjiConverter
+        product: KanaKanjiConverterModule
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(KEYBOARD_APP_BUNDLE_ID)
