@@ -434,8 +434,12 @@ final class AboutUITests: AppUITestCase {
         assertExists(text, "ライセンスの本文が出ない")
         XCTAssertTrue(text.label.contains("MIT License"), "本文が違う")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // Back twice (the bars are named after their screens; the keyboard screen's bar is behind the sheet)
+        app.navigationBars["AzooKeyKanaKanjiConverter"].buttons.firstMatch.tap()
+        let listBar = app.navigationBars["オープンソースライセンス"]
+        assertExists(listBar, "ライセンスの一覧に戻らない")
+        listBar.buttons.firstMatch.tap()
+        assertExists(element("about-close"), "このアプリについての画面に戻らない")
         element("about-close").tap()
         assertExists(element("about"), "閉じたあとキーボードの画面に戻らない")
     }
