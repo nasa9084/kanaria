@@ -66,9 +66,27 @@ final class KanaKanjiEngine {
         }
         let typed = exact.requestCandidates(composing, options: exactOptions).mainResults
         if usesZenzai {
-            return Self.merge(corrected: typed.prefix(1) + corrected, typed: [], typedCount: 0)
+            // On the device, Zenzai's first candidate was sometimes unrelated to what was typed
+            // (どういう → できたっぽい, へんな → それだと). Use it only when its reading is the typed text (or the start of it)
+            if let first = typed.first, Self.reading(first.data.map(\.ruby).joined(), fits: composing.convertTarget) {
+                return Self.merge(corrected: [first] + corrected, typed: [], typedCount: 0)
+            }
+            if let first = typed.first {
+                KeyboardLog.add("Zenzai の1番目を使わなかった（読みが入力と合わない。入力 \(composing.convertTarget.count)文字、候補 \(first.text.count)文字）")
+            }
+            return Self.merge(corrected: corrected, typed: typed.dropFirst().filter {
+                Self.reading($0.data.map(\.ruby).joined(), fits: composing.convertTarget)
+            })
         }
         return Self.merge(corrected: corrected, typed: typed)
+    }
+
+    /// Whether a candidate's reading (katakana, from the dictionary) is the typed kana or the start of it
+    /// (a candidate may convert only the first part). False for an empty reading
+    static func reading(_ ruby: String, fits typed: String) -> Bool {
+        guard !ruby.isEmpty else { return false }
+        let typedKatakana = typed.applyingTransform(.hiraganaToKatakana, reverse: false) ?? typed
+        return typedKatakana.hasPrefix(ruby)
     }
 
     /// The first candidate of the correcting converter, then the best few for the typed reading, then the rest.
