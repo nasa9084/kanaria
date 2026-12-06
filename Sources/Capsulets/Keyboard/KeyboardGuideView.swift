@@ -214,15 +214,15 @@ struct KeyboardGuideView: View {
         }
     }
 
-    /// The state after asking for learning to be cleared. Whether it was cleared is known only when the keyboard has Full Access
+    /// The state after asking for learning to be cleared: shown only while it is still waiting for the keyboard.
+    /// Once cleared nothing is shown (the owner found a "cleared" note unnecessary).
+    /// Whether it was cleared is known only when the keyboard has Full Access
     private var learningResetText: String? {
         switch learningResetStatus {
-        case .none:
+        case .none, .done:
             return nil
         case .pending:
             return "次にキーボードを開いたときに消えます。（フルアクセスがオフのときは、消えたかどうかをここには出せません）"
-        case .done(let date):
-            return "消しました（\(date.formatted(date: .numeric, time: .shortened)) に頼んだ分）。"
         }
     }
 
