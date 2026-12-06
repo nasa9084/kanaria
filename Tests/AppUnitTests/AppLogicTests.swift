@@ -60,3 +60,22 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         XCTAssertTrue(KeyboardLog.load().isEmpty)
     }
 }
+
+/// The list behind the "オープンソースライセンス" screen
+final class OpenSourceLicensesTests: XCTestCase {
+    func testEveryComponentHasALicenseText() {
+        XCTAssertFalse(OpenSourceLicenses.components.isEmpty)
+        for component in OpenSourceLicenses.components {
+            XCTAssertFalse(component.licenseText.isEmpty, component.name)
+            XCTAssertNotNil(URL(string: component.url), component.name)
+        }
+        XCTAssertEqual(Set(OpenSourceLicenses.components.map(\.id)).count, OpenSourceLicenses.components.count, "名前が重なっている")
+    }
+
+    func testIncludesWhatTheAppShips() {
+        let names = OpenSourceLicenses.components.map(\.name).joined(separator: "\n")
+        for name in ["AzooKeyKanaKanjiConverter", "llama.cpp", "zenz-v3-small", "marisa-trie", "Swift Collections"] {
+            XCTAssertTrue(names.contains(name), name)
+        }
+    }
+}
