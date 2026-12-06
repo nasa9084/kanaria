@@ -143,7 +143,7 @@ struct KeyboardGuideView: View {
                     Toggle("Zenzai（実験）", isOn: $zenzaiEnabled)
                         .accessibilityIdentifier("zenzai")
                 } footer: {
-                    Text("文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。打ち忘れた濁点は 2 番目以降で補います。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）")
+                    Text("文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）")
                 }
                 .onChange(of: zenzaiEnabled) { _, isOn in
                     KeyboardSettings.zenzaiEnabled = isOn
