@@ -172,20 +172,7 @@ struct KeyboardGuideView: View {
                 }
             }
             .navigationTitle("キーボード")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isShowingAbout = true
-                    } label: {
-                        Image(systemName: "info.circle")
-                    }
-                    .accessibilityLabel("このアプリについて")
-                    .accessibilityIdentifier("about")
-                }
-            }
-            .sheet(isPresented: $isShowingAbout) {
-                AboutView()
-            }
+            .modifier(AboutButton(isPresented: $isShowingAbout))
             .onAppear(perform: reloadLearningResetStatus)
             .fileExporter(
                 isPresented: $isExporting,
@@ -262,4 +249,27 @@ struct KeyboardGuideView: View {
 
 #Preview {
     KeyboardGuideView()
+}
+
+/// The (i) button in the navigation bar that opens "about this app" (kept apart so the long body type-checks quickly)
+private struct AboutButton: ViewModifier {
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isPresented = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                    }
+                    .accessibilityLabel("このアプリについて")
+                    .accessibilityIdentifier("about")
+                }
+            }
+            .sheet(isPresented: $isPresented) {
+                AboutView()
+            }
+    }
 }
