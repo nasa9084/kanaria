@@ -7,8 +7,11 @@ struct QwertyKeys: View {
     let width: CGFloat
 
     private var spacing: CGFloat { KeyboardView.spacing }
-    /// Width of one character key (10 per row)
-    private var unit: CGFloat { (width - spacing * 9) / 10 }
+    /// On a wide screen with the keyboard stretched, lay the keys out like a full-size keyboard
+    /// (delete at the right of the top row, return at the right of the second row, shift on both sides)
+    private var isWide: Bool { width > KeyboardView.wideThreshold }
+    /// Width of one character key. 10 per row, or on a wide screen 10 keys plus a delete key 1.5 keys wide
+    private var unit: CGFloat { isWide ? (width - spacing * 10) / 11.5 : (width - spacing * 9) / 10 }
     /// Width of the function keys in the bottom row (switch, globe, return)
     private var bottomSideWidth: CGFloat { unit * 1.25 }
 
@@ -16,6 +19,12 @@ struct QwertyKeys: View {
         ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
         ["a", "s", "d", "f", "g", "h", "j", "k", "l", "."],
         ["z", "x", "c", "v", "b", "n", "m"],
+    ]
+    /// Letters on a wide screen. The "." moves to the third row, next to ","
+    private static let wideLetters = [
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+        ["z", "x", "c", "v", "b", "n", "m", ",", "."],
     ]
     private static let symbols = [
         [
@@ -36,64 +45,139 @@ struct QwertyKeys: View {
     static let topRowDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
     private var rows: [[String]] {
-        state.tab == .number ? Self.symbols[state.symbolPage] : Self.letters
+        if state.tab == .number { return Self.symbols[state.symbolPage] }
+        return isWide ? Self.wideLetters : Self.letters
+    }
+
+    private var topRowDigits: [String]? {
+        state.tab != .number && state.qwertyFlickDigits ? Self.topRowDigits : nil
     }
 
     var body: some View {
+        if isWide {
+            wideBody
+        } else {
+            VStack(spacing: spacing) {
+                letterRow(rows[0], digits: topRowDigits)
+                letterRow(rows[1])
+                HStack(spacing: spacing) {
+                    modeKey
+                    letterRow(rows[2])
+                    emojiKey
+                    deleteKey
+                }
+                HStack(spacing: spacing) {
+                    switchKey
+                    globeKey
+                    dismissKey
+                    spaceKey
+                    arrowKeys
+                    returnKey.frame(width: bottomSideWidth)
+                }
+            }
+        }
+    }
+
+    /// Layout for a wide screen. Delete, return and shift take the places they have on a full-size keyboard
+    private var wideBody: some View {
         VStack(spacing: spacing) {
-            letterRow(rows[0], digits: state.tab != .number && state.qwertyFlickDigits ? Self.topRowDigits : nil)
-            letterRow(rows[1])
+            HStack(spacing: spacing) {
+                letterRow(rows[0], digits: topRowDigits)
+                deleteKey
+            }
+            HStack(spacing: spacing) {
+                // Letters are shifted half a key to the right, as on a full-size keyboard
+                letterRow(rows[1])
+                    .padding(.leading, state.tab == .number ? 0 : unit / 2)
+                returnKey
+            }
             HStack(spacing: spacing) {
                 modeKey
                 letterRow(rows[2])
-                if state.tab == .number, state.symbolPage == 0 {
-                    PressKey(
-                        color: KeyColor.normal, pressedColor: KeyColor.pressed,
-                        identifier: "emoji-open", accessibilityLabel: "絵文字",
-                        action: { state.openEmoji() }
-                    ) {
-                        Image(systemName: "face.smiling").font(.system(size: 20))
-                    }
-                    .frame(width: unit)
+                emojiKey
+                if state.tab == .number {
+                    modeKey
+                } else {
+                    FunctionKey(label: .symbol(shiftSymbol), id: "shift-right") { state.toggleShift() }
                 }
-                DeleteKey(
-                    flick: state.flick,
-                    onDelete: { state.delete() },
-                    onDeleteToLineStart: { state.deleteToLineStart() },
-                    onDeleteToLineEnd: { state.deleteToLineEnd() }
-                )
             }
             HStack(spacing: spacing) {
-                FunctionKey(label: .text(state.tab == .number ? "ABC" : "123")) { state.switchTab() }
-                    .frame(width: bottomSideWidth)
-                GlobeKey(
-                    menu: state.snippetMenu,
-                    keyboardWidth: width + KeyboardView.padding * 2,
-                    menuMinX: KeyboardView.padding + (bottomSideWidth + spacing) * 2,
-                    onTap: { state.toggleLayout() },
-                    onMenuOpen: { state.playSound(.function) },
-                    onSelect: { state.insertSnippet($0) }
-                )
-                .frame(width: bottomSideWidth)
-                FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
-                    .frame(width: unit)
-                PressKey(
-                    color: KeyColor.normal, pressedColor: KeyColor.pressed,
-                    identifier: nil, accessibilityLabel: "space",
-                    action: { state.space() }
-                ) {
-                    Text("space").font(.system(size: 16))
-                }
-                // Close up the gap between the two arrows so they look like one unit
-                HStack(spacing: 1) {
-                    FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
-                    FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
-                }
-                .frame(width: unit * 1.9)
-                FunctionKey(label: .symbol("return"), id: "return") { state.enter() }
-                    .frame(width: bottomSideWidth)
+                switchKey
+                globeKey
+                spaceKey
+                arrowKeys
+                dismissKey.frame(width: bottomSideWidth)
             }
         }
+    }
+
+    // MARK: - Function keys
+
+    @ViewBuilder private var emojiKey: some View {
+        if state.tab == .number, state.symbolPage == 0 {
+            PressKey(
+                color: KeyColor.normal, pressedColor: KeyColor.pressed,
+                identifier: "emoji-open", accessibilityLabel: "絵文字",
+                action: { state.openEmoji() }
+            ) {
+                Image(systemName: "face.smiling").font(.system(size: 20))
+            }
+            .frame(width: unit)
+        }
+    }
+
+    private var deleteKey: some View {
+        DeleteKey(
+            flick: state.flick,
+            onDelete: { state.delete() },
+            onDeleteToLineStart: { state.deleteToLineStart() },
+            onDeleteToLineEnd: { state.deleteToLineEnd() }
+        )
+    }
+
+    private var switchKey: some View {
+        FunctionKey(label: .text(state.tab == .number ? "ABC" : "123")) { state.switchTab() }
+            .frame(width: bottomSideWidth)
+    }
+
+    private var globeKey: some View {
+        GlobeKey(
+            menu: state.snippetMenu,
+            keyboardWidth: width + KeyboardView.padding * 2,
+            menuMinX: KeyboardView.padding + (bottomSideWidth + spacing) * 2,
+            onTap: { state.toggleLayout() },
+            onMenuOpen: { state.playSound(.function) },
+            onSelect: { state.insertSnippet($0) }
+        )
+        .frame(width: bottomSideWidth)
+    }
+
+    private var dismissKey: some View {
+        FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
+            .frame(width: isWide ? bottomSideWidth : unit)
+    }
+
+    private var spaceKey: some View {
+        PressKey(
+            color: KeyColor.normal, pressedColor: KeyColor.pressed,
+            identifier: nil, accessibilityLabel: "space",
+            action: { state.space() }
+        ) {
+            Text("space").font(.system(size: 16))
+        }
+    }
+
+    private var arrowKeys: some View {
+        // Close up the gap between the two arrows so they look like one unit
+        HStack(spacing: 1) {
+            FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
+            FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
+        }
+        .frame(width: unit * 1.9)
+    }
+
+    private var returnKey: some View {
+        FunctionKey(label: .symbol("return"), id: "return") { state.enter() }
     }
 
     private func letterRow(_ keys: [String], digits: [String]? = nil) -> some View {
