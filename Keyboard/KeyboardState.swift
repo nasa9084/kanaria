@@ -422,6 +422,63 @@ final class KeyboardState: ObservableObject {
         symbolPage = 0
     }
 
+    // MARK: - The kind of text field
+
+    /// What the focused text field expects, from its keyboard type
+    enum FieldKind: Equatable {
+        /// Anything (Japanese included)
+        case any
+        /// Letters and symbols only (URL, email address, ASCII): Japanese cannot be typed there
+        case ascii
+        /// Digits
+        case number
+    }
+
+    static func fieldKind(for keyboardType: UIKeyboardType) -> FieldKind {
+        switch keyboardType {
+        case .URL, .emailAddress, .asciiCapable, .twitter:
+            .ascii
+        case .numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation:
+            .number
+        default:
+            .any
+        }
+    }
+
+    /// The kind of the field the keyboard was last prepared for (nil before the first)
+    private(set) var fieldKind: FieldKind?
+
+    /// Choose the starting layout for the focused field. ASCII fields open in QWERTY letters and digit fields on the
+    /// number tab, without changing the layout the user chose (kept for ordinary fields). In an ordinary field the
+    /// keyboard is left as it was, unless it was switched for one of those fields
+    func prepare(for keyboardType: UIKeyboardType) {
+        let kind = Self.fieldKind(for: keyboardType)
+        guard kind != fieldKind else { return }
+        let previous = fieldKind
+        fieldKind = kind
+        let saved = Layout(rawValue: UserDefaults.standard.string(forKey: Self.layoutKey) ?? "") ?? .flick
+        switch kind {
+        case .ascii:
+            setLayout(.qwerty, tab: .english)
+        case .number:
+            setLayout(layout, tab: .number)
+        case .any:
+            // Back from an ASCII or digit field: return to the layout the user chose
+            guard previous != nil else { return }
+            setLayout(saved, tab: saved == .flick ? .kana : .english)
+        }
+        KeyboardLog.add("入力欄に合わせて切り替え（\(layout == .flick ? "フリック" : "QWERTY")、\(tab)）")
+    }
+
+    private func setLayout(_ layout: Layout, tab: Tab) {
+        guard layout != self.layout || tab != self.tab else { return }
+        resetCompletion()
+        self.layout = layout
+        self.tab = tab
+        shift = .off
+        symbolPage = 0
+    }
+
     /// Switch between flick and QWERTY
     func toggleLayout() {
         playSound(.function)

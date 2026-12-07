@@ -100,10 +100,11 @@ targets:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
           NSExtensionAttributes:
-            IsASCIICapable: false
+            # QWERTY types ASCII. iOS offers only ASCII-capable keyboards in URL, email and other ASCII fields
+            IsASCIICapable: true
             PrefersRightToLeft: false
             PrimaryLanguage: ja-JP
-            # "Allow Full Access" is needed for typing sounds and for loading snippets registered in the app
+            # "Allow Full Access" is needed for the clipboard insert, key sounds and the keyboard log (KeyboardSetupView lists them)
             RequestsOpenAccess: true
     settings:
       base:
