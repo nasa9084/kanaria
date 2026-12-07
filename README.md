@@ -42,3 +42,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 
 このリポジトリは [nasa9084/capsulets](https://github.com/nasa9084/capsulets) の `aad80714bd8cc67e672a45653e5f517cd4df32e7` から、キーボードに関わるファイルの履歴ごと `git filter-repo` で分けたもの。
 分ける前のコミットのメッセージにある PR の番号は `nasa9084/capsulets#<番号>` に書き換えてある（capsulets の PR を指す）。
+
+## ライセンス
+
+MIT（`LICENSE`）。使っているライブラリ・辞書・モデルはそれぞれのライセンスに従う（アプリの「このアプリについて」→「オープンソースライセンス」に一覧がある。Zenzai のモデル zenz-v3-small は CC BY-SA 4.0 で、リポジトリには入れずビルドのときに取ってくる）。
