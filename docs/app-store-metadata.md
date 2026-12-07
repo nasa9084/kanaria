@@ -11,6 +11,8 @@ App Store Connect の「App 情報」「価格および配信状況」「バー�
 | サブタイトル（30 文字まで） | 定型文も絵文字もすぐ出せる日本語入力（17） |
 | カテゴリ | 主: ユーティリティ、副: 仕事効率化 |
 | 年齢制限 | 4+（質問はすべて「なし」） |
+| サポート URL | https://kanaria.web-apps.tech/ |
+| マーケティング URL | https://kanaria.web-apps.tech/ |
 | プライバシーポリシー URL | https://privacy.web-apps.tech/#kanaria |
 | 著作権 | © 2026 nasa9084 |
 
@@ -95,8 +97,4 @@ iPhone 6.9 インチ（1320 × 2868 など）が必須。用意するもの（�
 
 ## まだ決めていないこと
 
-- サポート URL（必須）。案: Kanaria のページを作る（使い方・よくある質問・問い合わせ先 web-apps-tech@googlegroups.com）。置き場所は次のどれか
-  - privacy.web-apps.tech と同じリポジトリに足す（`privacy.web-apps.tech/kanaria/` など。URL の名前が内容と合わない）
-  - kanaria.web-apps.tech を作る（GitHub Pages と DNS を nasa9084/infrastructure の Terraform で足す）
-- マーケティング URL（任意）。サポートのページと同じでよい。
 - 価格: 無料でよいか。
