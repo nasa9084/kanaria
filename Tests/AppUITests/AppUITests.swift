@@ -55,9 +55,13 @@ class AppUITestCase: XCTestCase {
 
     /// Scroll the screen up until it appears (the settings screen is tall)
     func scrollTo(_ target: XCUIElement) {
+        var swiped = false
         for _ in 0..<8 where !(target.exists && target.isHittable) {
             app.swipeUp()
+            swiped = true
         }
+        // A tap while the list is still gliding only stops it, so let it settle first
+        if swiped { Thread.sleep(forTimeInterval: 1) }
     }
 
     func element(_ identifier: String) -> XCUIElement {
@@ -106,19 +110,21 @@ final class DataTransferUITests: AppUITestCase {
 final class KeyboardSettingsUITests: AppUITestCase {
     func testSettingsAreSaved() {
         launch("keyboard")
-        // Two rows of positions: flick and QWERTY (segmented controls)
         let flickRow = app.segmentedControls["wide-alignment-flick"]
         let qwertyRow = app.segmentedControls["wide-alignment-qwerty"]
-        assertExists(flickRow, "広い画面での位置が出ない")
         // Tap each row while it is on screen (rows scrolled out of view leave the accessibility tree).
         // The screen only scrolls down here, so check things in their order on screen
-        flickRow.buttons["左"].tap()
 
         // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
         // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
         let colorPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch
         scrollTo(colorPicker)
         XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
+
+        // Two rows of positions: flick and QWERTY (segmented controls)
+        scrollTo(flickRow)
+        assertExists(flickRow, "広い画面での位置が出ない")
+        flickRow.buttons["左"].tap()
 
         scrollTo(qwertyRow)
         assertExists(qwertyRow, "QWERTY の位置が出ない")
@@ -129,7 +135,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertTrue(sensitivityPicker.exists, "「行削除フリックの感度」が出ない")
 
         relaunch("keyboard")
-        assertExists(app.segmentedControls["wide-alignment-flick"], "設定の画面が出ない")
+        assertExists(app.buttons["定型文"], "設定の画面が出ない")
+        scrollTo(app.segmentedControls["wide-alignment-flick"])
         // Still there after relaunching (flick: left, QWERTY: full width)
         XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].buttons["左"].isSelected, "広い画面での位置が保存されていない")
         XCTAssertFalse(app.segmentedControls["wide-alignment-flick"].buttons["全幅"].isSelected)
@@ -410,6 +417,8 @@ final class AppSmokeUITests: AppUITestCase {
     func testKeyboardSettingsOpen() {
         launch("keyboard")
         XCTAssertTrue(app.buttons["定型文"].waitForExistence(timeout: 10), "キーボードの画面が出ない")
+        XCTAssertTrue(element("keyboard-setup").exists, "キーボードの追加の行がない")
+        scrollTo(app.segmentedControls["wide-alignment-flick"])
         XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].exists)
     }
 }
@@ -433,5 +442,19 @@ final class AboutUITests: AppUITestCase {
         let text = element("license-text")
         assertExists(text, "ライセンスの本文が出ない")
         XCTAssertTrue(text.label.contains("MIT License"), "本文が違う")
+    }
+}
+
+/// The first row of the settings screen: how to add the keyboard, and what Full Access is for
+final class KeyboardSetupUITests: AppUITestCase {
+    func testSetupStepsAndFullAccess() {
+        launch("keyboard")
+        let link = element("keyboard-setup")
+        assertExists(link, "キーボードの追加の行がない")
+        link.tap()
+        assertExists(element("setup-open-settings"), "設定を開くボタンがない")
+        assertExists(element("setup-steps"), "追加の手順がない")
+        scrollTo(element("setup-no-network"))
+        assertExists(element("setup-no-network"), "通信しないことの説明がない")
     }
 }

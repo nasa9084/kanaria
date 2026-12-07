@@ -19,11 +19,14 @@ struct KeyboardGuideView: View {
     @State private var isConfirmingLearningReset = false
     // The (i) button: about this app
     @State private var isShowingAbout = false
+    @State private var isKeyboardAdded = KeyboardInstallation.isAdded
+    @Environment(\.scenePhase) private var scenePhase
     @State private var learningResetStatus = LearningReset.status(requested: LearningReset.requestedAt, done: LearningReset.doneAt)
 
     var body: some View {
         NavigationStack {
             Form {
+                KeyboardSetupSection(isKeyboardAdded: isKeyboardAdded)
                 Section("試し打ち") {
                     TextEditor(text: $text)
                         .frame(minHeight: 140)
@@ -174,6 +177,10 @@ struct KeyboardGuideView: View {
             .navigationTitle("キーボード")
             .modifier(AboutButton(isPresented: $isShowingAbout))
             .onAppear(perform: reloadLearningResetStatus)
+            .onChange(of: scenePhase) { _, phase in
+                // Coming back from Settings after adding the keyboard
+                if phase == .active { isKeyboardAdded = KeyboardInstallation.isAdded }
+            }
             .fileExporter(
                 isPresented: $isExporting,
                 document: backupDocument,
