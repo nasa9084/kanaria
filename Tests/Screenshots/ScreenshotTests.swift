@@ -21,7 +21,9 @@ final class ScreenshotTests: XCTestCase {
         flick("さ", dx: -40)
         flick("た")
         XCTAssertTrue(element("candidate-1").waitForExistence(timeout: 30), "変換の候補が出ない")
-        sleep(2)
+        // The candidate bar looked blurred in the simulator right after it appeared (it is sharp on a device);
+        // give the keyboard's appearance effects time to finish
+        sleep(8)
         snapshot("01-flick")
 
         // 2. QWERTY: the rest of a word being typed is offered
@@ -35,7 +37,7 @@ final class ScreenshotTests: XCTestCase {
             element("key-\(key)").tap()
         }
         XCTAssertTrue(element("candidate-0").waitForExistence(timeout: 15), "単語の続きの候補が出ない")
-        sleep(2)
+        sleep(8)
         snapshot("02-qwerty")
 
         // 3. Snippets registered in the app
