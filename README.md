@@ -12,7 +12,7 @@
 
 ## インストール
 
-TestFlight で配る（App Store に出す準備中。残りは `docs/app-store-readiness.md`）。
+App Store（審査中）と TestFlight で配る。自分のアカウントでビルドして配布するときは `docs/distribution.md`。
 
 1. TestFlight アプリから Kanaria を入れる
 2. 設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 で「Kanaria」を選ぶ
@@ -29,7 +29,8 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル。フォルダ名は分ける前（Capsulets）のまま
 - `Tests/` — テスト（`docs/testing.md`）
-- `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き
+- `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き、`docs/distribution.md` — 自分でビルドして TestFlight・App Store に出す手順
+- `website/` — サポートページ（https://kanaria.web-apps.tech/、`pages.yml` で公開）
 
 ## CI
 
