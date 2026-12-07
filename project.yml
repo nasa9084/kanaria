@@ -301,6 +301,7 @@ schemes:
     build:
       targets:
         KeyboardApp: all
+        KeyboardTestHost: all
         ScreenshotUITests: [test]
     test:
       config: Debug

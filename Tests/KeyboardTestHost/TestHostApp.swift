@@ -65,7 +65,38 @@ struct HostContent: View {
     /// If wider than the screen, it is shrunk to fit the screen width
     private let hostWidth = ProcessInfo.processInfo.environment["HOST_WIDTH"].flatMap(Double.init).map { CGFloat($0) }
 
+    /// SCREENSHOT=1: a plain note screen for the App Store screenshots (Tests/Screenshots). In the simulator, the
+    /// real keyboard's candidate bar comes out blurred, so the keyboard screens are taken here
+    private let isScreenshot = ProcessInfo.processInfo.environment["SCREENSHOT"] == "1"
+
     var body: some View {
+        if isScreenshot {
+            screenshotBody
+        } else {
+            testBody
+        }
+    }
+
+    private var screenshotBody: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("メモ").font(.largeTitle.bold())
+                (Text(proxy.before) + Text(proxy.marked).underline() + Text("|").foregroundColor(.accentColor) + Text(proxy.after))
+                    .font(.title3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            Spacer()
+            KeyboardView(state: state)
+                .frame(height: KeyboardView.totalHeight)
+                .padding(.bottom, 8)
+                .background(Color(uiColor: .systemGray5).ignoresSafeArea(edges: .bottom))
+        }
+        .onAppear(perform: setUp)
+    }
+
+    private var testBody: some View {
         VStack(spacing: 8) {
             // Show committed text and composing text separately so tests can read them
             // Show newlines as ⏎ and the cursor as | so tests can read newlines and the cursor position
@@ -97,7 +128,11 @@ struct HostContent: View {
                         .accessibilityIdentifier("keyboard-area")
                 )
         }
-        .onAppear {
+        .onAppear(perform: setUp)
+    }
+
+    private func setUp() {
+        do {
             state.proxyOverride = proxy
             // Let the UI test pass the initial text and the clipboard contents
             let environment = ProcessInfo.processInfo.environment

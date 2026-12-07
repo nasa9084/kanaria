@@ -1,7 +1,7 @@
 import XCTest
 
-/// Takes the App Store screenshots with the real keyboard extension in Kanaria's test-typing field.
-/// The workflow enables the keyboard in the simulator settings and fixes the status bar before this runs.
+/// Takes the App Store screenshots: the keyboard screens in the keyboard test host, the app's own screens in Kanaria.
+/// The workflow installs both apps and fixes the status bar before this runs.
 /// The app is launched with made-up snippets (DemoData, Debug builds only). Each screenshot is kept as an
 /// attachment of the result bundle, named like "01-flick"
 final class ScreenshotTests: XCTestCase {
@@ -11,37 +11,37 @@ final class ScreenshotTests: XCTestCase {
         continueAfterFailure = false
         executionTimeAllowance = 900
         app.launchArguments = ["-KanariaDemoData", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
-        app.launch()
+
+        // 1 and 2: the keyboard screens are taken in the keyboard test host (a plain note screen with the same
+        // keyboard). In the simulator, the real keyboard's candidate bar comes out blurred; on a device it is sharp
+        let host = XCUIApplication(bundleIdentifier: "tech.web-apps.kanaria.tests.KeyboardTestHost")
 
         // 1. Flick: a reading being typed, with its candidates
-        let field = app.textViews.firstMatch
-        XCTAssertTrue(openKeyboard(field), "Kanaria のキーボードが出ない")
+        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": "flick", "TEXT_BEFORE": "明日の天気は晴れ。\n"]
+        host.launch()
+        XCTAssertTrue(element("flick-あ", in: host).waitForExistence(timeout: 60), "テスト用アプリのキーボードが出ない")
         // あした (あ, さ to the left = し, た)
-        flick("あ")
-        flick("さ", dx: -40)
-        flick("た")
-        XCTAssertTrue(element("candidate-1").waitForExistence(timeout: 30), "変換の候補が出ない")
-        // The candidate bar looked blurred in the simulator right after it appeared (it is sharp on a device);
-        // give the keyboard's appearance effects time to finish
-        sleep(8)
+        flick("あ", in: host)
+        flick("さ", dx: -40, in: host)
+        flick("た", in: host)
+        XCTAssertTrue(element("candidate-1", in: host).waitForExistence(timeout: 30), "変換の候補が出ない")
+        sleep(2)
         snapshot("01-flick")
 
         // 2. QWERTY: the rest of a word being typed is offered
-        element("candidate-0").tap()
-        sleep(1)
-        app.buttons["消去"].firstMatch.tap()
-        field.tap()
-        element("globe").tap()
-        XCTAssertTrue(element("key-h").waitForExistence(timeout: 15), "QWERTY に切り替わらない")
+        host.terminate()
+        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": "qwerty", "TEXT_BEFORE": "See you tomorrow. "]
+        host.launch()
+        XCTAssertTrue(element("key-h", in: host).waitForExistence(timeout: 60), "QWERTY のキーボードが出ない")
         for key in ["h", "e", "l"] {
-            element("key-\(key)").tap()
+            element("key-\(key)", in: host).tap()
         }
-        XCTAssertTrue(element("candidate-0").waitForExistence(timeout: 15), "単語の続きの候補が出ない")
-        sleep(8)
+        XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "単語の続きの候補が出ない")
+        sleep(2)
         snapshot("02-qwerty")
+        host.terminate()
 
         // 3. Snippets registered in the app
-        app.terminate()
         app.launch()
         let snippets = app.buttons["定型文"].firstMatch
         XCTAssertTrue(snippets.waitForExistence(timeout: 30), "定型文の行が出ない")
@@ -60,32 +60,12 @@ final class ScreenshotTests: XCTestCase {
         snapshot("04-settings")
     }
 
-    /// Select the field and wait for Kanaria's keyboard. Right after the simulator restarts, the extension can be too
-    /// slow the first time and iOS shows its own keyboard instead; then launch the app again
-    private func openKeyboard(_ field: XCUIElement) -> Bool {
-        for attempt in 0..<3 {
-            if attempt > 0 {
-                app.terminate()
-                app.launch()
-            }
-            guard field.waitForExistence(timeout: 30) else { continue }
-            field.tap()
-            if element("flick-あ").waitForExistence(timeout: 60) { return true }
-            // Left in QWERTY by an earlier run: back to flick
-            if element("key-q").exists {
-                element("globe").tap()
-                if element("flick-あ").waitForExistence(timeout: 10) { return true }
-            }
-        }
-        return false
+    private func element(_ identifier: String, in target: XCUIApplication? = nil) -> XCUIElement {
+        (target ?? app).descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func element(_ identifier: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-    }
-
-    private func flick(_ key: String, dx: CGFloat = 0, dy: CGFloat = 0) {
-        let start = element("flick-\(key)").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    private func flick(_ key: String, dx: CGFloat = 0, dy: CGFloat = 0, in target: XCUIApplication) {
+        let start = element("flick-\(key)", in: target).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         if dx == 0, dy == 0 {
             start.tap()
         } else {

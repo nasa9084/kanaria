@@ -1,6 +1,6 @@
 name: Screenshots
 
-# Takes the App Store screenshots with the real keyboard extension and made-up snippets; the images are in the
+# Takes the App Store screenshots (keyboard screens in the keyboard test host, made-up snippets); the images are in the
 # "screenshots-medium" and "screenshots-large" artifacts (App Store Connect requires the medium display set).
 # Runs by hand, and on PRs that change the screenshot setup itself
 on:
@@ -14,6 +14,7 @@ on:
     paths:
       - Tests/Screenshots/**
       - Apps/KeyboardApp/DemoData.swift
+      - Tests/KeyboardTestHost/**
       - .github/scripts/take-screenshots.sh
       - .github/workflows/screenshots.yml
 

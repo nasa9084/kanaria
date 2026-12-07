@@ -1,5 +1,6 @@
 #!/bin/bash
-# Take the App Store screenshots on an iPhone simulator with the real keyboard extension (Tests/Screenshots).
+# Take the App Store screenshots on an iPhone simulator (Tests/Screenshots): the keyboard screens in the keyboard
+# test host, the app's screens in Kanaria.
 # Argument: which iPhone, as a regular expression on the simulator's name ("Pro$" for the medium display,
 # the set App Store Connect requires, "Pro Max$" for the large display).
 # Output: build/screenshots/*.png (named after the attachments, e.g. 01-flick.png)
@@ -38,21 +39,10 @@ xcodebuild build-for-testing "${destination[@]}" -resultBundlePath build/screens
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 
-# Install Kanaria and make its keyboard the only one (with emoji), as run-tests.sh does for extension-e2e
-app=$(ls -d build/DerivedData/Build/Products/Debug-iphonesimulator/KeyboardApp.app)
-extension_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/PlugIns/KeyboardAppExtension.appex/Info.plist")
-xcrun simctl install "$UDID" "$app"
-for domain in com.apple.Preferences -g; do
-  xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboards -array "$extension_id" "emoji@sw=Emoji"
-  xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboardsExpanded -bool YES
-  xcrun simctl spawn "$UDID" defaults write $domain KeyboardsCurrentAndNext -array "$extension_id" "emoji@sw=Emoji"
-  xcrun simctl spawn "$UDID" defaults write $domain KeyboardLastUsed -string "$extension_id"
+# Install Kanaria (with demo data at launch) and the keyboard test host, where the keyboard screens are taken
+for app in KeyboardApp KeyboardTestHost; do
+  xcrun simctl install "$UDID" "build/DerivedData/Build/Products/Debug-iphonesimulator/$app.app"
 done
-xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool YES
-# Restart so the settings are read again
-xcrun simctl shutdown "$UDID"
-xcrun simctl boot "$UDID"
-xcrun simctl bootstatus "$UDID" -b >/dev/null
 
 # A clean status bar (Apple's usual 9:41, full battery and signal)
 xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
