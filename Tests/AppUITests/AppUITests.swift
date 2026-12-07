@@ -435,3 +435,16 @@ final class AboutUITests: AppUITestCase {
         XCTAssertTrue(text.label.contains("MIT License"), "本文が違う")
     }
 }
+
+/// The first row of the settings screen: how to add the keyboard, and what Full Access is for
+final class KeyboardSetupUITests: AppUITestCase {
+    func testSetupStepsAndFullAccess() {
+        launch("keyboard")
+        let link = element("keyboard-setup")
+        assertExists(link, "キーボードの追加の行がない")
+        link.tap()
+        assertExists(element("setup-open-settings"), "設定を開くボタンがない")
+        assertExists(element("setup-steps"), "追加の手順がない")
+        assertExists(element("setup-no-network"), "通信しないことの説明がない")
+    }
+}

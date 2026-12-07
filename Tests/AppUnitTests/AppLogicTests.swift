@@ -79,3 +79,20 @@ final class OpenSourceLicensesTests: XCTestCase {
         }
     }
 }
+
+final class KeyboardInstallationTests: XCTestCase {
+    func testAddedWhenTheExtensionIsListed() {
+        XCTAssertTrue(KeyboardInstallation.isAdded(
+            keyboards: ["ja_JP-Kana@sw=Kana", "tech.web-apps.kanaria.keyboard"],
+            extensionID: "tech.web-apps.kanaria.keyboard"
+        ))
+    }
+
+    func testNotAddedWhenMissing() {
+        XCTAssertFalse(KeyboardInstallation.isAdded(keyboards: ["en_US@sw=QWERTY"], extensionID: "tech.web-apps.kanaria.keyboard"))
+    }
+
+    func testUnreadableListCountsAsAdded() {
+        XCTAssertTrue(KeyboardInstallation.isAdded(keyboards: nil, extensionID: "tech.web-apps.kanaria.keyboard"))
+    }
+}
