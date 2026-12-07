@@ -236,6 +236,18 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.KeyboardExtensionE2ETests
         GENERATE_INFOPLIST_FILE: YES
+  # Takes the App Store screenshots with the real keyboard extension (.github/scripts/take-screenshots.sh)
+  ScreenshotUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Tests/Screenshots
+    dependencies:
+      - target: KeyboardApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.ScreenshotUITests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   # The app (build.yml builds it unsigned; testflight.yml archives it in Release)
   Kanaria:
@@ -281,3 +293,14 @@ schemes:
     test:
       targets:
         - KeyboardExtensionE2ETests
+
+  # App Store screenshots (.github/workflows/screenshots.yml)
+  Screenshots:
+    build:
+      targets:
+        KeyboardApp: all
+        ScreenshotUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - ScreenshotUITests
