@@ -117,6 +117,8 @@ final class KeyboardState: ObservableObject {
 
     /// What to use in place of a real text field during tests
     var proxyOverride: (any UITextDocumentProxy)?
+    /// For tests: called in place of moving to the next keyboard
+    var advanceToNextInputModeOverride: (() -> Void)?
 
     private var proxy: (any UITextDocumentProxy)? { proxyOverride ?? controller?.textDocumentProxy }
     /// The conversion engine. Loading the dictionary runs, so do not create it until the first input.
@@ -480,10 +482,24 @@ final class KeyboardState: ObservableObject {
     }
 
     /// Switch between flick and QWERTY
+    ///
+    /// Where iOS shows no globe of its own below the keyboard (`needsGlobeKey`), this is also the way to the other
+    /// keyboards (App Review 4.4.1): flick → QWERTY → the next keyboard, like iOS's kana → English → next.
+    /// Coming back, Kanaria starts in flick
     func toggleLayout() {
         playSound(.function)
         resetCompletion()
         commitAsIs()
+        if needsGlobeKey, layout == .qwerty {
+            setLayout(.flick, tab: .kana)
+            UserDefaults.standard.set(Layout.flick.rawValue, forKey: Self.layoutKey)
+            if let advanceToNextInputModeOverride {
+                advanceToNextInputModeOverride()
+            } else {
+                controller?.advanceToNextInputMode()
+            }
+            return
+        }
         layout = layout == .flick ? .qwerty : .flick
         // QWERTY starts with English, flick starts with Japanese
         tab = layout == .flick ? .kana : .english
@@ -835,13 +851,6 @@ final class KeyboardState: ObservableObject {
         if moved != 0 {
             refresh()
         }
-    }
-
-    /// Before iOS moves to another keyboard (the next-keyboard key): commit what is being typed
-    func prepareForNextKeyboard() {
-        playSound(.function)
-        resetCompletion()
-        commitAsIs()
     }
 
     func dismissKeyboard() {
