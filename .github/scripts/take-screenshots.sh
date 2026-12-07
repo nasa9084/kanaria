@@ -1,7 +1,7 @@
 #!/bin/bash
 # Take the App Store screenshots on an iPhone simulator (Tests/Screenshots): the keyboard screens in the keyboard
 # test host, the app's screens in Kanaria.
-# Argument: which iPhone, as a regular expression on the simulator's name ("Pro$" for the medium display,
+# Argument: which iPhone, as a regular expression on the simulator's name ("Pro$" for the medium display, "Duo$" for iPhone Duo,
 # the set App Store Connect requires, "Pro Max$" for the large display).
 # Output: build/screenshots/*.png (named after the attachments, e.g. 01-flick.png)
 set -euo pipefail
