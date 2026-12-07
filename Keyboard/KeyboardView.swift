@@ -88,7 +88,12 @@ struct KeyboardView: View {
 
     private func leftColumn(keyboardWidth: CGFloat, unit: CGFloat) -> some View {
         VStack(spacing: Self.spacing) {
-            FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
+            // Where iOS does not show its own globe below the keyboard, this key moves to the next keyboard instead (App Review 4.4.1)
+            if state.needsGlobeKey {
+                InputModeKey(controller: state.controller) { state.prepareForNextKeyboard() }
+            } else {
+                FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
+            }
             FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
             // Show the name of the tab it switches to when pressed
             FunctionKey(label: .text(state.nextTab.title)) { state.switchTab() }

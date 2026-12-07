@@ -153,8 +153,15 @@ struct QwertyKeys: View {
     }
 
     private var dismissKey: some View {
-        FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
-            .frame(width: isWide ? bottomSideWidth : unit)
+        Group {
+            // Where iOS does not show its own globe below the keyboard, this key moves to the next keyboard instead (App Review 4.4.1)
+            if state.needsGlobeKey {
+                InputModeKey(controller: state.controller) { state.prepareForNextKeyboard() }
+            } else {
+                FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
+            }
+        }
+        .frame(width: isWide ? bottomSideWidth : unit)
     }
 
     private var spaceKey: some View {

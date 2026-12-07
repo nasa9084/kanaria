@@ -60,6 +60,7 @@ final class KeyboardViewController: UIInputViewController {
             host?.rootView = AnyView(KeyboardView(state: state))
         }
         KeyboardLog.keyboardShown()
+        KeyboardLog.add("次のキーボードへのキー: \(state.needsGlobeKey ? "出す" : "出さない（iOS が下に出す）")")
         state.reloadSettings()
         state.prepare(for: proxy.keyboardType ?? .default)
     }

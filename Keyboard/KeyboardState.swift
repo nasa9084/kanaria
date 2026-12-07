@@ -837,11 +837,11 @@ final class KeyboardState: ObservableObject {
         }
     }
 
-    func nextKeyboard() {
+    /// Before iOS moves to another keyboard (the next-keyboard key): commit what is being typed
+    func prepareForNextKeyboard() {
         playSound(.function)
         resetCompletion()
         commitAsIs()
-        controller?.advanceToNextInputMode()
     }
 
     func dismissKeyboard() {
