@@ -82,6 +82,9 @@ jobs:
           expect "KeyboardApp PlugIns" "$(ls "$P/$APP/PlugIns")" KeyboardAppExtension.appex
           expect "KeyboardAppExtension RequestsOpenAccess" \
             "$(get "$EXT" NSExtension:NSExtensionAttributes:RequestsOpenAccess)" true
+          # Without it, iOS leaves the keyboard out of URL, email and other ASCII-only fields
+          expect "KeyboardAppExtension IsASCIICapable" \
+            "$(get "$EXT" NSExtension:NSExtensionAttributes:IsASCIICapable)" true
           # The name is "Kanaria" in every language: no localized name overrides, and the display name is Kanaria
           for target in "$APP" "$EXT"; do
             expect "$target CFBundleDisplayName" "$(get "$target" CFBundleDisplayName)" Kanaria

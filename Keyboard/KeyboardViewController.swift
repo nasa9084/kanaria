@@ -61,6 +61,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         KeyboardLog.keyboardShown()
         state.reloadSettings()
+        state.prepare(for: proxy.keyboardType ?? .default)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -148,6 +149,8 @@ final class KeyboardViewController: UIInputViewController {
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
         state?.handleExternalTextChange()
+        // Also called when focus moves to another field while the keyboard stays up
+        state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
     }
 
     override func viewWillLayoutSubviews() {
