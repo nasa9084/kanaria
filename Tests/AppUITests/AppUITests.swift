@@ -55,9 +55,13 @@ class AppUITestCase: XCTestCase {
 
     /// Scroll the screen up until it appears (the settings screen is tall)
     func scrollTo(_ target: XCUIElement) {
+        var swiped = false
         for _ in 0..<8 where !(target.exists && target.isHittable) {
             app.swipeUp()
+            swiped = true
         }
+        // A tap while the list is still gliding only stops it, so let it settle first
+        if swiped { Thread.sleep(forTimeInterval: 1) }
     }
 
     func element(_ identifier: String) -> XCUIElement {
@@ -450,6 +454,7 @@ final class KeyboardSetupUITests: AppUITestCase {
         link.tap()
         assertExists(element("setup-open-settings"), "設定を開くボタンがない")
         assertExists(element("setup-steps"), "追加の手順がない")
+        scrollTo(element("setup-no-network"))
         assertExists(element("setup-no-network"), "通信しないことの説明がない")
     }
 }
