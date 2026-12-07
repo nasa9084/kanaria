@@ -60,6 +60,7 @@ final class KeyboardViewController: UIInputViewController {
             host?.rootView = AnyView(KeyboardView(state: state))
         }
         KeyboardLog.keyboardShown()
+        KeyboardLog.add("iOS の地球儀: \(state.needsGlobeKey ? "なし（地球儀キーで次のキーボードへ）" : "あり")")
         state.reloadSettings()
         state.prepare(for: proxy.keyboardType ?? .default)
     }
