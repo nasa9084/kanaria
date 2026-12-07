@@ -10,7 +10,7 @@ name: Upload to TestFlight (Kanaria)
 #       ASC_ISSUER_ID   Issuer ID shown on the same page
 #       ASC_KEY_P8      Contents of the downloaded AuthKey_XXXXXXXXXX.p8 (all lines)
 #   - The app record for Kanaria exists in App Store Connect
-# See "TestFlight へ送る" in docs/app-store-readiness.md for details
+# See docs/distribution.md for the setup on the Apple side and how this works
 
 on:
   workflow_dispatch:
