@@ -15,9 +15,7 @@ final class ScreenshotTests: XCTestCase {
 
         // 1. Flick: a reading being typed, with its candidates
         let field = app.textViews.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "試し打ちの欄が出ない")
-        field.tap()
-        XCTAssertTrue(element("flick-あ").waitForExistence(timeout: 90), "Kanaria のキーボードが出ない")
+        XCTAssertTrue(openKeyboard(field), "Kanaria のキーボードが出ない")
         // あした (あ, さ to the left = し, た)
         flick("あ")
         flick("さ", dx: -40)
@@ -46,7 +44,9 @@ final class ScreenshotTests: XCTestCase {
         let snippets = app.buttons["定型文"].firstMatch
         XCTAssertTrue(snippets.waitForExistence(timeout: 30), "定型文の行が出ない")
         snippets.tap()
-        XCTAssertTrue(app.staticTexts["よろしくお願いいたします。"].firstMatch.waitForExistence(timeout: 15), "デモの定型文が出ない")
+        let demoSnippet = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "よろしくお願いいたします")).firstMatch
+        XCTAssertTrue(demoSnippet.waitForExistence(timeout: 15), "デモの定型文が出ない")
         sleep(1)
         snapshot("03-snippets")
 
@@ -56,6 +56,26 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["定型文"].firstMatch.waitForExistence(timeout: 30))
         sleep(1)
         snapshot("04-settings")
+    }
+
+    /// Select the field and wait for Kanaria's keyboard. Right after the simulator restarts, the extension can be too
+    /// slow the first time and iOS shows its own keyboard instead; then launch the app again
+    private func openKeyboard(_ field: XCUIElement) -> Bool {
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                app.terminate()
+                app.launch()
+            }
+            guard field.waitForExistence(timeout: 30) else { continue }
+            field.tap()
+            if element("flick-あ").waitForExistence(timeout: 60) { return true }
+            // Left in QWERTY by an earlier run: back to flick
+            if element("key-q").exists {
+                element("globe").tap()
+                if element("flick-あ").waitForExistence(timeout: 10) { return true }
+            }
+        }
+        return false
     }
 
     private func element(_ identifier: String) -> XCUIElement {
