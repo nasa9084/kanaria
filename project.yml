@@ -1,6 +1,8 @@
 name: Kanaria
 options:
   bundleIdPrefix: tech.web-apps.kanaria
+  # The UI is Japanese, so system-provided text (such as the Edit button) is Japanese too
+  developmentLanguage: ja
   deploymentTarget:
     iOS: "17.0"
 settings:
