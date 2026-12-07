@@ -5,6 +5,11 @@ name: Screenshots
 # Runs by hand, and on PRs that change the screenshot setup itself
 on:
   workflow_dispatch:
+    inputs:
+      runtime:
+        description: 'Only simulator runtimes whose identifier contains this (such as "iOS-26"); empty for the newest'
+        required: false
+        default: ""
   pull_request:
     paths:
       - Tests/Screenshots/**
@@ -42,6 +47,7 @@ jobs:
       - name: Take the screenshots
         env:
           DEVICE: ${{ matrix.device }}
+          RUNTIME: ${{ inputs.runtime }}
         run: .github/scripts/take-screenshots.sh "$DEVICE"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

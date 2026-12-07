@@ -11,7 +11,9 @@ EXPECTED=4
 # The newest iOS runtime on which an iPhone matching the pattern exists or can be created (general runtimes first)
 runtimes=$(xcrun simctl list runtimes available -j)
 devices=$(xcrun simctl list devices available -j)
-candidates=$(echo "$runtimes" | jq -r '[.runtimes[] | select(.platform == "iOS")]
+echo "$runtimes" | jq -r '.runtimes[] | select(.platform == "iOS") | .identifier'
+# RUNTIME (optional): use only runtimes whose identifier contains it, such as "iOS-26"
+candidates=$(echo "$runtimes" | jq -r --arg only "${RUNTIME:-}" '[.runtimes[] | select(.platform == "iOS") | select(.identifier | contains($only))]
   | sort_by([(.identifier | test("iOS-[0-9]+-[0-9]+$") | not), (.version | split(".") | map(-tonumber))]) | .[].identifier')
 UDID=""
 for runtime in $candidates; do
