@@ -144,6 +144,41 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertTrue(app.segmentedControls["wide-alignment-qwerty"].buttons["全幅"].isSelected, "QWERTY の位置が保存されていない")
     }
 
+    /// Flick sensitivity: the slider for all keys, and a key's own setting chosen in the picture of the keyboard
+    func testFlickSensitivitySettings() {
+        launch("keyboard")
+        let slider = app.sliders["flick-distance"]
+        scrollTo(slider)
+        assertExists(slider, "フリックの感度のスライダーが出ない")
+        slider.adjust(toNormalizedSliderPosition: 1)
+        assertExists(element("flick-distance-reset"), "鈍くしたのに「ふつうに戻す」が出ない")
+
+        let keysLink = element("flick-distance-keys")
+        scrollTo(keysLink)
+        keysLink.tap()
+        let keyA = element("flick-key-kana/あ")
+        assertExists(keyA, "キーの絵が出ない")
+        XCTAssertFalse(element("flick-key-distance").exists, "キーを選ぶ前からスライダーが出ている")
+        keyA.tap()
+        let keySlider = app.sliders["flick-key-distance"]
+        assertExists(keySlider, "キーを選んでもスライダーが出ない")
+        keySlider.adjust(toNormalizedSliderPosition: 0)
+        assertExists(element("flick-key-reset"), "変えたキーに「すべてのキーの設定に戻す」が出ない")
+        XCTAssertEqual(keyA.value as? String, "変更あり")
+
+        // QWERTY page
+        app.segmentedControls["flick-keys-page"].buttons["QWERTY"].tap()
+        assertExists(element("flick-key-qwerty/q"), "QWERTY のキーが出ない")
+
+        relaunch("keyboard")
+        scrollTo(element("flick-distance-keys"))
+        XCTAssertTrue(
+            app.staticTexts["1個"].exists || element("flick-distance-keys").label.contains("1個"),
+            "キーごとの感度が保存されていない"
+        )
+        XCTAssertTrue(element("flick-distance-reset").exists, "すべてのキーの感度が保存されていない")
+    }
+
     func testSnippetCrud() {
         launch("keyboard")
         app.buttons["定型文"].tap()

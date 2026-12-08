@@ -30,8 +30,36 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.wideAlignment = .center
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
+        KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
+        KeyboardSettings.flickDistanceOverrides = [:]
         SnippetStore.save([])
         UserDictionaryStore.save([])
+    }
+
+    func testFlickSensitivityIsCarriedOnlyWhenChanged() throws {
+        var read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertNil(read.settings.flickDistance)
+        XCTAssertNil(read.settings.flickDistanceOverrides)
+        KeyboardSettings.flickDistance = 24
+        KeyboardSettings.flickDistanceOverrides = ["kana/あ": 32, "qwerty/q": 10]
+        read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.flickDistance, 24)
+        XCTAssertEqual(read.settings.flickDistanceOverrides, ["kana/あ": 32, "qwerty/q": 10])
+        KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
+        KeyboardSettings.flickDistanceOverrides = [:]
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.flickDistance, 24)
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, ["kana/あ": 32, "qwerty/q": 10])
+    }
+
+    func testInvalidFlickSensitivityIsDropped() throws {
+        var settings = KeyboardBackup.Settings(accentColor: nil, wideAlignment: nil, deleteFlickDistance: nil)
+        settings.flickDistance = 100
+        settings.flickDistanceOverrides = ["kana/あ": 20, "kana/ぬ": 20, "unknown": 20, "kana/か": 2]
+        let read = try decode(backup(settings: settings))
+        XCTAssertNil(read.settings.flickDistance)
+        // "ぬ" is not a key's center character, so it has no setting of its own
+        XCTAssertEqual(read.settings.flickDistanceOverrides, ["kana/あ": 20])
     }
 
     func testQwertyAlignmentIsCarriedOnlyWhenChosen() throws {

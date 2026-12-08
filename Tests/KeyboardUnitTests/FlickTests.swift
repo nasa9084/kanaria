@@ -26,6 +26,16 @@ final class FlickDirectionTests: XCTestCase {
         XCTAssertEqual(direction(dx: 20, dy: 30), 4)
     }
 
+    func testThresholdFromSettings() {
+        let start = CGPoint(x: 100, y: 100)
+        // Duller: 20pt stays a tap at 24pt
+        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 120, y: 100), labels: labels, threshold: 24), 0)
+        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 124, y: 100), labels: labels, threshold: 24), 3)
+        // More sensitive: 10pt is already a flick at 8pt
+        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 100, y: 90), labels: labels, threshold: 8), 2)
+        XCTAssertEqual(FlickKey.threshold, CGFloat(FlickSensitivity.defaultDistance))
+    }
+
     func testDirectionWithoutLabelFallsBackToCenter() {
         XCTAssertEqual(direction(dx: 0, dy: 30, labels: ["や", "（", "ゆ", "）", ""]), 0)
     }

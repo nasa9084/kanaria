@@ -102,6 +102,46 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
     }
 
+    // MARK: - Flick sensitivity (character keys)
+
+    private static let flickDistanceKey = "flickDistance"
+    private static let flickDistanceOverridesKey = "flickDistanceOverrides"
+
+    /// The distance (pt) beyond which moving the finger on a character key counts as a flick, for keys without their own setting
+    static var flickDistance: Double {
+        get {
+            let value = storage.defaults.double(forKey: storage.key(flickDistanceKey))
+            return FlickSensitivity.isValid(value) ? value : FlickSensitivity.defaultDistance
+        }
+        set {
+            storage.defaults.set(FlickSensitivity.clamped(newValue), forKey: storage.key(flickDistanceKey))
+        }
+    }
+
+    /// Per-key distances, by key ID (FlickSensitivity.keyID). Keys not in it use flickDistance
+    static var flickDistanceOverrides: [String: Double] {
+        get {
+            let stored = storage.defaults.dictionary(forKey: storage.key(flickDistanceOverridesKey)) ?? [:]
+            return stored.compactMapValues { ($0 as? NSNumber)?.doubleValue }.filter { FlickSensitivity.isValid($0.value) }
+        }
+        set {
+            let values = newValue.filter { FlickSensitivity.allKeyIDs.contains($0.key) }.mapValues(FlickSensitivity.clamped)
+            if values.isEmpty {
+                storage.defaults.removeObject(forKey: storage.key(flickDistanceOverridesKey))
+            } else {
+                storage.defaults.set(values, forKey: storage.key(flickDistanceOverridesKey))
+            }
+        }
+    }
+
+    /// The distance for a key (its own setting, or the setting for all keys)
+    static func flickDistance(for keyID: String?) -> Double {
+        if let keyID, let value = flickDistanceOverrides[keyID] {
+            return value
+        }
+        return flickDistance
+    }
+
     static var deleteFlickDistance: Double {
         get {
             let value = storage.defaults.double(forKey: storage.key(deleteFlickDistanceKey))

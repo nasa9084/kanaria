@@ -34,6 +34,17 @@ enum TestSettings {
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
         KeyboardSettings.deleteFlickDistance =
             environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
+        // FLICK_DISTANCE: the flick distance of all character keys. FLICK_DISTANCE_KEYS: per-key distances ("kana/あ=32|kana/か=8")
+        KeyboardSettings.flickDistance =
+            environment["FLICK_DISTANCE"].flatMap(Double.init) ?? FlickSensitivity.defaultDistance
+        KeyboardSettings.flickDistanceOverrides = Dictionary(
+            (environment["FLICK_DISTANCE_KEYS"] ?? "").split(separator: "|").compactMap { pair in
+                let parts = pair.split(separator: "=")
+                guard parts.count == 2, let value = Double(parts[1]) else { return nil }
+                return (String(parts[0]), value)
+            },
+            uniquingKeysWith: { $1 }
+        )
         // SNIPPETS: snippets (separated by |, newlines written as ⏎)
         let snippets = environment["SNIPPETS"].map {
             $0.split(separator: "|").map { Snippet(text: $0.replacingOccurrences(of: "⏎", with: "\n")) }

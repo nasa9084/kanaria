@@ -64,6 +64,16 @@ final class KeyboardKanaUITests: KeyboardUITestCase {
         waitForMarked("お")
     }
 
+    /// The flick distance can be set for all keys and per key (moving 20pt: a flick at 16pt, a tap at 32pt)
+    func testFlickSensitivitySettings() {
+        launch(settings: ["FLICK_DISTANCE": "32", "FLICK_DISTANCE_KEYS": "kana/か=8"])
+        flick("flick-あ", dx: -20)
+        waitForMarked("あ")
+        // "か" has its own, more sensitive setting
+        flick("flick-か", dx: -20)
+        waitForMarked("あき")
+    }
+
     func testDakutenKeyCycles() {
         launch()
         tapKey("は")
