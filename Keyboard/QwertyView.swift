@@ -191,6 +191,7 @@ struct QwertyKeys: View {
                         labels: [label, "", "", "", digit],
                         cornerHint: digit,
                         identifier: "key-\(label)",
+                        page: .qwerty,
                         flick: state.flick
                     ) { typed in
                         state.inputQwerty(typed == digit ? digit : key)
@@ -199,7 +200,7 @@ struct QwertyKeys: View {
                 } else if key == ".", state.tab != .number {
                     // Only the "." on the letter page can type commonly used symbols by flicking.
                     // It is the rightmost key, so right-flick is not used (the extended display would go off screen)
-                    FlickKey(labels: Self.periodFlicks, flick: state.flick) {
+                    FlickKey(labels: Self.periodFlicks, page: .qwerty, flick: state.flick) {
                         state.inputQwerty($0)
                     }
                     .frame(width: unit)

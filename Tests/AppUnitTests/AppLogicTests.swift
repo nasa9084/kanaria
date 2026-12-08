@@ -21,6 +21,47 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         XCTAssertEqual(defaults.double(forKey: "keyboard.deleteFlickDistance"), 48)
     }
 
+    func testFlickDistanceDefaultsAndPerKeyOverrides() {
+        defer {
+            KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
+            KeyboardSettings.flickDistanceOverrides = [:]
+        }
+        AppGroup.defaults.removeObject(forKey: "keyboard.flickDistance")
+        XCTAssertEqual(KeyboardSettings.flickDistance, FlickSensitivity.defaultDistance)
+        // Out of range values stored by some other means are ignored
+        AppGroup.defaults.set(1000.0, forKey: "keyboard.flickDistance")
+        XCTAssertEqual(KeyboardSettings.flickDistance, FlickSensitivity.defaultDistance)
+        // Saved values are rounded to the slider's step and kept in range
+        KeyboardSettings.flickDistance = 21
+        XCTAssertEqual(AppGroup.defaults.double(forKey: "keyboard.flickDistance"), 22)
+        KeyboardSettings.flickDistance = 2
+        XCTAssertEqual(KeyboardSettings.flickDistance, FlickSensitivity.range.lowerBound)
+
+        KeyboardSettings.flickDistance = 20
+        KeyboardSettings.flickDistanceOverrides = ["kana/あ": 30, "nothing/x": 12]
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, ["kana/あ": 30], "知らないキーは保存しない")
+        XCTAssertEqual(KeyboardSettings.flickDistance(for: "kana/あ"), 30)
+        XCTAssertEqual(KeyboardSettings.flickDistance(for: "kana/か"), 20)
+        XCTAssertEqual(KeyboardSettings.flickDistance(for: nil), 20)
+        KeyboardSettings.flickDistanceOverrides = [:]
+        XCTAssertNil(AppGroup.defaults.object(forKey: "keyboard.flickDistanceOverrides"))
+    }
+
+    func testFlickKeyIDs() {
+        XCTAssertEqual(FlickSensitivity.keyID(page: .english, center: "A"), "english/a", "シフト中も同じキー")
+        // Every page has keys, and IDs do not collide across pages
+        for page in FlickSensitivity.Page.allCases {
+            let ids = FlickSensitivity.rows(of: page).joined().compactMap(\.id)
+            XCTAssertFalse(ids.isEmpty, "\(page)")
+            XCTAssertEqual(Set(ids).count, ids.count, "\(page)")
+        }
+        XCTAssertTrue(FlickSensitivity.allKeyIDs.contains("kana/や"))
+        XCTAssertTrue(FlickSensitivity.allKeyIDs.contains("number/."))
+        XCTAssertTrue(FlickSensitivity.allKeyIDs.contains("qwerty/."))
+        XCTAssertEqual(FlickSensitivity.rows(of: .kana).count, 4)
+        XCTAssertEqual(FlickSensitivity.rows(of: .kana).joined().count, 12)
+    }
+
     func testUnknownStoredAlignmentFallsBackToCenter() {
         AppGroup.defaults.set("diagonal", forKey: "keyboard.wideAlignment")
         XCTAssertEqual(KeyboardSettings.wideAlignment, .center)

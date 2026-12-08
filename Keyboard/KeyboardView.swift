@@ -114,8 +114,10 @@ struct KeyboardView: View {
                 }
                 HStack(spacing: Self.spacing) {
                     TapKey(label: "゛゜小") { state.modifyLastCharacter() }
-                    FlickKey(labels: KanaTable.wa, flick: state.flick) { state.inputKana($0) }
-                    FlickKey(labels: KanaTable.punctuation, title: "、。?!", flick: state.flick) { state.inputKana($0) }
+                    FlickKey(labels: KanaTable.wa, page: .kana, flick: state.flick) { state.inputKana($0) }
+                    FlickKey(labels: KanaTable.punctuation, title: "、。?!", page: .kana, flick: state.flick) {
+                        state.inputKana($0)
+                    }
                 }
             case .english:
                 ForEach(0..<3, id: \.self) { row in
@@ -133,8 +135,8 @@ struct KeyboardView: View {
                     ) {
                         Image(systemName: shiftSymbol).font(.system(size: 20))
                     }
-                    FlickKey(labels: KanaTable.quotes, title: "'\"()", flick: state.flick) { state.inputDirect($0) }
-                    FlickKey(labels: KanaTable.englishPunctuation, title: ".,?!", flick: state.flick) {
+                    FlickKey(labels: KanaTable.quotes, title: "'\"()", page: .english, flick: state.flick) { state.inputDirect($0) }
+                    FlickKey(labels: KanaTable.englishPunctuation, title: ".,?!", page: .english, flick: state.flick) {
                         state.inputDirect($0)
                     }
                 }
@@ -143,13 +145,22 @@ struct KeyboardView: View {
                     keyRow(KanaTable.numberRows[row], showsFlickHints: true) { state.inputDirect($0) }
                 }
                 HStack(spacing: Self.spacing) {
-                    FlickKey(labels: KanaTable.brackets, title: "()[]", flick: state.flick) { state.inputDirect($0) }
-                    FlickKey(labels: KanaTable.zero, showsFlickHints: true, flick: state.flick) {
+                    FlickKey(labels: KanaTable.brackets, title: "()[]", page: .number, flick: state.flick) { state.inputDirect($0) }
+                    FlickKey(labels: KanaTable.zero, showsFlickHints: true, page: .number, flick: state.flick) {
                         state.inputDirect($0)
                     }
-                    FlickKey(labels: KanaTable.dots, title: ".,-/", flick: state.flick) { state.inputDirect($0) }
+                    FlickKey(labels: KanaTable.dots, title: ".,-/", page: .number, flick: state.flick) { state.inputDirect($0) }
                 }
             }
+        }
+    }
+
+    /// The page of the flick keys now shown, for their sensitivity settings
+    private var sensitivityPage: FlickSensitivity.Page {
+        switch state.tab {
+        case .kana: .kana
+        case .english: .english
+        case .number: .number
         }
     }
 
@@ -170,7 +181,7 @@ struct KeyboardView: View {
             ForEach(keys, id: \.self) { labels in
                 FlickKey(
                     labels: labels, title: showsAllLabels ? labels.joined() : nil,
-                    showsFlickHints: showsFlickHints, flick: state.flick, action: action
+                    showsFlickHints: showsFlickHints, page: sensitivityPage, flick: state.flick, action: action
                 )
             }
         }
@@ -306,15 +317,24 @@ struct FlickKey: View {
     var cornerHint: String?
     /// For accessibility and tests ("flick-<center character>" if omitted)
     var identifier: String?
+    /// The page the key is on, for its flick sensitivity setting (nil: only the setting for all keys applies)
+    var page: FlickSensitivity.Page?
     let flick: FlickModel
     let action: (String) -> Void
 
-    /// The distance beyond which moving the finger counts as a flick
-    static let threshold: CGFloat = 16
+    /// The distance beyond which moving the finger counts as a flick, when nothing is set
+    static let threshold = CGFloat(FlickSensitivity.defaultDistance)
 
     /// The position where the press began. Held by reference so it does not trigger a redraw
     private final class Touch {
         var start: CGPoint?
+        /// The distance that counts as a flick. Reloaded from settings at the start of a press, so a change applies right away
+        var threshold = FlickKey.threshold
+    }
+
+    /// The key's ID for its own sensitivity setting
+    private var sensitivityID: String? {
+        page.map { FlickSensitivity.keyID(page: $0, center: labels[0]) }
     }
 
     @State private var touch = Touch()
@@ -355,11 +375,14 @@ struct FlickKey: View {
                     kind: "フリックキー",
                     began: { point in
                         touch.start = point
+                        touch.threshold = CGFloat(KeyboardSettings.flickDistance(for: sensitivityID))
                         show(point, geometry)
                     },
                     moved: { point, _ in show(point, geometry) },
                     ended: { point, _ in
-                        let direction = Self.kanaDirection(from: touch.start ?? point, to: point, labels: labels)
+                        let direction = Self.kanaDirection(
+                            from: touch.start ?? point, to: point, labels: labels, threshold: touch.threshold
+                        )
                         touch.start = nil
                         flick.update(nil)
                         action(labels[direction])
@@ -369,6 +392,8 @@ struct FlickKey: View {
                         flick.update(nil)
                     },
                     commitsCancelledFlick: true,
+                    // Stay well past the flick distance, as with the default (24pt for 16pt)
+                    cancelledFlickDistance: { max(KeyTouchView.cancelledFlickDistance, touch.threshold + 8) },
                     activate: { action(labels[0]) }
                 )
             }
@@ -376,7 +401,7 @@ struct FlickKey: View {
     }
 
     private func show(_ point: CGPoint, _ geometry: GeometryProxy) {
-        let direction = Self.kanaDirection(from: touch.start ?? point, to: point, labels: labels)
+        let direction = Self.kanaDirection(from: touch.start ?? point, to: point, labels: labels, threshold: touch.threshold)
         flick.update(FlickPreview(
             frame: geometry.frame(in: .named(KeyboardView.coordinateSpace)),
             direction: direction,
@@ -384,9 +409,11 @@ struct FlickKey: View {
         ))
     }
 
-    static func kanaDirection(from start: CGPoint, to location: CGPoint, labels: [String]) -> Int {
+    static func kanaDirection(
+        from start: CGPoint, to location: CGPoint, labels: [String], threshold: CGFloat = FlickKey.threshold
+    ) -> Int {
         let (dx, dy) = (location.x - start.x, location.y - start.y)
-        guard max(abs(dx), abs(dy)) >= Self.threshold else { return 0 }
+        guard max(abs(dx), abs(dy)) >= threshold else { return 0 }
         let index: Int
         if abs(dx) > abs(dy) {
             index = dx < 0 ? 1 : 3

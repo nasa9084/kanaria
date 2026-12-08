@@ -24,6 +24,8 @@ struct KeyTouchSurface: UIViewRepresentable {
     var cancelled: () -> Void = {}
     /// Enter a clearly moved flick that iOS cancelled and that no new touch continued (see KeyTouchView.commitsCancelledFlick)
     var commitsCancelledFlick = false
+    /// How far such a cancelled flick must have moved (read when the wait ends, since the key's flick distance is read per press)
+    var cancelledFlickDistance: () -> CGFloat = { KeyTouchView.cancelledFlickDistance }
     /// On a double-tap with accessibility (VoiceOver)
     let activate: () -> Void
 
@@ -42,6 +44,7 @@ struct KeyTouchSurface: UIViewRepresentable {
         view.onCancelled = cancelled
         view.onActivate = activate
         view.commitsCancelledFlick = commitsCancelledFlick
+        view.cancelledFlickDistanceProvider = cancelledFlickDistance
     }
 }
 
@@ -211,6 +214,8 @@ final class KeyTouchView: UIView {
     /// Whether a cancelled touch that clearly moved is entered in its last direction when no continuation comes (flick keys only;
     /// a function key must not fire from a cancelled touch)
     var commitsCancelledFlick = false
+    /// The distance used in place of cancelledFlickDistance (the key's flick distance can be set)
+    var cancelledFlickDistanceProvider: () -> CGFloat = { KeyTouchView.cancelledFlickDistance }
 
     /// The UIKit touch this key follows (kept to notice a touch whose end never arrived)
     private var tracking: UITouch?
@@ -518,7 +523,7 @@ final class KeyTouchView: UIView {
         let startPoint = start
         KeyTouchStats.cancelled(continued: false)
         reset()
-        if commitsCancelledFlick, let last, hypot(last.x - startPoint.x, last.y - startPoint.y) >= Self.cancelledFlickDistance {
+        if commitsCancelledFlick, let last, hypot(last.x - startPoint.x, last.y - startPoint.y) >= cancelledFlickDistanceProvider() {
             KeyboardLog.add("キー（\(kind)）: 取り消しのあと続きが来なかったので、最後に動いた方向で入力した（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
             onEnded(last, isInside(last))
         } else {

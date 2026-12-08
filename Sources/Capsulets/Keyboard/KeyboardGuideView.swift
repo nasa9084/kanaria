@@ -4,6 +4,8 @@ import SwiftUI
 struct KeyboardGuideView: View {
     @State private var text = ""
     @State private var deleteFlickDistance = KeyboardSettings.deleteFlickDistance
+    @State private var flickDistance = KeyboardSettings.flickDistance
+    @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
     @State private var accentColor = KeyboardSettings.accentColor
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
@@ -102,6 +104,7 @@ struct KeyboardGuideView: View {
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
                 }
+                FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 Section {
                     Picker("行削除フリックの感度", selection: $deleteFlickDistance) {
                         ForEach(KeyboardSettings.deleteFlickDistanceChoices, id: \.distance) { choice in
@@ -250,6 +253,8 @@ struct KeyboardGuideView: View {
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         deleteFlickDistance = KeyboardSettings.deleteFlickDistance
+        flickDistance = KeyboardSettings.flickDistance
+        flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"
     }
 }
