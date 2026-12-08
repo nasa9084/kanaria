@@ -46,3 +46,4 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 ## ライセンス
 
 MIT（`LICENSE`）。使っているライブラリ・辞書・モデルはそれぞれのライセンスに従う（アプリの「このアプリについて」→「オープンソースライセンス」に一覧がある。Zenzai のモデル zenz-v3-small は CC BY-SA 4.0 で、リポジトリには入れずビルドのときに取ってくる）。
+アプリの画面のフォント LINE Seed JP（© LY Corporation）は SIL Open Font License 1.1 で、`Resources/Fonts` にライセンス文（`LINESeedJP-OFL.txt`）と一緒に置いている。

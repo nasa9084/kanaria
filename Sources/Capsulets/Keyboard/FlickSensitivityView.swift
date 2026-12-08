@@ -43,9 +43,9 @@ struct FlickDistanceSlider: View {
             Slider(value: $distance, in: FlickSensitivity.range, step: FlickSensitivity.step) {
                 Text(title)
             } minimumValueLabel: {
-                Text("敏感").font(.caption)
+                Text("敏感").font(.lineSeed(.caption))
             } maximumValueLabel: {
-                Text("鈍い").font(.caption)
+                Text("鈍い").font(.lineSeed(.caption))
             }
             .accessibilityIdentifier(identifier)
             .accessibilityValue(FlickSensitivity.description(distance))

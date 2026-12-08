@@ -39,6 +39,9 @@ targets:
         excludes: [PrivacyInfo.xcprivacy]
       - path: Apps/KeyboardApp/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # LINE Seed JP (SIL OFL 1.1) for the app's screens, with its license text. Not in the keyboard extension
+      - path: Resources/Fonts
+        buildPhase: resources
       - Sources/Capsulets/Keyboard
       - Sources/Capsulets/Common
       - Sources/Capsulets/About

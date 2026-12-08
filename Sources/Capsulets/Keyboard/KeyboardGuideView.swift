@@ -128,7 +128,7 @@ struct KeyboardGuideView: View {
                     .accessibilityIdentifier("learning-reset")
                     if let text = learningResetText {
                         Text(text)
-                            .font(.footnote)
+                            .font(.lineSeed(.footnote))
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("learning-reset-status")
                     }
@@ -161,7 +161,7 @@ struct KeyboardGuideView: View {
                     Button("データを読み込む") { isImporting = true }
                     if let backupMessage {
                         Text(backupMessage)
-                            .font(.footnote)
+                            .font(.lineSeed(.footnote))
                             .foregroundStyle(.secondary)
                     }
                 } header: {

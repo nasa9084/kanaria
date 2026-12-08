@@ -45,7 +45,7 @@ struct KeyboardSetupView: View {
 
             Section {
                 Text("Kanaria は通信をしません。打った文字や変換の学習は、この iPhone の中だけに置かれ、外へ送られることはありません。フルアクセスをオンにしても同じです。")
-                    .font(.callout)
+                    .font(.lineSeed(.callout))
                     .accessibilityIdentifier("setup-no-network")
             } header: {
                 Text("打った文字について")
@@ -89,7 +89,7 @@ private struct FullAccessRow: View {
             Text(title)
             if !detail.isEmpty {
                 Text(detail)
-                    .font(.footnote)
+                    .font(.lineSeed(.footnote))
                     .foregroundStyle(.secondary)
             }
         }
