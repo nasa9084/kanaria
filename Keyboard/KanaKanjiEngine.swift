@@ -44,11 +44,26 @@ final class KanaKanjiEngine {
         return converter
     }
 
+    func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+        Self.withoutUnwantedSymbols(candidates(composing, options: options), typed: composing.convertTarget)
+    }
+
+    /// Symbols that the converter offers as relatives of Japanese punctuation but that are not used in Japanese text.
+    /// The converter puts the bullet "•" (U+2022) in the same group as "、", "。" and "・", so "、" offered both the bullet
+    /// and the katakana middle dot "・" (U+30FB), which look almost the same. Kept only when the typed text has it
+    static let unwantedSymbols: [Character] = ["•"]
+
+    static func withoutUnwantedSymbols(_ candidates: [Candidate], typed: String) -> [Candidate] {
+        let unwanted = unwantedSymbols.filter { !typed.contains($0) }
+        guard !unwanted.isEmpty else { return candidates }
+        return candidates.filter { candidate in !unwanted.contains { candidate.text.contains($0) } }
+    }
+
     /// With Zenzai (options.zenzaiMode on), the second converter runs Zenzai on the typed reading and its best candidate
     /// comes first, followed by the correcting converter's candidates (which still offer forgotten dakuten).
     /// Zenzai reads the whole sentence with a small language model, so word combinations such as 時間 + 経った are judged well,
     /// but its own list after the first candidate is thin and it does not correct typos
-    func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+    private func candidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
         let usesZenzai = options.zenzaiMode != .off
         var correctingOptions = options
         correctingOptions.zenzaiMode = .off
