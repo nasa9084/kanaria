@@ -95,7 +95,21 @@ final class KeyboardBackupTests: XCTestCase {
         let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
         XCTAssertEqual(read.kind, "keyboard")
         XCTAssertEqual(read.snippets, ["おはよう", "1行目\n2行目"])
-        XCTAssertEqual(read.settings, .init(accentColor: "FF9500", wideAlignment: "trailing", deleteFlickDistance: 64))
+        var expected = KeyboardBackup.Settings(accentColor: "FF9500", wideAlignment: "trailing", deleteFlickDistance: nil)
+        expected.flickDistanceOverrides = ["delete": 64]
+        XCTAssertEqual(read.settings, expected)
+    }
+
+    /// A file from before 1.1 has the delete key's distance on its own. It becomes the delete key's per-key setting
+    func testLegacyDeleteDistanceInFileIsApplied() throws {
+        var settings = KeyboardBackup.Settings(accentColor: nil, wideAlignment: nil, deleteFlickDistance: 48)
+        settings.flickDistanceOverrides = ["kana/あ": 20]
+        try decode(backup(settings: settings)).apply()
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, ["delete": 48, "kana/あ": 20])
+        // A newer file's own value for the delete key wins
+        settings.flickDistanceOverrides = ["delete": 56]
+        try decode(backup(settings: settings)).apply()
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, ["delete": 56])
     }
 
     func testWrongKindIsNotBackup() {

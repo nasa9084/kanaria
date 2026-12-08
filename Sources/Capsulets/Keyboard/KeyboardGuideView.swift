@@ -3,7 +3,6 @@ import SwiftUI
 /// The keyboard's test-typing field and settings (the usage instructions are in docs/keyboard-guide.md)
 struct KeyboardGuideView: View {
     @State private var text = ""
-    @State private var deleteFlickDistance = KeyboardSettings.deleteFlickDistance
     @State private var flickDistance = KeyboardSettings.flickDistance
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
     @State private var accentColor = KeyboardSettings.accentColor
@@ -105,18 +104,6 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.qwertyFlickDigits = isOn
                 }
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
-                Section {
-                    Picker("行削除フリックの感度", selection: $deleteFlickDistance) {
-                        ForEach(KeyboardSettings.deleteFlickDistanceChoices, id: \.distance) { choice in
-                            Text(choice.title).tag(choice.distance)
-                        }
-                    }
-                } footer: {
-                    Text("削除キーを左・上にフリックして行頭・行末まで消すとき、どれだけ指を動かしたら反応するか。鈍めにするほど、長く動かさないと反応しません。")
-                }
-                .onChange(of: deleteFlickDistance) { _, distance in
-                    KeyboardSettings.deleteFlickDistance = distance
-                }
                 Section {
                     NavigationLink("単語の登録") {
                         UserDictionaryListView()
@@ -252,7 +239,6 @@ struct KeyboardGuideView: View {
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
-        deleteFlickDistance = KeyboardSettings.deleteFlickDistance
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"
