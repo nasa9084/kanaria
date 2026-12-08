@@ -23,7 +23,7 @@ struct FlickSensitivitySection: View {
         } header: {
             Text("フリックの感度")
         } footer: {
-            Text("文字のキーで、どれだけ指を動かしたらフリックになるか。敏感にするほど、少し動いただけでフリックになります。タップのつもりが別の文字になるときは鈍めに、フリックがタップになるときは敏感にします。すぐに変わるので、上の「試し打ち」で試せます。")
+            Text("文字のキーで、どれだけ指を動かしたらフリックになるか。敏感にするほど、少し動いただけでフリックになります。タップのつもりが別の文字になるときは鈍めに、フリックがタップになるときは敏感にします。すぐに変わるので、上の「試し打ち」で試せます。削除キーで行頭・行末まで消すフリックの感度は「キーごとの感度」の削除キーで変えます。")
         }
         .onChange(of: distance) { _, value in
             KeyboardSettings.flickDistance = value
@@ -36,11 +36,13 @@ struct FlickDistanceSlider: View {
     let title: String
     @Binding var distance: Double
     let identifier: String
+    /// The key whose setting this is (its range differs for the delete key); nil for all keys
+    var keyID: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            LabeledContent(title, value: FlickSensitivity.description(distance))
-            Slider(value: $distance, in: FlickSensitivity.range, step: FlickSensitivity.step) {
+            LabeledContent(title, value: FlickSensitivity.description(distance, for: keyID))
+            Slider(value: $distance, in: FlickSensitivity.range(for: keyID), step: FlickSensitivity.step(for: keyID)) {
                 Text(title)
             } minimumValueLabel: {
                 Text("敏感").font(.lineSeed(.caption))
@@ -48,7 +50,7 @@ struct FlickDistanceSlider: View {
                 Text("鈍い").font(.lineSeed(.caption))
             }
             .accessibilityIdentifier(identifier)
-            .accessibilityValue(FlickSensitivity.description(distance))
+            .accessibilityValue(FlickSensitivity.description(distance, for: keyID))
         }
     }
 }
@@ -87,19 +89,24 @@ struct FlickSensitivityKeysView: View {
             if let selectedID, let key = selectedKey {
                 Section {
                     FlickDistanceSlider(
-                        title: "「\(key.title)」のキー",
+                        title: isDelete ? "削除キー（行頭・行末まで消す）" : "「\(key.title)」のキー",
                         distance: Binding(
-                            get: { overrides[selectedID] ?? allKeysDistance },
+                            get: { overrides[selectedID] ?? KeyboardSettings.flickDistance(for: selectedID) },
                             set: { setOverride($0, for: selectedID) }
                         ),
-                        identifier: "flick-key-distance"
+                        identifier: "flick-key-distance",
+                        keyID: selectedID
                     )
                     if overrides[selectedID] != nil {
-                        Button("すべてのキーの設定に戻す") { setOverride(nil, for: selectedID) }
+                        Button(isDelete ? "ふつうに戻す" : "すべてのキーの設定に戻す") { setOverride(nil, for: selectedID) }
                             .accessibilityIdentifier("flick-key-reset")
                     }
                 } footer: {
-                    Text("すべてのキーの設定は \(FlickSensitivity.description(allKeysDistance))。")
+                    if isDelete {
+                        Text("削除キーを左・上にフリックして行頭・行末まで消すとき、どれだけ指を動かしたら反応するか。間違えて消すと困るので、「すべてのキー」の設定には合わせず、ふつうは \(FlickSensitivity.description(FlickSensitivity.deleteDefaultDistance, for: FlickSensitivity.deleteKeyID)) です。")
+                    } else {
+                        Text("すべてのキーの設定は \(FlickSensitivity.description(allKeysDistance))。")
+                    }
                 }
             }
             if !overrides.isEmpty {
@@ -111,7 +118,8 @@ struct FlickSensitivityKeysView: View {
         }
         .navigationTitle("キーごとの感度")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: page) { _, _ in selectedID = nil }
+        // The delete key is on every page, so it stays chosen
+        .onChange(of: page) { _, _ in if !isDelete { selectedID = nil } }
         .confirmationDialog("キーごとの感度をすべて消しますか？", isPresented: $isConfirmingResetAll, titleVisibility: .visible) {
             Button("すべて消す", role: .destructive) {
                 KeyboardSettings.flickDistanceOverrides = [:]
@@ -132,12 +140,14 @@ struct FlickSensitivityKeysView: View {
     }
 
     private var selectedKey: FlickSensitivity.Key? {
-        FlickSensitivity.rows(of: page).joined().first { $0.id != nil && $0.id == selectedID }
+        FlickSensitivity.pictureRows(of: page).joined().first { $0.id != nil && $0.id == selectedID }
     }
+
+    private var isDelete: Bool { selectedID == FlickSensitivity.deleteKeyID }
 
     private var keyPicture: some View {
         VStack(spacing: 6) {
-            ForEach(Array(FlickSensitivity.rows(of: page).enumerated()), id: \.offset) { _, row in
+            ForEach(Array(FlickSensitivity.pictureRows(of: page).enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 6) {
                     ForEach(row, id: \.self) { key in
                         keyButton(key)

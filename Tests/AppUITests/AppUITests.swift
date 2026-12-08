@@ -115,8 +115,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
         // Tap each row while it is on screen (rows scrolled out of view leave the accessibility tree).
         // The screen only scrolls down here, so check things in their order on screen
 
-        // The Pickers for the colors and the line-delete flick sensitivity show their choices differently depending on the iOS version and cannot be operated reliably,
-        // so how they are saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that they appear on screen
+        // The color Picker shows its choices differently depending on the iOS version and cannot be operated reliably,
+        // so how it is saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that it appears on screen
         let colorPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch
         scrollTo(colorPicker)
         XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
@@ -130,9 +130,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(qwertyRow, "QWERTY の位置が出ない")
         qwertyRow.buttons["全幅"].tap()
 
-        let sensitivityPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "行削除フリックの感度")).firstMatch
-        scrollTo(sensitivityPicker)
-        XCTAssertTrue(sensitivityPicker.exists, "「行削除フリックの感度」が出ない")
 
         relaunch("keyboard")
         assertExists(app.buttons["定型文"], "設定の画面が出ない")
@@ -166,9 +163,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(element("flick-key-reset"), "変えたキーに「すべてのキーの設定に戻す」が出ない")
         XCTAssertEqual(keyA.value as? String, "変更あり")
 
-        // QWERTY page
+        // The delete key (line-delete flick) is in the picture too, and stays chosen on another page
+        element("flick-key-delete").tap()
+        assertExists(text(containing: "削除キー（行頭・行末まで消す）"), "削除キーを選んでもスライダーが出ない")
         app.segmentedControls["flick-keys-page"].buttons["QWERTY"].tap()
         assertExists(element("flick-key-qwerty/q"), "QWERTY のキーが出ない")
+        XCTAssertTrue(app.sliders["flick-key-distance"].exists, "ページを変えたら削除キーの選択が外れた")
 
         relaunch("keyboard")
         scrollTo(element("flick-distance-keys"))

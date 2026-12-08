@@ -9,6 +9,27 @@ enum FlickSensitivity {
     static let range: ClosedRange<Double> = 8...40
     static let step: Double = 2
 
+    /// The delete key (on every page and in the emoji list): its flick deletes to the start or end of the line.
+    /// It does not follow the setting for all keys: deleting a line by mistake costs more than a wrong character,
+    /// so it keeps its own, longer default unless set on its own
+    static let deleteKeyID = "delete"
+    static let deleteDefaultDistance: Double = 32
+    static let deleteRange: ClosedRange<Double> = 16...64
+    static let deleteStep: Double = 4
+
+    /// The slider's range, step and default for a key (the delete key has its own)
+    static func range(for keyID: String?) -> ClosedRange<Double> {
+        keyID == deleteKeyID ? deleteRange : range
+    }
+
+    static func step(for keyID: String?) -> Double {
+        keyID == deleteKeyID ? deleteStep : step
+    }
+
+    static func defaultDistance(for keyID: String?) -> Double {
+        keyID == deleteKeyID ? deleteDefaultDistance : defaultDistance
+    }
+
     /// The keyboard pages that have flick keys. The raw value is the first part of the key ID, so do not rename
     enum Page: String, CaseIterable {
         case kana
@@ -69,29 +90,41 @@ enum FlickSensitivity {
             // Only the top letter row (digits by flicking down, when turned on) and "." flick on QWERTY
             return [
                 "qwertyuiop".map { Key(id: keyID(page: page, center: String($0)), title: String($0)) },
-                [Key(id: keyID(page: page, center: "."), title: ".")],
+                [Key(id: keyID(page: page, center: "."), title: "."), deleteKey],
             ]
         }
     }
 
-    /// Every key ID that can have its own setting
-    static let allKeyIDs: Set<String> = Set(Page.allCases.flatMap { rows(of: $0).flatMap { $0.compactMap(\.id) } })
+    /// The delete key is the same key on every page, so it shares one setting
+    static let deleteKey = Key(id: deleteKeyID, title: "⌫ 削除")
 
-    /// Round to the slider's step and keep within the range
-    static func clamped(_ distance: Double) -> Double {
-        min(max((distance / step).rounded() * step, range.lowerBound), range.upperBound)
+    /// The rows of the picture: the page's keys, then the delete key (QWERTY has it beside ".")
+    static func pictureRows(of page: Page) -> [[Key]] {
+        page == .qwerty ? rows(of: page) : rows(of: page) + [[deleteKey]]
     }
 
-    static func isValid(_ distance: Double) -> Bool {
-        range.contains(distance)
+    /// Every key ID that can have its own setting
+    static let allKeyIDs: Set<String> = Set(Page.allCases.flatMap { pictureRows(of: $0).flatMap { $0.compactMap(\.id) } })
+
+    /// Round to the slider's step and keep within the range (of the key's own, for the delete key)
+    static func clamped(_ distance: Double, for keyID: String? = nil) -> Double {
+        let range = range(for: keyID)
+        let step = step(for: keyID)
+        return min(max((distance / step).rounded() * step, range.lowerBound), range.upperBound)
+    }
+
+    /// Within the range and on a step of the slider
+    static func isValid(_ distance: Double, for keyID: String? = nil) -> Bool {
+        range(for: keyID).contains(distance) && clamped(distance, for: keyID) == distance
     }
 
     /// Words for a distance, shown next to the slider
-    static func description(_ distance: Double) -> String {
+    static func description(_ distance: Double, for keyID: String? = nil) -> String {
         let value = Int(distance)
-        if distance == defaultDistance {
+        let normal = defaultDistance(for: keyID)
+        if distance == normal {
             return "\(value)pt（ふつう）"
         }
-        return distance < defaultDistance ? "\(value)pt（敏感）" : "\(value)pt（鈍め）"
+        return distance < normal ? "\(value)pt（敏感）" : "\(value)pt（鈍め）"
     }
 }

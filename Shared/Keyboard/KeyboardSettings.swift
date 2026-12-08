@@ -4,16 +4,9 @@ import SwiftUI
 /// Keyboard settings (changed in the app and read by the keyboard extension; App Group UserDefaults)
 enum KeyboardSettings {
     private static let storage = KanariaStorage(prefix: "keyboard")
-    private static let deleteFlickDistanceKey = "deleteFlickDistance"
-
-    /// The choices for the finger movement distance (pt) that counts as the delete key's line-delete flick
-    static let deleteFlickDistanceChoices: [(title: String, distance: Double)] = [
-        ("敏感", 16),
-        ("ふつう", 32),
-        ("鈍め", 48),
-        ("かなり鈍め", 64),
-    ]
-    static let defaultDeleteFlickDistance: Double = 32
+    /// Where the delete key's line-delete distance was kept before it became a per-key flick setting (read once to move it)
+    private static let legacyDeleteFlickDistanceKey = "deleteFlickDistance"
+    static let defaultDeleteFlickDistance = FlickSensitivity.deleteDefaultDistance
 
     // MARK: - Colors
 
@@ -122,10 +115,19 @@ enum KeyboardSettings {
     static var flickDistanceOverrides: [String: Double] {
         get {
             let stored = storage.defaults.dictionary(forKey: storage.key(flickDistanceOverridesKey)) ?? [:]
-            return stored.compactMapValues { ($0 as? NSNumber)?.doubleValue }.filter { FlickSensitivity.isValid($0.value) }
+            var values = stored.compactMapValues { ($0 as? NSNumber)?.doubleValue }
+                .filter { FlickSensitivity.isValid($0.value, for: $0.key) }
+            if values[FlickSensitivity.deleteKeyID] == nil, let legacy = legacyDeleteFlickDistance {
+                values[FlickSensitivity.deleteKeyID] = legacy
+            }
+            return values
         }
         set {
-            let values = newValue.filter { FlickSensitivity.allKeyIDs.contains($0.key) }.mapValues(FlickSensitivity.clamped)
+            let values = Dictionary(uniqueKeysWithValues: newValue
+                .filter { FlickSensitivity.allKeyIDs.contains($0.key) }
+                .map { ($0.key, FlickSensitivity.clamped($0.value, for: $0.key)) })
+            // The getter has folded the old delete setting into newValue, so it can go now
+            storage.defaults.removeObject(forKey: storage.key(legacyDeleteFlickDistanceKey))
             if values.isEmpty {
                 storage.defaults.removeObject(forKey: storage.key(flickDistanceOverridesKey))
             } else {
@@ -134,21 +136,37 @@ enum KeyboardSettings {
         }
     }
 
-    /// The distance for a key (its own setting, or the setting for all keys)
+    /// The distance for a key (its own setting, or the setting for all keys; the delete key has its own default instead)
     static func flickDistance(for keyID: String?) -> Double {
         if let keyID, let value = flickDistanceOverrides[keyID] {
             return value
         }
-        return flickDistance
+        return keyID == FlickSensitivity.deleteKeyID ? FlickSensitivity.deleteDefaultDistance : flickDistance
     }
 
+    /// Before 1.1 the delete key's distance was a setting of its own (16/32/48/64). A changed value counts as the delete key's
+    /// per-key setting until the per-key settings are next saved, which drops the old value.
+    /// It is read, not moved, so the keyboard sees it even without Full Access (the App Group is read-only to it then)
+    private static var legacyDeleteFlickDistance: Double? {
+        let key = storage.key(legacyDeleteFlickDistanceKey)
+        guard storage.defaults.object(forKey: key) != nil else { return nil }
+        let value = storage.defaults.double(forKey: key)
+        guard value != FlickSensitivity.deleteDefaultDistance,
+              FlickSensitivity.isValid(value, for: FlickSensitivity.deleteKeyID)
+        else { return nil }
+        return value
+    }
+
+    /// The distance that counts as the delete key's line-delete flick (its per-key flick setting).
+    /// Setting the default or a value outside the range removes the key's own setting
     static var deleteFlickDistance: Double {
-        get {
-            let value = storage.defaults.double(forKey: storage.key(deleteFlickDistanceKey))
-            return value > 0 ? value : defaultDeleteFlickDistance
-        }
+        get { flickDistance(for: FlickSensitivity.deleteKeyID) }
         set {
-            storage.defaults.set(newValue, forKey: storage.key(deleteFlickDistanceKey))
+            var values = flickDistanceOverrides
+            let isOwn = newValue != FlickSensitivity.deleteDefaultDistance
+                && FlickSensitivity.deleteRange.contains(newValue)
+            values[FlickSensitivity.deleteKeyID] = isOwn ? newValue : nil
+            flickDistanceOverrides = values
         }
     }
 }

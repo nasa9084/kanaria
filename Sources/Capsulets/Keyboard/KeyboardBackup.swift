@@ -12,6 +12,7 @@ struct KeyboardBackup: Codable, Equatable {
     struct Settings: Codable, Equatable {
         var accentColor: String?
         var wideAlignment: String?
+        /// The delete key's line-delete distance in files from before 1.1. Newer files keep it in flickDistanceOverrides ("delete")
         var deleteFlickDistance: Double?
         /// The QWERTY keyboard's position, only when chosen on its own (older files do not have it)
         var qwertyWideAlignment: String? = nil
@@ -53,7 +54,7 @@ struct KeyboardBackup: Codable, Equatable {
             settings: Settings(
                 accentColor: KeyboardSettings.accentColor,
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
-                deleteFlickDistance: KeyboardSettings.deleteFlickDistance,
+                deleteFlickDistance: nil,
                 qwertyWideAlignment: KeyboardSettings.qwertyWideAlignmentIfSet?.rawValue,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
@@ -98,7 +99,7 @@ struct KeyboardBackup: Codable, Equatable {
             backup.settings.qwertyWideAlignment = nil
         }
         if let distance = backup.settings.deleteFlickDistance,
-           !KeyboardSettings.deleteFlickDistanceChoices.contains(where: { $0.distance == distance }) {
+           !FlickSensitivity.isValid(distance, for: FlickSensitivity.deleteKeyID) {
             backup.settings.deleteFlickDistance = nil
         }
         if let distance = backup.settings.flickDistance, !FlickSensitivity.isValid(distance) {
@@ -106,7 +107,7 @@ struct KeyboardBackup: Codable, Equatable {
         }
         // Keep only keys that exist and values within the range
         backup.settings.flickDistanceOverrides = backup.settings.flickDistanceOverrides?.filter {
-            FlickSensitivity.allKeyIDs.contains($0.key) && FlickSensitivity.isValid($0.value)
+            FlickSensitivity.allKeyIDs.contains($0.key) && FlickSensitivity.isValid($0.value, for: $0.key)
         }
         return backup
     }
@@ -150,14 +151,15 @@ struct KeyboardBackup: Codable, Equatable {
         if let alignment = settings.qwertyWideAlignment.flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) {
             KeyboardSettings.qwertyWideAlignment = alignment
         }
-        if let distance = settings.deleteFlickDistance {
-            KeyboardSettings.deleteFlickDistance = distance
-        }
         if let distance = settings.flickDistance {
             KeyboardSettings.flickDistance = distance
         }
         if let overrides = settings.flickDistanceOverrides {
             KeyboardSettings.flickDistanceOverrides = overrides
+        }
+        // A file from before 1.1 has the delete key's distance on its own
+        if let distance = settings.deleteFlickDistance, settings.flickDistanceOverrides?[FlickSensitivity.deleteKeyID] == nil {
+            KeyboardSettings.deleteFlickDistance = distance
         }
         if let digits = settings.qwertyFlickDigits {
             KeyboardSettings.qwertyFlickDigits = digits

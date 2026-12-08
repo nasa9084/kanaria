@@ -18,7 +18,43 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         let defaults = AppGroup.defaults
         XCTAssertEqual(defaults.string(forKey: "keyboard.accentColor"), "FF9500")
         XCTAssertEqual(defaults.string(forKey: "keyboard.wideAlignment"), "leading")
-        XCTAssertEqual(defaults.double(forKey: "keyboard.deleteFlickDistance"), 48)
+        XCTAssertEqual(defaults.dictionary(forKey: "keyboard.flickDistanceOverrides")?["delete"] as? Double, 48)
+    }
+
+    /// Before 1.1 the delete key's distance was its own setting. It becomes the delete key's per-key setting
+    func testLegacyDeleteFlickDistanceBecomesPerKeySetting() {
+        defer { KeyboardSettings.flickDistanceOverrides = [:] }
+        KeyboardSettings.flickDistanceOverrides = [:]
+        let defaults = AppGroup.defaults
+        defaults.set(64.0, forKey: "keyboard.deleteFlickDistance")
+        XCTAssertEqual(KeyboardSettings.deleteFlickDistance, 64)
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, ["delete": 64])
+        // Saving the per-key settings keeps it and drops the old key
+        KeyboardSettings.flickDistanceOverrides = KeyboardSettings.flickDistanceOverrides.merging(["kana/あ": 20]) { $1 }
+        XCTAssertNil(defaults.object(forKey: "keyboard.deleteFlickDistance"))
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, ["delete": 64, "kana/あ": 20])
+        // The old default (32) means "not changed"
+        KeyboardSettings.flickDistanceOverrides = [:]
+        defaults.set(32.0, forKey: "keyboard.deleteFlickDistance")
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides, [:])
+        XCTAssertEqual(KeyboardSettings.deleteFlickDistance, KeyboardSettings.defaultDeleteFlickDistance)
+        defaults.removeObject(forKey: "keyboard.deleteFlickDistance")
+    }
+
+    /// The delete key does not follow the setting for all keys, and has its own range
+    func testDeleteKeyHasItsOwnDefaultAndRange() {
+        defer {
+            KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
+            KeyboardSettings.flickDistanceOverrides = [:]
+        }
+        KeyboardSettings.flickDistance = 8
+        XCTAssertEqual(KeyboardSettings.flickDistance(for: FlickSensitivity.deleteKeyID), 32)
+        KeyboardSettings.flickDistanceOverrides = ["delete": 60, "kana/あ": 60]
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides["delete"], 60)
+        XCTAssertEqual(KeyboardSettings.flickDistanceOverrides["kana/あ"], FlickSensitivity.range.upperBound)
+        KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
+        XCTAssertNil(KeyboardSettings.flickDistanceOverrides["delete"], "ふつうに戻したら個別の設定は消える")
+        XCTAssertTrue(FlickSensitivity.allKeyIDs.contains("delete"))
     }
 
     func testFlickDistanceDefaultsAndPerKeyOverrides() {
@@ -69,7 +105,7 @@ final class SharedKeyboardSettingsTests: XCTestCase {
 
     func testChoicesContainDefaults() {
         XCTAssertTrue(KeyboardSettings.accentColorChoices.contains { $0.hex == KeyboardSettings.defaultAccentColor })
-        XCTAssertTrue(KeyboardSettings.deleteFlickDistanceChoices.contains { $0.distance == KeyboardSettings.defaultDeleteFlickDistance })
+        XCTAssertTrue(FlickSensitivity.isValid(KeyboardSettings.defaultDeleteFlickDistance, for: FlickSensitivity.deleteKeyID))
     }
 
     func testAppGroupIDIsDerivedFromBundleID() {

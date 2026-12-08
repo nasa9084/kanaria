@@ -32,8 +32,6 @@ enum TestSettings {
         KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))
         // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
-        KeyboardSettings.deleteFlickDistance =
-            environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
         // FLICK_DISTANCE: the flick distance of all character keys. FLICK_DISTANCE_KEYS: per-key distances ("kana/あ=32|kana/か=8")
         KeyboardSettings.flickDistance =
             environment["FLICK_DISTANCE"].flatMap(Double.init) ?? FlickSensitivity.defaultDistance
@@ -45,6 +43,9 @@ enum TestSettings {
             },
             uniquingKeysWith: { $1 }
         )
+        // DELETE_FLICK_DISTANCE: the delete key's line-delete distance (its per-key setting)
+        KeyboardSettings.deleteFlickDistance =
+            environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
         // SNIPPETS: snippets (separated by |, newlines written as ⏎)
         let snippets = environment["SNIPPETS"].map {
             $0.split(separator: "|").map { Snippet(text: $0.replacingOccurrences(of: "⏎", with: "\n")) }
