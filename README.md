@@ -12,9 +12,9 @@
 
 ## インストール
 
-App Store（審査中）と TestFlight で配る。自分のアカウントでビルドして配布するときは `docs/distribution.md`。
+[App Store](https://apps.apple.com/jp/app/kanaria/id6842855163) で配っている（無料）。自分のアカウントでビルドして配布するときは `docs/distribution.md`。
 
-1. TestFlight アプリから Kanaria を入れる
+1. App Store から Kanaria を入れる
 2. 設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 で「Kanaria」を選ぶ
 3. タイプ音・クリップボード・ログを使うなら、同じ画面で「フルアクセスを許可」をオンにする（なくてもキーボードとして使える）
 
