@@ -15,9 +15,6 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  MARKETING_VERSION: "1.0"
-
 jobs:
   # The build runs code fetched from outside (dependencies such as the conversion engine, and XcodeGen),
   # so this job gets read-only permissions and no persisted token
@@ -29,6 +26,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+
+      # The version comes from project.yml (MARKETING_VERSION), so it is changed in one place
+      - name: Read the version
+        run: |
+          version=$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9.]*\)"\{0,1\} *$/\1/p' project.yml | head -1)
+          [ -n "$version" ] || { echo "::error::MARKETING_VERSION not found in project.yml"; exit 1; }
+          echo "MARKETING_VERSION=$version" >> "$GITHUB_ENV"
 
       # Select the newest Xcode and install XcodeGen (pinned version, hash-checked), then generate the project
       - name: Set up Xcode and generate the project
