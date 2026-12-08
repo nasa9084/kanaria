@@ -7,11 +7,13 @@ struct KeyboardApp: App {
         #if DEBUG
         if DemoData.isRequested { DemoData.install() }
         #endif
+        AppFont.setUp()
     }
 
     var body: some Scene {
         WindowGroup {
             KeyboardGuideView()
+                .font(.lineSeed(.body))
         }
     }
 }

@@ -23,7 +23,7 @@ struct UserDictionaryListView: View {
                             Text(entry.word)
                                 .foregroundStyle(Color.primary)
                             Text(entry.reading)
-                                .font(.footnote)
+                                .font(.lineSeed(.footnote))
                                 .foregroundStyle(Color.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

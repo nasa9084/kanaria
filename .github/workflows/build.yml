@@ -90,6 +90,11 @@ jobs:
             expect "$target CFBundleDisplayName" "$(get "$target" CFBundleDisplayName)" Kanaria
             if [ -f "$P/$target/ja.lproj/InfoPlist.strings" ]; then echo "::error::$target に日本語の名前の上書きがある"; fail=1; fi
           done
+          # The app's font (LINE Seed JP) and its license text, which the SIL OFL requires to go with the font.
+          # Without the font files the app silently falls back to the system font
+          for file in LINESeedJP-Regular.ttf LINESeedJP-Bold.ttf LINESeedJP-OFL.txt; do
+            [ -f "$P/$APP/$file" ] || { echo "::error::KeyboardApp.app に $file がない"; fail=1; }
+          done
           # Every @rpath framework the app or the keyboard links must be inside the app. An app extension cannot carry
           # frameworks of its own; a missing one makes the keyboard fail to launch (1.0 (105): llama.framework for Zenzai)
           for binary in "$P/$APP/KeyboardApp" "$P/$EXT/KeyboardAppExtension"; do

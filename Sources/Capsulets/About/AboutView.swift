@@ -24,14 +24,14 @@ struct AboutView: View {
                     VStack(spacing: 12) {
                         logo
                         Text("Kanaria")
-                            .font(.largeTitle.bold())
+                            .font(.lineSeed(.largeTitle, bold: true))
                             .accessibilityIdentifier("about-title")
                         VStack(spacing: 4) {
                             Text("バージョン \(Self.versionText)")
                                 .accessibilityIdentifier("about-version")
                             Text(Self.copyright)
                         }
-                        .font(.footnote)
+                        .font(.lineSeed(.footnote))
                         .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -95,7 +95,7 @@ struct OpenSourceLicenseListView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(component.name)
                     Text(component.licenseName)
-                        .font(.caption)
+                        .font(.lineSeed(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -119,7 +119,7 @@ struct OpenSourceLicenseView: View {
                 }
                 if let url = URL(string: component.url) {
                     Link(component.url, destination: url)
-                        .font(.footnote)
+                        .font(.lineSeed(.footnote))
                 }
                 Text(component.licenseText)
                     .font(.system(.caption, design: .monospaced))
