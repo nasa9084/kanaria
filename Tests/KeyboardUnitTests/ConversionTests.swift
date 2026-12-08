@@ -439,6 +439,23 @@ final class TypoCorrectionRankingTests: KeyboardStateTestCase {
     }
 }
 
+/// Symbols offered for Japanese punctuation
+final class PunctuationCandidateTests: KeyboardStateTestCase {
+    func testCommaOffersMiddleDotButNotBullet() {
+        type("、")
+        let all = state.candidates.map(\.text)
+        XCTAssertEqual(all.first, "、", "\(all)")
+        XCTAssertTrue(all.contains("・"), "\(all)")
+        XCTAssertFalse(all.contains { $0.contains("•") }, "\(all)")
+    }
+
+    func testPeriodDoesNotOfferBullet() {
+        type("。")
+        let all = state.candidates.map(\.text)
+        XCTAssertFalse(all.contains { $0.contains("•") }, "\(all)")
+    }
+}
+
 /// Zenzai (turned on in the settings; needs the model bundled by .github/scripts/fetch-zenzai-model.sh)
 final class ZenzaiConversionTests: KeyboardStateTestCase {
     override func setUp() async throws {
