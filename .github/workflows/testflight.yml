@@ -24,8 +24,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Same version as the unsigned build
-  MARKETING_VERSION: "1.0"
   # The first TestFlight builds came from nasa9084/capsulets (build numbers 1–4).
   # This repo's run_number restarts at 1, so add an offset to keep build numbers increasing.
   # A re-run (run_attempt > 1) reuses the number and is rejected if the first attempt already uploaded: start a new run instead
@@ -46,6 +44,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+
+      # The version comes from project.yml (MARKETING_VERSION), so it is changed in one place
+      - name: Read the version
+        run: |
+          version=$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9.]*\)"\{0,1\} *$/\1/p' project.yml | head -1)
+          [ -n "$version" ] || { echo "::error::MARKETING_VERSION not found in project.yml"; exit 1; }
+          echo "MARKETING_VERSION=$version" >> "$GITHUB_ENV"
 
       # Only check that the secrets and the team ID are present (never print their values). If anything is missing, skip the rest
       - name: Check signing settings
