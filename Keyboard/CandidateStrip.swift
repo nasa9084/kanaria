@@ -112,6 +112,8 @@ final class CandidateStripContent: UIView {
         let index: Int
         let label = UILabel()
         let icon: UIImageView?
+        /// The small "全角" mark after a full-width candidate that looks like a half-width one (FullWidthMark)
+        let mark: UILabel?
         let highlight = CALayer()
         var frame: CGRect = .zero
 
@@ -127,18 +129,45 @@ final class CandidateStripContent: UIView {
                 image.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 15)
                 icon = image
                 label.accessibilityIdentifier = "candidate-clipboard"
+                mark = nil
             } else {
                 label.font = .systemFont(ofSize: 18)
                 label.textColor = .label
                 icon = nil
                 label.accessibilityIdentifier = "candidate-\(index)"
+                mark = FullWidthMark.needsMark(text) ? Self.makeMark() : nil
+                // The label stays the candidate's text (tests read it); VoiceOver reads the mark as the value
+                label.accessibilityValue = mark == nil ? nil : FullWidthMark.label
             }
             label.isAccessibilityElement = true
             label.accessibilityTraits = .button
             highlight.cornerRadius = 6
             highlight.backgroundColor = UIColor.clear.cgColor
         }
+
+        static func makeMark() -> UILabel {
+            let mark = UILabel()
+            mark.text = FullWidthMark.label
+            mark.font = .systemFont(ofSize: 9, weight: .medium)
+            mark.textColor = .secondaryLabel
+            mark.textAlignment = .center
+            mark.backgroundColor = .tertiarySystemFill
+            mark.layer.cornerRadius = 3
+            mark.layer.masksToBounds = true
+            mark.isAccessibilityElement = false
+            return mark
+        }
+
+        /// Size of the mark: the text with a little room around it
+        var markSize: CGSize {
+            guard let mark else { return .zero }
+            let size = mark.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
+            return CGSize(width: ceil(size.width) + 6, height: ceil(size.height) + 2)
+        }
     }
+
+    /// Space between the candidate's text and the "全角" mark
+    private static let markGap: CGFloat = 3
 
     private var cells: [Cell] = []
 
@@ -170,6 +199,7 @@ final class CandidateStripContent: UIView {
         for cell in cells {
             cell.label.removeFromSuperview()
             cell.icon?.removeFromSuperview()
+            cell.mark?.removeFromSuperview()
             cell.highlight.removeFromSuperlayer()
         }
         if showsClipboard {
@@ -183,6 +213,9 @@ final class CandidateStripContent: UIView {
                 addSubview(icon)
             }
             addSubview(cell.label)
+            if let mark = cell.mark {
+                addSubview(mark)
+            }
         }
         pressed = nil
     }
@@ -194,7 +227,9 @@ final class CandidateStripContent: UIView {
             let labelSize = cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height))
             let iconSize = cell.icon.map { $0.sizeThatFits(CGSize(width: height, height: height)) } ?? .zero
             let gap: CGFloat = cell.icon == nil ? 0 : 6
-            let contentWidth = iconSize.width + gap + labelSize.width
+            let markSize = cell.markSize
+            let markWidth = cell.mark == nil ? 0 : Self.markGap + markSize.width
+            let contentWidth = iconSize.width + gap + labelSize.width + markWidth
             let width = max(Self.minCellWidth, contentWidth + Self.cellPadding * 2)
             cell.frame = CGRect(x: x, y: 0, width: width, height: height)
             var contentX = x + (width - contentWidth) / 2
@@ -205,6 +240,12 @@ final class CandidateStripContent: UIView {
             cell.label.frame = CGRect(
                 x: contentX, y: (height - labelSize.height) / 2, width: labelSize.width, height: labelSize.height
             )
+            if let mark = cell.mark {
+                mark.frame = CGRect(
+                    x: contentX + labelSize.width + Self.markGap, y: (height - markSize.height) / 2,
+                    width: markSize.width, height: markSize.height
+                )
+            }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             cell.highlight.frame = cell.frame
