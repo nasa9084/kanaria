@@ -21,19 +21,26 @@ struct CandidatePanel: View {
                             Button {
                                 state.tapCandidate(index)
                             } label: {
-                                Text(candidate.text)
-                                    .font(.system(size: 20))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.6)
-                                    .foregroundStyle(state.selectedCandidate == index ? Color.white : Color.primary)
-                                    .padding(.horizontal, 10)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .frame(height: 46)
-                                    .background(state.selectedCandidate == index ? state.accent : KeyColor.normal)
-                                    .contentShape(Rectangle())
+                                let isSelected = state.selectedCandidate == index
+                                HStack(spacing: 4) {
+                                    Text(candidate.text)
+                                        .font(.system(size: 20))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.6)
+                                    if FullWidthMark.needsMark(candidate.text) {
+                                        FullWidthMarkView(isSelected: isSelected)
+                                    }
+                                }
+                                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                .padding(.horizontal, 10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(height: 46)
+                                .background(isSelected ? state.accent : KeyColor.normal)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("panel-candidate-\(index)")
+                            .accessibilityValue(FullWidthMark.needsMark(candidate.text) ? FullWidthMark.label : "")
                             .id(index)
                         }
                     }
@@ -99,5 +106,24 @@ struct CandidatePanel: View {
             FunctionKey(label: .text("確定"), isProminent: true) { state.enter() }
                 .frame(maxWidth: .infinity)
         }
+    }
+}
+
+/// The small "全角" mark after a full-width candidate in the list (the same as in the candidate strip)
+struct FullWidthMarkView: View {
+    let isSelected: Bool
+
+    var body: some View {
+        Text(FullWidthMark.label)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.secondary)
+            .padding(.horizontal, 3)
+            .padding(.vertical, 1)
+            .background(
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(isSelected ? Color.white.opacity(0.2) : Color(uiColor: .tertiarySystemFill))
+            )
+            .fixedSize()
+            .accessibilityHidden(true)
     }
 }
