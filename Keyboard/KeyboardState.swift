@@ -180,6 +180,7 @@ final class KeyboardState: ObservableObject {
         // Make sure the display model does not stay around holding the key handling (which holds this state)
         flick.reset()
         snippetMenu.hide()
+        onHeightChange = nil
         controller = nil
     }
 
@@ -227,6 +228,7 @@ final class KeyboardState: ObservableObject {
     /// Each time the keyboard appears, reload the settings changed in the app
     func reloadSettings() {
         refreshClipboard()
+        reloadSyntaxProfile()
         let color = Color(hex: KeyboardSettings.accentColor)
         if color != accent {
             accent = color
@@ -397,11 +399,113 @@ final class KeyboardState: ObservableObject {
         proxy?.insertText(text)
     }
 
+    /// A row of the globe key's menu was chosen
+    func selectMenuItem(_ item: SnippetMenuModel.Item) {
+        switch item {
+        case .toggleSyntaxRow: toggleSyntaxRow()
+        case .snippet(let snippet): insertSnippet(snippet)
+        }
+    }
+
     func insertSnippet(_ snippet: Snippet) {
         playSound(.input)
         resetCompletion()
         commitAsIs()
         proxy?.insertText(snippet.text)
+    }
+
+    // MARK: - Syntax keys (Markdown and others; SyntaxProfile.swift)
+
+    private static let syntaxRowKey = "keyboard.syntaxRow"
+
+    /// The profile chosen in the app (nil: syntax keys are not used)
+    @Published private(set) var syntaxProfile: SyntaxProfile?
+    /// The keys of the row, with the profile's bases applied
+    @Published private(set) var syntaxKeys: [SyntaxKey] = []
+    /// Whether the row is shown. Switched from the globe key's menu and kept for next time.
+    /// Kept in the extension's own defaults (like the layout), since without Full Access the App Group is read-only to it
+    @Published private(set) var isSyntaxRowOn = UserDefaults.standard.object(forKey: syntaxRowKey) as? Bool ?? true
+
+    /// Whether the syntax row is on screen
+    var showsSyntaxRow: Bool { syntaxProfile != nil && isSyntaxRowOn }
+
+    /// The keyboard's height with or without the syntax row
+    var keyboardHeight: CGFloat { KeyboardView.height(showsSyntaxRow: showsSyntaxRow) }
+    /// Tells the keyboard's screen its new height (the controller sets its height constraint)
+    var onHeightChange: ((CGFloat) -> Void)?
+
+    /// Use the profile chosen in the app (on each appearance)
+    private func reloadSyntaxProfile() {
+        let profile = KeyboardSettings.syntaxProfileID.flatMap(SyntaxProfiles.profile(id:))
+        if profile != syntaxProfile {
+            syntaxProfile = profile
+            syntaxKeys = profile.map { SyntaxProfiles.keys(for: $0.id) } ?? []
+        }
+        updateSyntaxMenu()
+    }
+
+    func toggleSyntaxRow() {
+        playSound(.function)
+        isSyntaxRowOn.toggle()
+        UserDefaults.standard.set(isSyntaxRowOn, forKey: Self.syntaxRowKey)
+        updateSyntaxMenu()
+    }
+
+    private func updateSyntaxMenu() {
+        snippetMenu.syntaxToggleTitle = syntaxProfile.map { "\($0.title) のキーを\(isSyntaxRowOn ? "隠す" : "出す")" }
+        snippetMenu.keyboardHeight = keyboardHeight
+        onHeightChange?(keyboardHeight)
+    }
+
+    /// A syntax key was entered. Commit any composing text first, as with snippets
+    func inputSyntax(_ action: SyntaxAction) {
+        playSound(.input)
+        resetCompletion()
+        let wasComposing = isComposing
+        commitAsIs()
+        if case .template(let template) = action {
+            guard let proxy else { return }
+            let insertion = SyntaxEditor.expand(template, selection: proxy.selectedText)
+            proxy.insertText(insertion.text)
+            if insertion.cursorOffset != 0 {
+                proxy.adjustTextPosition(byCharacterOffset: insertion.cursorOffset)
+            }
+            return
+        }
+        if wasComposing {
+            // Let the committed text reach the text field before reading the line
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                self?.editLinePrefix(action)
+            }
+        } else {
+            editLinePrefix(action)
+        }
+    }
+
+    /// Change the prefix of the cursor's line. iOS only lets us move the cursor, delete backward and insert, so move to just
+    /// after the old prefix, replace it, and move back
+    private func editLinePrefix(_ action: SyntaxAction) {
+        guard let proxy else { return }
+        let before = (proxy.documentContextBeforeInput ?? "").split(separator: "\n", omittingEmptySubsequences: false).last ?? ""
+        let after = (proxy.documentContextAfterInput ?? "").split(separator: "\n", omittingEmptySubsequences: false).first ?? ""
+        guard let edit = SyntaxEditor.lineEdit(action, before: String(before), after: String(after)) else { return }
+        let replace = { [weak self] in
+            guard let proxy = self?.proxy else { return }
+            for _ in 0..<edit.deleteCount {
+                proxy.deleteBackward()
+            }
+            proxy.insertText(edit.insert)
+            if edit.moveAfter != 0 {
+                proxy.adjustTextPosition(byCharacterOffset: edit.moveAfter)
+            }
+        }
+        if edit.moveBefore == 0 {
+            replace()
+        } else {
+            proxy.adjustTextPosition(byCharacterOffset: edit.moveBefore)
+            // Wait a little for the cursor movement to be reflected (as deleteToLineEnd does)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: replace)
+        }
     }
 
     /// The next tab when the switch key is pressed.

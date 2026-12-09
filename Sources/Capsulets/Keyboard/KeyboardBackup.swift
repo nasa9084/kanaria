@@ -22,6 +22,8 @@ struct KeyboardBackup: Codable, Equatable {
         var flickDistance: Double? = nil
         /// Per-key flick sensitivity, by key ID (older files do not have it)
         var flickDistanceOverrides: [String: Double]? = nil
+        /// The syntax keys' profile, only when chosen (older files do not have it)
+        var syntaxProfile: String? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -59,7 +61,8 @@ struct KeyboardBackup: Codable, Equatable {
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
                 flickDistance: KeyboardSettings.flickDistance == FlickSensitivity.defaultDistance ? nil : KeyboardSettings.flickDistance,
-                flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides
+                flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides,
+                syntaxProfile: KeyboardSettings.syntaxProfileID
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -163,6 +166,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let digits = settings.qwertyFlickDigits {
             KeyboardSettings.qwertyFlickDigits = digits
+        }
+        if let profile = settings.syntaxProfile, SyntaxProfiles.profile(id: profile) != nil {
+            KeyboardSettings.syntaxProfileID = profile
         }
     }
 }

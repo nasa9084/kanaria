@@ -32,6 +32,7 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
         KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
         KeyboardSettings.flickDistanceOverrides = [:]
+        KeyboardSettings.syntaxProfileID = nil
         SnippetStore.save([])
         UserDictionaryStore.save([])
     }
@@ -71,6 +72,21 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
         read.apply()
         XCTAssertEqual(KeyboardSettings.qwertyWideAlignment, .stretch)
+    }
+
+    func testSyntaxProfileIsCarriedOnlyWhenChosen() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.syntaxProfile)
+        KeyboardSettings.syntaxProfileID = "hugo"
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.syntaxProfile, "hugo")
+        KeyboardSettings.syntaxProfileID = nil
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.syntaxProfileID, "hugo")
+    }
+
+    func testUnknownSyntaxProfileIsNotSaved() {
+        KeyboardSettings.syntaxProfileID = "no-such-profile"
+        XCTAssertNil(KeyboardSettings.syntaxProfileID)
     }
 
     private func backup(

@@ -101,7 +101,7 @@ struct HostContent: View {
             .padding(.top, 16)
             Spacer()
             KeyboardView(state: state)
-                .frame(height: KeyboardView.totalHeight)
+                .frame(height: state.keyboardHeight)
                 .padding(.bottom, 8)
                 .background(Color(uiColor: .systemGray5).ignoresSafeArea(edges: .bottom))
         }
@@ -161,13 +161,13 @@ struct HostContent: View {
         if let hostWidth {
             let scale = min(1, UIScreen.main.bounds.width / hostWidth)
             KeyboardView(state: state)
-                .frame(width: hostWidth, height: KeyboardView.totalHeight)
+                .frame(width: hostWidth, height: state.keyboardHeight)
                 .scaleEffect(scale, anchor: .topLeading)
-                .frame(width: hostWidth * scale, height: KeyboardView.totalHeight * scale, alignment: .topLeading)
+                .frame(width: hostWidth * scale, height: state.keyboardHeight * scale, alignment: .topLeading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             KeyboardView(state: state)
-                .frame(height: KeyboardView.totalHeight)
+                .frame(height: state.keyboardHeight)
         }
     }
 }

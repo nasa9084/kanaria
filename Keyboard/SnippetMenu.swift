@@ -6,17 +6,43 @@ final class SnippetMenuModel: ObservableObject {
     @Published var snippets: [Snippet] = []
     /// The row the finger is on
     @Published var hovered: Int?
+    /// The first row, which shows or hides the syntax keys (nil: no syntax profile chosen, so no row)
+    @Published var syntaxToggleTitle: String?
     var keyboardWidth: CGFloat = 0
+    /// The keyboard's height (taller while the syntax row is shown). The list is aligned to its bottom
+    var keyboardHeight = KeyboardView.totalHeight
     /// Left edge of the list (just right of the globe key)
     var minX: CGFloat = 0
+
+    /// What a row of the list does
+    enum Item: Equatable {
+        case toggleSyntaxRow
+        case snippet(Snippet)
+    }
+
+    /// Rows above the snippets
+    private var headerRows: Int { syntaxToggleTitle == nil ? 0 : 1 }
+
+    /// All rows, top to bottom
+    var rowCount: Int { headerRows + snippets.count }
 
     func show(keyboardWidth: CGFloat, minX: CGFloat) {
         self.keyboardWidth = keyboardWidth
         self.minX = minX
         // Reload each time it opens so edits in the app are reflected immediately
-        snippets = Array(SnippetStore.load().prefix(SnippetMenuLayout.maxRows))
+        snippets = Array(SnippetStore.load().prefix(SnippetMenuLayout.maxRows - headerRows))
         hovered = nil
         isVisible = true
+    }
+
+    /// The row's item (nil outside the list)
+    func item(at row: Int?) -> Item? {
+        guard let row else { return nil }
+        if row < headerRows {
+            return .toggleSyntaxRow
+        }
+        let index = row - headerRows
+        return snippets.indices.contains(index) ? .snippet(snippets[index]) : nil
     }
 
     func hide() {
@@ -25,7 +51,9 @@ final class SnippetMenuModel: ObservableObject {
     }
 
     func hover(at point: CGPoint) {
-        let index = SnippetMenuLayout.index(at: point, keyboardWidth: keyboardWidth, minX: minX, rows: snippets.count)
+        let index = SnippetMenuLayout.index(
+            at: point, keyboardWidth: keyboardWidth, minX: minX, rows: rowCount, keyboardHeight: keyboardHeight
+        )
         if hovered != index {
             hovered = index
         }
@@ -37,21 +65,25 @@ enum SnippetMenuLayout {
     static let rowHeight: CGFloat = 38
     static let maxRows = Int((KeyboardView.totalHeight - KeyboardView.padding * 2) / rowHeight)
 
-    static func frame(keyboardWidth: CGFloat, minX: CGFloat, rows: Int) -> CGRect {
+    static func frame(
+        keyboardWidth: CGFloat, minX: CGFloat, rows: Int, keyboardHeight: CGFloat = KeyboardView.totalHeight
+    ) -> CGRect {
         let padding = KeyboardView.padding
         let height = CGFloat(max(rows, 1)) * rowHeight
         return CGRect(
             x: minX,
-            y: KeyboardView.totalHeight - padding - height,
+            y: keyboardHeight - padding - height,
             width: keyboardWidth - padding - minX,
             height: height
         )
     }
 
     /// The row at the finger's position. nil if the finger has not reached the list
-    static func index(at point: CGPoint, keyboardWidth: CGFloat, minX: CGFloat, rows: Int) -> Int? {
+    static func index(
+        at point: CGPoint, keyboardWidth: CGFloat, minX: CGFloat, rows: Int, keyboardHeight: CGFloat = KeyboardView.totalHeight
+    ) -> Int? {
         guard rows > 0 else { return nil }
-        let frame = frame(keyboardWidth: keyboardWidth, minX: minX, rows: rows)
+        let frame = frame(keyboardWidth: keyboardWidth, minX: minX, rows: rows, keyboardHeight: keyboardHeight)
         guard point.x >= frame.minX else { return nil }
         // Even if the finger goes above the list, keep the top row selected
         let row = Int(((point.y - frame.minY) / rowHeight).rounded(.down))
@@ -84,16 +116,21 @@ struct SnippetMenu: View {
         ZStack(alignment: .topLeading) {
             if model.isVisible {
                 let frame = SnippetMenuLayout.frame(
-                    keyboardWidth: model.keyboardWidth, minX: model.minX, rows: model.snippets.count
+                    keyboardWidth: model.keyboardWidth, minX: model.minX, rows: model.rowCount,
+                    keyboardHeight: model.keyboardHeight
                 )
                 VStack(spacing: 0) {
-                    if model.snippets.isEmpty {
+                    if let title = model.syntaxToggleTitle {
+                        row(Text(Image(systemName: "number")) + Text(" ") + Text(title), isHovered: model.hovered == 0)
+                    }
+                    if model.snippets.isEmpty, model.syntaxToggleTitle == nil {
                         row(Text("定型文は \(ContainingApp.name) アプリで登録").foregroundStyle(Color.secondary), isHovered: false)
                     } else {
+                        let offset = model.syntaxToggleTitle == nil ? 0 : 1
                         ForEach(Array(model.snippets.enumerated()), id: \.element.id) { index, snippet in
                             row(
                                 Text(snippet.text.replacingOccurrences(of: "\n", with: "⏎")),
-                                isHovered: model.hovered == index
+                                isHovered: model.hovered == index + offset
                             )
                         }
                     }
@@ -128,7 +165,7 @@ struct GlobeKey: View {
     let menuMinX: CGFloat
     let onTap: () -> Void
     let onMenuOpen: () -> Void
-    let onSelect: (Snippet) -> Void
+    let onSelect: (SnippetMenuModel.Item) -> Void
 
     @State private var isPressed = false
 
@@ -175,7 +212,7 @@ struct GlobeKey: View {
                         touch.stop()
                         isPressed = false
                         if menu.isVisible {
-                            let selected = menu.hovered.flatMap { menu.snippets.indices.contains($0) ? menu.snippets[$0] : nil }
+                            let selected = menu.item(at: menu.hovered)
                             menu.hide()
                             if let selected {
                                 onSelect(selected)

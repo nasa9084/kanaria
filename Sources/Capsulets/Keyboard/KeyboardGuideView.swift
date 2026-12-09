@@ -10,6 +10,8 @@ struct KeyboardGuideView: View {
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+    /// "" while the syntax keys are not used
+    @State private var syntaxProfileID = KeyboardSettings.syntaxProfileID ?? ""
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -102,6 +104,20 @@ struct KeyboardGuideView: View {
                 }
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
+                }
+                Section {
+                    Picker("記法キー", selection: $syntaxProfileID) {
+                        Text("使わない").tag("")
+                        ForEach(SyntaxProfiles.all) { profile in
+                            Text(profile.title).tag(profile.id)
+                        }
+                    }
+                    .accessibilityIdentifier("syntax-profile")
+                } footer: {
+                    Text("選ぶと、候補の下に Markdown などの記法を入れるキーの列が出ます（見出し・リスト・強調・コード・リンクなど。フリックでほかの記法も入ります）。地球儀キーを長押しして、一番上の項目で出したり隠したりできます。「Markdown + Hugo」は、見出しが ## から始まり、ショートコードのキーが加わります。次にキーボードを出したときから変わります。")
+                }
+                .onChange(of: syntaxProfileID) { _, id in
+                    KeyboardSettings.syntaxProfileID = id.isEmpty ? nil : id
                 }
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 Section {
@@ -239,6 +255,7 @@ struct KeyboardGuideView: View {
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+        syntaxProfileID = KeyboardSettings.syntaxProfileID ?? ""
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"

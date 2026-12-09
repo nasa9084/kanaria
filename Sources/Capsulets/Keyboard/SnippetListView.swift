@@ -26,7 +26,7 @@ struct SnippetListView: View {
                     snippets.move(fromOffsets: source, toOffset: destination)
                 }
             } footer: {
-                Text("キーボードの地球儀キーを長押しするとリストが出ます。そのまま指をすべらせて、入れたい定型文の上で離すと入力されます。リストに出るのは上から\(snippetMenuRows)件です。")
+                Text("キーボードの地球儀キーを長押しするとリストが出ます。そのまま指をすべらせて、入れたい定型文の上で離すと入力されます。リストに出るのは上から\(snippetMenuRows)件です（記法キーを使うときは、一番上が記法キーの切り替えになるので\(snippetMenuRows - 1)件）。")
             }
         }
         .overlay {
