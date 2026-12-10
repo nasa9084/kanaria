@@ -55,10 +55,9 @@ struct SyntaxKey: Codable, Equatable, Identifiable {
 /// A set of syntax keys, possibly built on another profile
 struct SyntaxProfile: Codable, Equatable, Identifiable {
     var id: String
-    /// Shown in the globe key's menu
     var title: String
-    /// Shown on the row's profile key, which switches to the next profile
-    var shortTitle: String
+    /// The text field's textContentType values that ask for this profile (see `SyntaxProfiles.profile(forContentType:)`)
+    var contentTypes: [String]
     /// The profile this one builds on
     var base: String?
     /// Keys whose ID is in the base replace that key in place; the others are added at the end
@@ -66,11 +65,18 @@ struct SyntaxProfile: Codable, Equatable, Identifiable {
 }
 
 enum SyntaxProfiles {
-    /// The profiles, in the order the row's profile key goes through them
     static let all: [SyntaxProfile] = [markdown, hugo]
 
     static func profile(id: String) -> SyntaxProfile? {
         all.first { $0.id == id }
+    }
+
+    /// The profile a text field asks for. An app that wants the syntax keys sets its field's textContentType to one of a
+    /// profile's contentTypes (for example `UITextContentType("markdown")`); other fields get no syntax keys.
+    /// Compared without regard to case
+    static func profile(forContentType contentType: String?) -> SyntaxProfile? {
+        guard let contentType = contentType?.lowercased(), !contentType.isEmpty else { return nil }
+        return all.first { $0.contentTypes.contains(contentType) }
     }
 
     /// The keys of a profile with its bases applied. Empty for an unknown ID
@@ -101,7 +107,8 @@ enum SyntaxProfiles {
     static let markdown = SyntaxProfile(
         id: "markdown",
         title: "Markdown",
-        shortTitle: "MD",
+        // "net.daringfireball.markdown" is Markdown's uniform type identifier
+        contentTypes: ["markdown", "net.daringfireball.markdown"],
         base: nil,
         keys: [
             SyntaxKey(
@@ -152,7 +159,7 @@ enum SyntaxProfiles {
     static let hugo = SyntaxProfile(
         id: "hugo",
         title: "Markdown + Hugo",
-        shortTitle: "Hugo",
+        contentTypes: ["markdown+hugo"],
         base: "markdown",
         keys: [
             // The page title is in the front matter, so headings in the body start at H2

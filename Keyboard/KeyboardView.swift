@@ -109,7 +109,7 @@ struct KeyboardView: View {
                 menuMinX: Self.padding + unit + Self.spacing,
                 onTap: { state.toggleLayout() },
                 onMenuOpen: { state.playSound(.function) },
-                onSelect: { state.selectMenuItem($0) }
+                onSelect: { state.insertSnippet($0) }
             )
         }
     }

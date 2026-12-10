@@ -147,7 +147,7 @@ struct QwertyKeys: View {
             menuMinX: KeyboardView.padding + (bottomSideWidth + spacing) * 2,
             onTap: { state.toggleLayout() },
             onMenuOpen: { state.playSound(.function) },
-            onSelect: { state.selectMenuItem($0) }
+            onSelect: { state.insertSnippet($0) }
         )
         .frame(width: bottomSideWidth)
     }

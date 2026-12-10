@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import KeyboardTestHost
 
@@ -13,6 +14,15 @@ final class SyntaxProfileTests: XCTestCase {
         XCTAssertEqual(
             heading?.center.action, .cycleLinePrefix(["## ", "### ", "#### "], family: SyntaxProfiles.headings)
         )
+    }
+
+    func testContentTypeChoosesProfile() {
+        XCTAssertEqual(SyntaxProfiles.profile(forContentType: "markdown")?.id, "markdown")
+        XCTAssertEqual(SyntaxProfiles.profile(forContentType: "net.daringfireball.markdown")?.id, "markdown")
+        XCTAssertEqual(SyntaxProfiles.profile(forContentType: "Markdown+Hugo")?.id, "hugo")
+        XCTAssertNil(SyntaxProfiles.profile(forContentType: nil))
+        XCTAssertNil(SyntaxProfiles.profile(forContentType: ""))
+        XCTAssertNil(SyntaxProfiles.profile(forContentType: UITextContentType.URL.rawValue))
     }
 
     func testUnknownProfileHasNoKeys() {
@@ -109,8 +119,6 @@ final class SyntaxInputTests: XCTestCase {
 
     override func setUp() async throws {
         KeyboardState.convertsInBackground = false
-        UserDefaults.standard.removeObject(forKey: "keyboard.syntaxRow")
-        UserDefaults.standard.removeObject(forKey: "keyboard.syntaxProfile")
         state = KeyboardState()
         proxy = FakeTextProxy()
         state.proxyOverride = proxy
@@ -118,8 +126,6 @@ final class SyntaxInputTests: XCTestCase {
 
     override func tearDown() async throws {
         state.commitAsIs()
-        UserDefaults.standard.removeObject(forKey: "keyboard.syntaxRow")
-        UserDefaults.standard.removeObject(forKey: "keyboard.syntaxProfile")
     }
 
     /// Line edits wait briefly for the cursor movement to reach the text field
@@ -166,51 +172,25 @@ final class SyntaxInputTests: XCTestCase {
         XCTAssertEqual(proxy.after, "`")
     }
 
-    func testRowIsOffUntilTurnedOnFromMenu() {
-        state.reloadSettings()
+    func testRowFollowsTheFieldsContentType() {
         XCTAssertFalse(state.showsSyntaxRow)
         XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight)
-        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "記法キーを出す（Markdown）")
-
         var heights: [CGFloat] = []
         state.onHeightChange = { heights.append($0) }
-        state.selectMenuItem(.toggleSyntaxRow)
-        XCTAssertTrue(state.showsSyntaxRow)
-        XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight + KeyboardView.syntaxRowHeight)
-        XCTAssertEqual(heights.last, state.keyboardHeight)
-        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "記法キーを隠す")
-        // Shown stays shown the next time the keyboard opens
-        XCTAssertTrue(KeyboardState().showsSyntaxRow)
 
-        state.selectMenuItem(.toggleSyntaxRow)
+        state.prepareSyntax(for: "markdown+hugo")
+        XCTAssertTrue(state.showsSyntaxRow)
+        XCTAssertEqual(state.syntaxProfile?.id, "hugo")
+        XCTAssertEqual(state.syntaxKeys.last?.id, "hugo-shortcode")
+        XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight + KeyboardView.syntaxRowHeight)
+        XCTAssertEqual(heights, [state.keyboardHeight])
+        XCTAssertEqual(state.snippetMenu.keyboardHeight, state.keyboardHeight)
+
+        // Moving to an ordinary field hides it again
+        state.prepareSyntax(for: UITextContentType.emailAddress.rawValue)
         XCTAssertFalse(state.showsSyntaxRow)
         XCTAssertEqual(heights.last, KeyboardView.totalHeight)
-        XCTAssertFalse(KeyboardState().showsSyntaxRow)
-    }
-
-    func testProfileKeyGoesThroughProfilesAndIsRemembered() {
-        XCTAssertEqual(state.syntaxProfile.id, "markdown")
-        state.nextSyntaxProfile()
-        XCTAssertEqual(state.syntaxProfile.id, "hugo")
-        XCTAssertEqual(state.syntaxKeys.last?.id, "hugo-shortcode")
-        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "記法キーを出す（Markdown + Hugo）")
-        XCTAssertEqual(KeyboardState().syntaxProfile.id, "hugo")
-        state.nextSyntaxProfile()
-        XCTAssertEqual(state.syntaxProfile.id, "markdown")
-    }
-
-    func testMenuTopRowTogglesSyntaxRow() {
-        SnippetStore.save((1...8).map { Snippet(text: "定型文\($0)") })
-        defer { SnippetStore.save([]) }
-        state.reloadSettings()
-        let menu = state.snippetMenu
-        menu.show(keyboardWidth: 400, minX: 60)
-        // The toggle takes the top row, so one snippet fewer fits
-        XCTAssertEqual(menu.rowCount, SnippetMenuLayout.maxRows)
-        XCTAssertEqual(menu.snippets.count, SnippetMenuLayout.maxRows - 1)
-        XCTAssertEqual(menu.item(at: 0), .toggleSyntaxRow)
-        XCTAssertEqual(menu.item(at: 1), .snippet(menu.snippets[0]))
-        XCTAssertEqual(menu.snippets.first?.text, "定型文1")
-        menu.hide()
+        state.prepareSyntax(for: nil)
+        XCTAssertEqual(heights.count, 2)
     }
 }

@@ -66,6 +66,7 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardLog.add("iOS の地球儀: \(state.needsGlobeKey ? "なし（地球儀キーで次のキーボードへ）" : "あり")")
         state.reloadSettings()
         state.prepare(for: proxy.keyboardType ?? .default)
+        state.prepareSyntax(for: proxy.textContentType??.rawValue)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -159,6 +160,7 @@ final class KeyboardViewController: UIInputViewController {
         state?.handleExternalTextChange()
         // Also called when focus moves to another field while the keyboard stays up
         state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
+        state?.prepareSyntax(for: textDocumentProxy.textContentType??.rawValue)
     }
 
     override func viewWillLayoutSubviews() {

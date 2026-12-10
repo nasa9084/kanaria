@@ -1,15 +1,12 @@
 import SwiftUI
 
 /// The row of syntax keys (Markdown and others), between the candidates and the keys.
-/// The first key switches the profile (SyntaxProfile.swift); the others come from the profile, each a flick key
+/// Shown only when the text field asks for a syntax profile (SyntaxProfile.swift). Each key is a flick key
 struct SyntaxRow: View {
     @ObservedObject var state: KeyboardState
 
     var body: some View {
         HStack(spacing: KeyboardView.spacing) {
-            FunctionKey(label: .text(state.syntaxProfile.shortTitle), id: "syntax-profile") {
-                state.nextSyntaxProfile()
-            }
             ForEach(state.syntaxKeys) { key in
                 FlickKey(
                     labels: key.labels,

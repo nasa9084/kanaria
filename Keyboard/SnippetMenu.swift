@@ -6,43 +6,19 @@ final class SnippetMenuModel: ObservableObject {
     @Published var snippets: [Snippet] = []
     /// The row the finger is on
     @Published var hovered: Int?
-    /// The first row, which shows or hides the syntax keys (nil: no such row, as in tests of the list alone)
-    @Published var syntaxToggleTitle: String?
     var keyboardWidth: CGFloat = 0
     /// The keyboard's height (taller while the syntax row is shown). The list is aligned to its bottom
     var keyboardHeight = KeyboardView.totalHeight
     /// Left edge of the list (just right of the globe key)
     var minX: CGFloat = 0
 
-    /// What a row of the list does
-    enum Item: Equatable {
-        case toggleSyntaxRow
-        case snippet(Snippet)
-    }
-
-    /// Rows above the snippets
-    private var headerRows: Int { syntaxToggleTitle == nil ? 0 : 1 }
-
-    /// All rows, top to bottom
-    var rowCount: Int { headerRows + snippets.count }
-
     func show(keyboardWidth: CGFloat, minX: CGFloat) {
         self.keyboardWidth = keyboardWidth
         self.minX = minX
         // Reload each time it opens so edits in the app are reflected immediately
-        snippets = Array(SnippetStore.load().prefix(SnippetMenuLayout.maxRows - headerRows))
+        snippets = Array(SnippetStore.load().prefix(SnippetMenuLayout.maxRows))
         hovered = nil
         isVisible = true
-    }
-
-    /// The row's item (nil outside the list)
-    func item(at row: Int?) -> Item? {
-        guard let row else { return nil }
-        if row < headerRows {
-            return .toggleSyntaxRow
-        }
-        let index = row - headerRows
-        return snippets.indices.contains(index) ? .snippet(snippets[index]) : nil
     }
 
     func hide() {
@@ -52,7 +28,7 @@ final class SnippetMenuModel: ObservableObject {
 
     func hover(at point: CGPoint) {
         let index = SnippetMenuLayout.index(
-            at: point, keyboardWidth: keyboardWidth, minX: minX, rows: rowCount, keyboardHeight: keyboardHeight
+            at: point, keyboardWidth: keyboardWidth, minX: minX, rows: snippets.count, keyboardHeight: keyboardHeight
         )
         if hovered != index {
             hovered = index
@@ -116,21 +92,17 @@ struct SnippetMenu: View {
         ZStack(alignment: .topLeading) {
             if model.isVisible {
                 let frame = SnippetMenuLayout.frame(
-                    keyboardWidth: model.keyboardWidth, minX: model.minX, rows: model.rowCount,
+                    keyboardWidth: model.keyboardWidth, minX: model.minX, rows: model.snippets.count,
                     keyboardHeight: model.keyboardHeight
                 )
                 VStack(spacing: 0) {
-                    if let title = model.syntaxToggleTitle {
-                        row(Text(Image(systemName: "number")) + Text(" ") + Text(title), isHovered: model.hovered == 0)
-                    }
-                    if model.snippets.isEmpty, model.syntaxToggleTitle == nil {
+                    if model.snippets.isEmpty {
                         row(Text("定型文は \(ContainingApp.name) アプリで登録").foregroundStyle(Color.secondary), isHovered: false)
                     } else {
-                        let offset = model.syntaxToggleTitle == nil ? 0 : 1
                         ForEach(Array(model.snippets.enumerated()), id: \.element.id) { index, snippet in
                             row(
                                 Text(snippet.text.replacingOccurrences(of: "\n", with: "⏎")),
-                                isHovered: model.hovered == index + offset
+                                isHovered: model.hovered == index
                             )
                         }
                     }
@@ -165,7 +137,7 @@ struct GlobeKey: View {
     let menuMinX: CGFloat
     let onTap: () -> Void
     let onMenuOpen: () -> Void
-    let onSelect: (SnippetMenuModel.Item) -> Void
+    let onSelect: (Snippet) -> Void
 
     @State private var isPressed = false
 
@@ -212,7 +184,7 @@ struct GlobeKey: View {
                         touch.stop()
                         isPressed = false
                         if menu.isVisible {
-                            let selected = menu.item(at: menu.hovered)
+                            let selected = menu.hovered.flatMap { menu.snippets.indices.contains($0) ? menu.snippets[$0] : nil }
                             menu.hide()
                             if let selected {
                                 onSelect(selected)
