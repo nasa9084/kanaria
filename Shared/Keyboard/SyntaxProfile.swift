@@ -55,8 +55,10 @@ struct SyntaxKey: Codable, Equatable, Identifiable {
 /// A set of syntax keys, possibly built on another profile
 struct SyntaxProfile: Codable, Equatable, Identifiable {
     var id: String
-    /// Shown in the settings and the globe key's menu
+    /// Shown in the globe key's menu
     var title: String
+    /// Shown on the row's profile key, which switches to the next profile
+    var shortTitle: String
     /// The profile this one builds on
     var base: String?
     /// Keys whose ID is in the base replace that key in place; the others are added at the end
@@ -64,7 +66,7 @@ struct SyntaxProfile: Codable, Equatable, Identifiable {
 }
 
 enum SyntaxProfiles {
-    /// The profiles that can be chosen, in the order shown in the settings
+    /// The profiles, in the order the row's profile key goes through them
     static let all: [SyntaxProfile] = [markdown, hugo]
 
     static func profile(id: String) -> SyntaxProfile? {
@@ -99,6 +101,7 @@ enum SyntaxProfiles {
     static let markdown = SyntaxProfile(
         id: "markdown",
         title: "Markdown",
+        shortTitle: "MD",
         base: nil,
         keys: [
             SyntaxKey(
@@ -149,6 +152,7 @@ enum SyntaxProfiles {
     static let hugo = SyntaxProfile(
         id: "hugo",
         title: "Markdown + Hugo",
+        shortTitle: "Hugo",
         base: "markdown",
         keys: [
             // The page title is in the front matter, so headings in the body start at H2

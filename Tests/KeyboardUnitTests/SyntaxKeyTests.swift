@@ -110,7 +110,7 @@ final class SyntaxInputTests: XCTestCase {
     override func setUp() async throws {
         KeyboardState.convertsInBackground = false
         UserDefaults.standard.removeObject(forKey: "keyboard.syntaxRow")
-        KeyboardSettings.syntaxProfileID = nil
+        UserDefaults.standard.removeObject(forKey: "keyboard.syntaxProfile")
         state = KeyboardState()
         proxy = FakeTextProxy()
         state.proxyOverride = proxy
@@ -118,8 +118,8 @@ final class SyntaxInputTests: XCTestCase {
 
     override func tearDown() async throws {
         state.commitAsIs()
-        KeyboardSettings.syntaxProfileID = nil
         UserDefaults.standard.removeObject(forKey: "keyboard.syntaxRow")
+        UserDefaults.standard.removeObject(forKey: "keyboard.syntaxProfile")
     }
 
     /// Line edits wait briefly for the cursor movement to reach the text field
@@ -166,40 +166,48 @@ final class SyntaxInputTests: XCTestCase {
         XCTAssertEqual(proxy.after, "`")
     }
 
-    func testRowShowsOnlyWithProfileAndToggles() {
+    func testRowIsOffUntilTurnedOnFromMenu() {
         state.reloadSettings()
         XCTAssertFalse(state.showsSyntaxRow)
-        XCTAssertNil(state.snippetMenu.syntaxToggleTitle)
         XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight)
+        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "記法キーを出す（Markdown）")
 
         var heights: [CGFloat] = []
         state.onHeightChange = { heights.append($0) }
-        KeyboardSettings.syntaxProfileID = "hugo"
-        state.reloadSettings()
+        state.selectMenuItem(.toggleSyntaxRow)
         XCTAssertTrue(state.showsSyntaxRow)
-        XCTAssertEqual(state.syntaxKeys.last?.id, "hugo-shortcode")
         XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight + KeyboardView.syntaxRowHeight)
-        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "Markdown + Hugo のキーを隠す")
+        XCTAssertEqual(heights.last, state.keyboardHeight)
+        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "記法キーを隠す")
+        // Shown stays shown the next time the keyboard opens
+        XCTAssertTrue(KeyboardState().showsSyntaxRow)
 
         state.selectMenuItem(.toggleSyntaxRow)
         XCTAssertFalse(state.showsSyntaxRow)
-        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "Markdown + Hugo のキーを出す")
         XCTAssertEqual(heights.last, KeyboardView.totalHeight)
-        // Hidden stays hidden the next time the keyboard opens
-        let next = KeyboardState()
-        next.reloadSettings()
-        XCTAssertFalse(next.showsSyntaxRow)
+        XCTAssertFalse(KeyboardState().showsSyntaxRow)
     }
 
-    func testMenuTopRowTogglesWhenProfileIsChosen() {
+    func testProfileKeyGoesThroughProfilesAndIsRemembered() {
+        XCTAssertEqual(state.syntaxProfile.id, "markdown")
+        state.nextSyntaxProfile()
+        XCTAssertEqual(state.syntaxProfile.id, "hugo")
+        XCTAssertEqual(state.syntaxKeys.last?.id, "hugo-shortcode")
+        XCTAssertEqual(state.snippetMenu.syntaxToggleTitle, "記法キーを出す（Markdown + Hugo）")
+        XCTAssertEqual(KeyboardState().syntaxProfile.id, "hugo")
+        state.nextSyntaxProfile()
+        XCTAssertEqual(state.syntaxProfile.id, "markdown")
+    }
+
+    func testMenuTopRowTogglesSyntaxRow() {
         SnippetStore.save((1...8).map { Snippet(text: "定型文\($0)") })
         defer { SnippetStore.save([]) }
-        KeyboardSettings.syntaxProfileID = "markdown"
         state.reloadSettings()
         let menu = state.snippetMenu
         menu.show(keyboardWidth: 400, minX: 60)
         // The toggle takes the top row, so one snippet fewer fits
         XCTAssertEqual(menu.rowCount, SnippetMenuLayout.maxRows)
+        XCTAssertEqual(menu.snippets.count, SnippetMenuLayout.maxRows - 1)
         XCTAssertEqual(menu.item(at: 0), .toggleSyntaxRow)
         XCTAssertEqual(menu.item(at: 1), .snippet(menu.snippets[0]))
         XCTAssertEqual(menu.snippets.first?.text, "定型文1")

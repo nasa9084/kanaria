@@ -95,17 +95,6 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
     }
 
-    // MARK: - Syntax keys
-
-    private static let syntaxProfileKey = "syntaxProfile"
-
-    /// The syntax profile for the syntax keys (SyntaxProfiles), nil when they are not used (the default).
-    /// Whether the row is shown is switched in the keyboard (the globe key's menu)
-    static var syntaxProfileID: String? {
-        get { storage.string(syntaxProfileKey).flatMap { SyntaxProfiles.profile(id: $0)?.id } }
-        set { storage.set(newValue.flatMap { SyntaxProfiles.profile(id: $0)?.id }, syntaxProfileKey) }
-    }
-
     // MARK: - Flick sensitivity (character keys)
 
     private static let flickDistanceKey = "flickDistance"

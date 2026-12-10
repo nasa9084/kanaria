@@ -26,7 +26,7 @@ struct SnippetListView: View {
                     snippets.move(fromOffsets: source, toOffset: destination)
                 }
             } footer: {
-                Text("キーボードの地球儀キーを長押しするとリストが出ます。そのまま指をすべらせて、入れたい定型文の上で離すと入力されます。リストに出るのは上から\(snippetMenuRows)件です（記法キーを使うときは、一番上が記法キーの切り替えになるので\(snippetMenuRows - 1)件）。")
+                Text("キーボードの地球儀キーを長押しするとリストが出ます。そのまま指をすべらせて、入れたい定型文の上で離すと入力されます。リストの一番上は記法キー（Markdown など）を出す・隠す項目で、その下に定型文が上から\(snippetMenuRows)件出ます。")
             }
         }
         .overlay {
@@ -61,7 +61,7 @@ struct SnippetListView: View {
 }
 
 /// The number that fits in the keyboard's list (same value as SnippetMenuLayout.maxRows on the keyboard side)
-private let snippetMenuRows = 6
+private let snippetMenuRows = 5
 
 struct SnippetEditor: View {
     @State var snippet: Snippet

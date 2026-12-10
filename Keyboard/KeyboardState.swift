@@ -228,7 +228,7 @@ final class KeyboardState: ObservableObject {
     /// Each time the keyboard appears, reload the settings changed in the app
     func reloadSettings() {
         refreshClipboard()
-        reloadSyntaxProfile()
+        updateSyntaxMenu()
         let color = Color(hex: KeyboardSettings.accentColor)
         if color != accent {
             accent = color
@@ -417,42 +417,42 @@ final class KeyboardState: ObservableObject {
     // MARK: - Syntax keys (Markdown and others; SyntaxProfile.swift)
 
     private static let syntaxRowKey = "keyboard.syntaxRow"
+    private static let syntaxProfileKey = "keyboard.syntaxProfile"
 
-    /// The profile chosen in the app (nil: syntax keys are not used)
-    @Published private(set) var syntaxProfile: SyntaxProfile?
+    /// The profile of the row. Switched with the row's profile key and kept for next time
+    @Published private(set) var syntaxProfile =
+        SyntaxProfiles.profile(id: UserDefaults.standard.string(forKey: syntaxProfileKey) ?? "") ?? SyntaxProfiles.markdown
     /// The keys of the row, with the profile's bases applied
-    @Published private(set) var syntaxKeys: [SyntaxKey] = []
-    /// Whether the row is shown. Switched from the globe key's menu and kept for next time.
-    /// Kept in the extension's own defaults (like the layout), since without Full Access the App Group is read-only to it
-    @Published private(set) var isSyntaxRowOn = UserDefaults.standard.object(forKey: syntaxRowKey) as? Bool ?? true
-
-    /// Whether the syntax row is on screen
-    var showsSyntaxRow: Bool { syntaxProfile != nil && isSyntaxRowOn }
+    var syntaxKeys: [SyntaxKey] { SyntaxProfiles.keys(for: syntaxProfile.id) }
+    /// Whether the row is shown (off until turned on). Switched from the globe key's menu and kept for next time.
+    /// Both are kept in the extension's own defaults (like the layout): there is no setting in the app, and without Full Access
+    /// the App Group is read-only to the keyboard anyway
+    @Published private(set) var showsSyntaxRow = UserDefaults.standard.bool(forKey: syntaxRowKey)
 
     /// The keyboard's height with or without the syntax row
     var keyboardHeight: CGFloat { KeyboardView.height(showsSyntaxRow: showsSyntaxRow) }
     /// Tells the keyboard's screen its new height (the controller sets its height constraint)
     var onHeightChange: ((CGFloat) -> Void)?
 
-    /// Use the profile chosen in the app (on each appearance)
-    private func reloadSyntaxProfile() {
-        let profile = KeyboardSettings.syntaxProfileID.flatMap(SyntaxProfiles.profile(id:))
-        if profile != syntaxProfile {
-            syntaxProfile = profile
-            syntaxKeys = profile.map { SyntaxProfiles.keys(for: $0.id) } ?? []
-        }
+    func toggleSyntaxRow() {
+        playSound(.function)
+        showsSyntaxRow.toggle()
+        UserDefaults.standard.set(showsSyntaxRow, forKey: Self.syntaxRowKey)
         updateSyntaxMenu()
     }
 
-    func toggleSyntaxRow() {
+    /// The row's profile key: go to the next profile (Markdown → Markdown + Hugo → Markdown …)
+    func nextSyntaxProfile() {
         playSound(.function)
-        isSyntaxRowOn.toggle()
-        UserDefaults.standard.set(isSyntaxRowOn, forKey: Self.syntaxRowKey)
+        let profiles = SyntaxProfiles.all
+        let index = profiles.firstIndex { $0.id == syntaxProfile.id } ?? -1
+        syntaxProfile = profiles[(index + 1) % profiles.count]
+        UserDefaults.standard.set(syntaxProfile.id, forKey: Self.syntaxProfileKey)
         updateSyntaxMenu()
     }
 
     private func updateSyntaxMenu() {
-        snippetMenu.syntaxToggleTitle = syntaxProfile.map { "\($0.title) のキーを\(isSyntaxRowOn ? "隠す" : "出す")" }
+        snippetMenu.syntaxToggleTitle = showsSyntaxRow ? "記法キーを隠す" : "記法キーを出す（\(syntaxProfile.title)）"
         snippetMenu.keyboardHeight = keyboardHeight
         onHeightChange?(keyboardHeight)
     }

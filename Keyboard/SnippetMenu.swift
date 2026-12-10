@@ -6,7 +6,7 @@ final class SnippetMenuModel: ObservableObject {
     @Published var snippets: [Snippet] = []
     /// The row the finger is on
     @Published var hovered: Int?
-    /// The first row, which shows or hides the syntax keys (nil: no syntax profile chosen, so no row)
+    /// The first row, which shows or hides the syntax keys (nil: no such row, as in tests of the list alone)
     @Published var syntaxToggleTitle: String?
     var keyboardWidth: CGFloat = 0
     /// The keyboard's height (taller while the syntax row is shown). The list is aligned to its bottom
