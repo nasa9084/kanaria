@@ -72,7 +72,7 @@ enum SyntaxProfiles {
     }
 
     /// The profile a text field asks for. An app that wants the syntax keys sets its field's textContentType to one of a
-    /// profile's contentTypes (for example `UITextContentType("markdown")`); other fields get no syntax keys.
+    /// profile's contentTypes (for example `UITextContentType(rawValue: "markdown")`); other fields get no syntax keys.
     /// Compared without regard to case
     static func profile(forContentType contentType: String?) -> SyntaxProfile? {
         guard let contentType = contentType?.lowercased(), !contentType.isEmpty else { return nil }

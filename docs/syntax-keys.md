@@ -7,7 +7,7 @@ Markdown などを書く入力欄でだけ、候補の欄とキーの間に記�
 - 入力欄の `textContentType` が、プロファイルの `contentTypes` のどれかのときだけ出る（大文字小文字は区別しない）
   - Markdown: `markdown`、`net.daringfireball.markdown`（Markdown の UTI）
   - Markdown + Hugo: `markdown+hugo`
-- アプリ側は `textView.textContentType = UITextContentType("markdown+hugo")` のように設定する（iOS が用意している値ではない独自の値）
+- アプリ側は `textView.textContentType = UITextContentType(rawValue: "markdown+hugo")` のように設定する（iOS が用意している値ではない独自の値）
 - キーボードにもアプリにも手動の切り替えは置かない（常に記法キーで打ちたい人はいないので、欄が求めたときだけ出す）
 - 表示のたびと、入力欄が変わったとき（`textDidChange`）に見直す。キーボードのログに「記法キー: …」と、欄の「内容」（textContentType）が残る
 
