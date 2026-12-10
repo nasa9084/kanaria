@@ -20,6 +20,7 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         self.before = before
         self.after = after
         marked = ""
+        selection = ""
     }
 
     /// The app side empties the field (for example, when sent in LINE). The composing text is erased with it
@@ -34,7 +35,9 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
 
     var documentContextBeforeInput: String? { hidesContextDuringCompletion ? "" : before + marked }
     var documentContextAfterInput: String? { hidesContextDuringCompletion ? "" : after }
-    var selectedText: String? { nil }
+    /// Selected text (it sits right after the cursor, and entering text replaces it, as in a text field)
+    var selection = ""
+    var selectedText: String? { selection.isEmpty ? nil : selection }
     var documentInputMode: UITextInputMode? { nil }
     var documentIdentifier = UUID()
 
@@ -70,6 +73,7 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
     /// If there is composing text, replace it (same as an iOS text field)
     func insertText(_ text: String) {
         marked = ""
+        selection = ""
         before += text
     }
 

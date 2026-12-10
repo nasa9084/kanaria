@@ -11,7 +11,14 @@ struct KeyboardView: View {
     static let keyHeight: CGFloat = 50
     static let spacing: CGFloat = 6
     static let padding: CGFloat = 4
+    /// The height without the syntax row
     static let totalHeight: CGFloat = candidateBarHeight + keyHeight * 4 + spacing * 3 + padding * 2
+    /// The syntax keys' row (Markdown and others), between the candidates and the keys. The keyboard grows by this much
+    static let syntaxRowHeight: CGFloat = 42
+
+    static func height(showsSyntaxRow: Bool) -> CGFloat {
+        totalHeight + (showsSyntaxRow ? syntaxRowHeight : 0)
+    }
     /// On screens wider than this (such as the inner screen of the iPhone Duo), narrow the keyboard and move it to the left, right, or center
     static let wideThreshold: CGFloat = 600
     /// Keyboard width on wide screens (about the same as a larger iPhone)
@@ -25,7 +32,7 @@ struct KeyboardView: View {
                 .frame(width: isWide ? Self.wideWidth : geometry.size.width)
                 .frame(maxWidth: .infinity, alignment: state.wideAlignment.alignment)
         }
-        .frame(height: Self.totalHeight)
+        .frame(height: state.keyboardHeight)
         // Even when iOS makes the keyboard taller than specified, align it to the top without leaving a gap above
         .frame(maxHeight: .infinity, alignment: .top)
     }
@@ -40,7 +47,7 @@ struct KeyboardView: View {
                 keys(isWide: isWide)
             }
         }
-        .frame(height: Self.totalHeight)
+        .frame(height: state.keyboardHeight)
         .coordinateSpace(name: Self.coordinateSpace)
         .overlay(alignment: .topLeading) {
             FlickBubble(model: state.flick)
@@ -66,6 +73,10 @@ struct KeyboardView: View {
                 .overlay(alignment: .bottom) {
                     Divider().padding(.horizontal, Self.padding).allowsHitTesting(false)
                 }
+            if state.showsSyntaxRow {
+                SyntaxRow(state: state)
+                    .frame(height: Self.syntaxRowHeight)
+            }
             GeometryReader { geometry in
                 switch state.layout {
                 case .flick:

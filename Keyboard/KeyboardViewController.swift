@@ -11,6 +11,8 @@ final class KeyboardViewController: UIInputViewController {
     private var host: UIHostingController<AnyView>?
     /// Measure the time from loading to display
     private var loadedAt = Date()
+    /// The keyboard's height. It grows while the syntax row (Markdown and others) is shown
+    private var heightConstraint: NSLayoutConstraint?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -43,6 +45,7 @@ final class KeyboardViewController: UIInputViewController {
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardView.totalHeight)
         height.priority = UILayoutPriority(999)
         height.isActive = true
+        heightConstraint = height
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -63,6 +66,7 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardLog.add("iOS の地球儀: \(state.needsGlobeKey ? "なし（地球儀キーで次のキーボードへ）" : "あり")")
         state.reloadSettings()
         state.prepare(for: proxy.keyboardType ?? .default)
+        state.prepareSyntax(for: proxy.textContentType??.rawValue)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -79,6 +83,10 @@ final class KeyboardViewController: UIInputViewController {
         let state = KeyboardState()
         state.controller = self
         state.needsGlobeKey = needsInputModeSwitchKey
+        state.onHeightChange = { [weak self] height in
+            guard let constraint = self?.heightConstraint, constraint.constant != height else { return }
+            constraint.constant = height
+        }
         self.state = state
         return state
     }
@@ -152,6 +160,7 @@ final class KeyboardViewController: UIInputViewController {
         state?.handleExternalTextChange()
         // Also called when focus moves to another field while the keyboard stays up
         state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
+        state?.prepareSyntax(for: textDocumentProxy.textContentType??.rawValue)
     }
 
     override func viewWillLayoutSubviews() {
