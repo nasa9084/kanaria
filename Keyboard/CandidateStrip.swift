@@ -91,11 +91,26 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        scrollView.frame = bounds
+        // Put the scroll view on a pixel boundary of the screen, even if SwiftUI placed this strip between pixels,
+        // so that the candidates laid out on whole pixels inside it are drawn sharp (see CandidateStripContent.layout)
+        let scale = PixelGrid.scale(of: self)
+        let origin = convert(CGPoint.zero, to: nil)
+        let shift = CGPoint(
+            x: PixelGrid.round(origin.x, scale: scale) - origin.x,
+            y: PixelGrid.round(origin.y, scale: scale) - origin.y
+        )
+        scrollView.frame = CGRect(x: shift.x, y: shift.y, width: bounds.width, height: bounds.height)
+        content.scale = scale
         let width = content.layout(height: bounds.height)
         content.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
         scrollView.contentSize = CGSize(width: width, height: bounds.height)
         content.updateAccessibility(visible: scrollView.bounds)
+    }
+
+    /// The position on the screen may change without the size changing, so line up with the pixels again
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        setNeedsLayout()
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -170,6 +185,8 @@ final class CandidateStripContent: UIView {
     private static let markGap: CGFloat = 3
 
     private var cells: [Cell] = []
+    /// The screen's scale (pixels per point), to put the candidates on whole pixels
+    var scale: CGFloat = 3
 
     /// When removed from the screen, the end of a touch may never arrive, so discard the record
     override func didMoveToWindow() {
@@ -222,27 +239,36 @@ final class CandidateStripContent: UIView {
 
     /// Lay out again and return the total width
     func layout(height: CGFloat) -> CGFloat {
+        // Every size and position is put on whole pixels. Text measures to fractions of a point, and a label placed
+        // between pixels is resampled when drawn, so the candidates came out blurred (hazy) depending on their widths
+        let scale = scale
+        func pixelCeil(_ size: CGSize) -> CGSize {
+            CGSize(width: PixelGrid.ceil(size.width, scale: scale), height: PixelGrid.ceil(size.height, scale: scale))
+        }
+        func centered(_ length: CGFloat) -> CGFloat {
+            PixelGrid.round((height - length) / 2, scale: scale)
+        }
         var x = Self.edgePadding
         for cell in cells {
-            let labelSize = cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height))
-            let iconSize = cell.icon.map { $0.sizeThatFits(CGSize(width: height, height: height)) } ?? .zero
+            let labelSize = pixelCeil(cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height)))
+            let iconSize = pixelCeil(cell.icon.map { $0.sizeThatFits(CGSize(width: height, height: height)) } ?? .zero)
             let gap: CGFloat = cell.icon == nil ? 0 : 6
             let markSize = cell.markSize
             let markWidth = cell.mark == nil ? 0 : Self.markGap + markSize.width
             let contentWidth = iconSize.width + gap + labelSize.width + markWidth
-            let width = max(Self.minCellWidth, contentWidth + Self.cellPadding * 2)
+            let width = PixelGrid.ceil(max(Self.minCellWidth, contentWidth + Self.cellPadding * 2), scale: scale)
             cell.frame = CGRect(x: x, y: 0, width: width, height: height)
-            var contentX = x + (width - contentWidth) / 2
+            var contentX = x + PixelGrid.round((width - contentWidth) / 2, scale: scale)
             if let icon = cell.icon {
-                icon.frame = CGRect(x: contentX, y: (height - iconSize.height) / 2, width: iconSize.width, height: iconSize.height)
+                icon.frame = CGRect(x: contentX, y: centered(iconSize.height), width: iconSize.width, height: iconSize.height)
                 contentX += iconSize.width + gap
             }
             cell.label.frame = CGRect(
-                x: contentX, y: (height - labelSize.height) / 2, width: labelSize.width, height: labelSize.height
+                x: contentX, y: centered(labelSize.height), width: labelSize.width, height: labelSize.height
             )
             if let mark = cell.mark {
                 mark.frame = CGRect(
-                    x: contentX + labelSize.width + Self.markGap, y: (height - markSize.height) / 2,
+                    x: contentX + labelSize.width + Self.markGap, y: centered(markSize.height),
                     width: markSize.width, height: markSize.height
                 )
             }
@@ -404,5 +430,22 @@ final class CandidateStripContent: UIView {
                 + " 移動\(Int(trace.maxMoved))pt \(Int(duration * 1000))ms 届くまで\(Int(trace.delay * 1000))ms"
                 + (listChanged ? " 途中で一覧が変わった" : "") + " → \(outcome)"
         )
+    }
+}
+
+/// Snapping to the screen's pixels
+enum PixelGrid {
+    static func scale(of view: UIView) -> CGFloat {
+        let scale = view.traitCollection.displayScale
+        return scale > 0 ? scale : 1
+    }
+
+    static func round(_ value: CGFloat, scale: CGFloat) -> CGFloat {
+        (value * scale).rounded() / scale
+    }
+
+    static func ceil(_ value: CGFloat, scale: CGFloat) -> CGFloat {
+        // Allow a little error, so that a value already on a pixel is not pushed to the next one
+        (value * scale - 0.001).rounded(.up) / scale
     }
 }
