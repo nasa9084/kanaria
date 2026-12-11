@@ -45,6 +45,7 @@ struct CandidatePanel: View {
                         }
                     }
                 }
+                .hidingScrollEdgeEffects()
                 .background(KeyColor.function.opacity(0.4))
                 .onChange(of: state.selectedCandidate) { _, index in
                     if let index {

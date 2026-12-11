@@ -169,6 +169,7 @@ struct EmojiPicker: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 4)
                     }
+                    .hidingScrollEdgeEffects()
                     // When the category changes, show it from the top
                     .id(model.category)
                 }

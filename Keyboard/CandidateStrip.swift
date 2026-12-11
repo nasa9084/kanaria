@@ -60,6 +60,10 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
         // If the finger moves sideways and scrolling begins, cancel the touch on the candidate (scrolling does not select)
         scrollView.canCancelContentTouches = true
         scrollView.contentInsetAdjustmentBehavior = .never
+        // From iOS 26, a scroll view gets a blurred edge effect where the system places something over it. In the
+        // keyboard extension, iOS treats the top of the keyboard that way, and the whole strip (it is only one row
+        // tall) came out hazy. The candidates scroll sideways only and nothing covers them, so turn the effect off
+        ScrollEdgeEffect.hide(in: scrollView)
         scrollView.delegate = self
         scrollView.addSubview(content)
         addSubview(scrollView)
@@ -447,5 +451,34 @@ enum PixelGrid {
     static func ceil(_ value: CGFloat, scale: CGFloat) -> CGFloat {
         // Allow a little error, so that a value already on a pixel is not pushed to the next one
         (value * scale - 0.001).rounded(.up) / scale
+    }
+}
+
+/// Turning off the blurred edge effect that iOS 26 puts on scroll views (see CandidateStripView)
+enum ScrollEdgeEffect {
+    static func hide(in scrollView: UIScrollView) {
+        if #available(iOS 26.0, *) {
+            scrollView.topEdgeEffect.isHidden = true
+            scrollView.bottomEdgeEffect.isHidden = true
+            scrollView.leftEdgeEffect.isHidden = true
+            scrollView.rightEdgeEffect.isHidden = true
+        }
+    }
+}
+
+extension View {
+    /// The same for SwiftUI's ScrollView (on iOS 26 and later)
+    func hidingScrollEdgeEffects() -> some View {
+        modifier(HideScrollEdgeEffects())
+    }
+}
+
+private struct HideScrollEdgeEffects: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .all)
+        } else {
+            content
+        }
     }
 }
