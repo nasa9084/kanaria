@@ -74,6 +74,40 @@ final class KeyboardViewController: UIInputViewController {
         let elapsed = Int(Date().timeIntervalSince(loadedAt) * 1000)
         KeyboardLog.add("表示（読み込みから \(elapsed)ms、高さ \(Int(view.bounds.height))pt）")
         stopDelayingTouches()
+        probeSupplementaryLexicon()
+    }
+
+    // MARK: - Probe: the iOS supplementary lexicon (temporary, to see what it holds)
+
+    /// Whether the entries have been written to the log in this process (the count is logged every time)
+    private static var lexiconEntriesLogged = false
+
+    /// Ask iOS for the supplementary lexicon (text replacements = the "user dictionary" in Settings, contact names, ...)
+    /// and log what comes back. Nothing is put into conversion yet: this is only to see the contents on the simulator and a device
+    private func probeSupplementaryLexicon() {
+        let start = Date()
+        let fullAccess = hasFullAccess
+        requestSupplementaryLexicon { lexicon in
+            let elapsed = Int(Date().timeIntervalSince(start) * 1000)
+            let entries = lexicon.entries
+            KeyboardLog.add("レキシコン: \(entries.count)件（\(elapsed)ms、フルアクセス: \(fullAccess ? "オン" : "オフ")）")
+            guard !Self.lexiconEntriesLogged else { return }
+            Self.lexiconEntriesLogged = true
+            for (index, entry) in entries.prefix(100).enumerated() {
+                let input = entry.userInput
+                let output = entry.documentText
+                let kind: String
+                if input.unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter) {
+                    kind = "ひらがな"
+                } else if input.unicodeScalars.allSatisfy({ (0x30A1...0x30FC).contains($0.value) }) {
+                    kind = "カタカナ"
+                } else {
+                    kind = "その他"
+                }
+                let scalars = input.unicodeScalars.map { String(format: "%04X", $0.value) }.joined(separator: " ")
+                KeyboardLog.add("レキシコン[\(index)] 入力「\(input)」→ 単語「\(output)」（入力は\(kind)、同じ: \(input == output ? "はい" : "いいえ")、入力の符号: \(scalars)）")
+            }
+        }
     }
 
     private func makeStateIfNeeded() -> KeyboardState {
