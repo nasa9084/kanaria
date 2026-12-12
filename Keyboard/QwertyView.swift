@@ -53,6 +53,26 @@ struct QwertyKeys: View {
         state.tab != .number && state.qwertyFlickDigits ? Self.topRowDigits : nil
     }
 
+    /// Whether letter keys enter their uppercase letter when flicked up
+    private var flicksUppercase: Bool {
+        state.tab != .number && state.qwertyFlickUppercase
+    }
+
+    /// Flick labels of a letter key, [center, left, up, right, down]: the letter, the uppercase letter up
+    /// (when turned on) and the digit down (top row, when turned on). nil when the key does not flick
+    static func letterFlicks(label: String, key: String, digit: String?, uppercase: Bool) -> [String]? {
+        let upper = uppercase && key.first?.isLetter == true ? key.uppercased() : ""
+        let down = digit ?? ""
+        guard !upper.isEmpty || !down.isEmpty else { return nil }
+        return [label, "", upper, "", down]
+    }
+
+    /// The text a letter key enters, from the label FlickKey reports (the uppercase letter while shifted is the same either way)
+    static func letterFlickText(typed: String, key: String, digit: String?) -> String {
+        if let digit, typed == digit { return digit }
+        return typed == key.uppercased() ? key.uppercased() : key
+    }
+
     var body: some View {
         if isWide {
             wideBody
@@ -183,18 +203,20 @@ struct QwertyKeys: View {
     private func letterRow(_ keys: [String], digits: [String]? = nil) -> some View {
         HStack(spacing: spacing) {
             ForEach(Array(keys.enumerated()), id: \.element) { index, key in
-                if let digits, digits.indices.contains(index) {
-                    // Tap for the letter, flick down for the digit
-                    let label = state.shift == .off ? key : key.uppercased()
-                    let digit = digits[index]
+                let label = state.shift == .off ? key : key.uppercased()
+                let digit = digits.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+                if let labels = Self.letterFlicks(label: label, key: key, digit: digit, uppercase: flicksUppercase) {
+                    // Tap for the letter, flick up for the uppercase letter, flick down for the digit (each when turned on).
+                    // A FlickKey keeps a fast flick on the key where it began (KeyTouch.swift), so flicking up from the
+                    // second or third row does not turn into the key of the row above
                     FlickKey(
-                        labels: [label, "", "", "", digit],
+                        labels: labels,
                         cornerHint: digit,
                         identifier: "key-\(label)",
                         page: .qwerty,
                         flick: state.flick
                     ) { typed in
-                        state.inputQwerty(typed == digit ? digit : key)
+                        state.inputQwerty(Self.letterFlickText(typed: typed, key: key, digit: digit))
                     }
                     .frame(width: unit)
                 } else if key == ".", state.tab != .number {
@@ -205,7 +227,6 @@ struct QwertyKeys: View {
                     }
                     .frame(width: unit)
                 } else {
-                    let label = state.shift == .off ? key : key.uppercased()
                     LetterKey(label: label, flick: state.flick) { state.inputQwerty(key) }
                         .frame(width: unit)
                 }

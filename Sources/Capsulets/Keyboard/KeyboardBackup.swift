@@ -18,6 +18,8 @@ struct KeyboardBackup: Codable, Equatable {
         var qwertyWideAlignment: String? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
         var qwertyFlickDigits: Bool? = nil
+        /// Uppercase by flicking QWERTY letters up (older files do not have it)
+        var qwertyFlickUppercase: Bool? = nil
         /// The flick sensitivity of all character keys (older files do not have it)
         var flickDistance: Double? = nil
         /// Per-key flick sensitivity, by key ID (older files do not have it)
@@ -57,6 +59,7 @@ struct KeyboardBackup: Codable, Equatable {
                 deleteFlickDistance: nil,
                 qwertyWideAlignment: KeyboardSettings.qwertyWideAlignmentIfSet?.rawValue,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
+                qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
                 flickDistance: KeyboardSettings.flickDistance == FlickSensitivity.defaultDistance ? nil : KeyboardSettings.flickDistance,
                 flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides
@@ -163,6 +166,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let digits = settings.qwertyFlickDigits {
             KeyboardSettings.qwertyFlickDigits = digits
+        }
+        if let uppercase = settings.qwertyFlickUppercase {
+            KeyboardSettings.qwertyFlickUppercase = uppercase
         }
     }
 }

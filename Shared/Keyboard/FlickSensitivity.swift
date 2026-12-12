@@ -87,10 +87,14 @@ enum FlickSensitivity {
                 key(KanaTable.dots, ".,-/"),
             ]]
         case .qwerty:
-            // Only the top letter row (digits by flicking down, when turned on) and "." flick on QWERTY
+            // The letters flick when turned on (up for uppercase, down on the top row for digits); "." always flicks
+            func letters(_ row: String) -> [Key] {
+                row.map { Key(id: keyID(page: page, center: String($0)), title: String($0)) }
+            }
             return [
-                "qwertyuiop".map { Key(id: keyID(page: page, center: String($0)), title: String($0)) },
-                [Key(id: keyID(page: page, center: "."), title: "."), deleteKey],
+                letters("qwertyuiop"),
+                letters("asdfghjkl") + [Key(id: keyID(page: page, center: "."), title: ".")],
+                letters("zxcvbnm"),
             ]
         }
     }
@@ -98,9 +102,9 @@ enum FlickSensitivity {
     /// The delete key is the same key on every page, so it shares one setting
     static let deleteKey = Key(id: deleteKeyID, title: "⌫ 削除")
 
-    /// The rows of the picture: the page's keys, then the delete key (QWERTY has it beside ".")
+    /// The rows of the picture: the page's keys, then the delete key
     static func pictureRows(of page: Page) -> [[Key]] {
-        page == .qwerty ? rows(of: page) : rows(of: page) + [[deleteKey]]
+        rows(of: page) + [[deleteKey]]
     }
 
     /// Every key ID that can have its own setting
