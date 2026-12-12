@@ -9,6 +9,7 @@ struct KeyboardGuideView: View {
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+    @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     // Exporting and importing data (for carrying over to another app)
@@ -94,6 +95,15 @@ struct KeyboardGuideView: View {
                     if alignment != KeyboardSettings.qwertyWideAlignment {
                         KeyboardSettings.qwertyWideAlignment = alignment
                     }
+                }
+                Section {
+                    Toggle("QWERTY の上に数字の段を出す", isOn: $qwertyNumberRow)
+                        .accessibilityIdentifier("qwerty-number-row")
+                } footer: {
+                    Text("オンにすると、QWERTY の英字の上に 1〜0 の段が増えます。そのぶん QWERTY のときだけキーボードが 1 段高くなります。次にキーボードを出したときから変わります。")
+                }
+                .onChange(of: qwertyNumberRow) { _, isOn in
+                    KeyboardSettings.qwertyNumberRow = isOn
                 }
                 Section {
                     Toggle("QWERTY の上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
@@ -248,6 +258,7 @@ struct KeyboardGuideView: View {
         accentColor = KeyboardSettings.accentColor
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+        qwertyNumberRow = KeyboardSettings.qwertyNumberRow
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
         flickDistance = KeyboardSettings.flickDistance
