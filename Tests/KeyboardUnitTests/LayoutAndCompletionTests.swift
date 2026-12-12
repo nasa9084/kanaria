@@ -396,3 +396,48 @@ final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
         XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
     }
 }
+
+/// Uppercase by flicking QWERTY letters up (off unless turned on)
+@MainActor
+final class QwertyFlickUppercaseTests: KeyboardStateTestCase {
+    override func tearDown() async throws {
+        KeyboardSettings.qwertyFlickUppercase = false
+        try await super.tearDown()
+    }
+
+    func testOffByDefaultAndReloaded() {
+        XCTAssertFalse(state.qwertyFlickUppercase)
+        KeyboardSettings.qwertyFlickUppercase = true
+        state.reloadSettings()
+        XCTAssertTrue(state.qwertyFlickUppercase)
+    }
+
+    func testLetterFlickLabels() {
+        // Off and no digit: a plain letter key
+        XCTAssertNil(QwertyKeys.letterFlicks(label: "a", key: "a", digit: nil, uppercase: false))
+        XCTAssertEqual(QwertyKeys.letterFlicks(label: "a", key: "a", digit: nil, uppercase: true), ["a", "", "A", "", ""])
+        XCTAssertEqual(QwertyKeys.letterFlicks(label: "q", key: "q", digit: "1", uppercase: true), ["q", "", "Q", "", "1"])
+        XCTAssertEqual(QwertyKeys.letterFlicks(label: "q", key: "q", digit: "1", uppercase: false), ["q", "", "", "", "1"])
+        // Not a letter: no uppercase
+        XCTAssertNil(QwertyKeys.letterFlicks(label: ",", key: ",", digit: nil, uppercase: true))
+    }
+
+    func testLetterFlickText() {
+        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "a", key: "a", digit: nil), "a")
+        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "A", key: "a", digit: nil), "A")
+        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "1", key: "q", digit: "1"), "1")
+    }
+
+    func testUppercaseLetterUsesUpAOneLetterShift() {
+        state.toggleLayout()
+        state.inputQwerty("H")
+        state.inputQwerty("i")
+        XCTAssertEqual(proxy.before, "Hi")
+        // A shift for one letter is used up by the uppercase letter, so the next one is lowercase again
+        state.toggleShift()
+        state.inputQwerty("A")
+        state.inputQwerty("b")
+        XCTAssertEqual(proxy.before, "HiAb")
+        XCTAssertEqual(state.shift, .off)
+    }
+}

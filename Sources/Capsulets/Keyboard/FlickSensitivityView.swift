@@ -134,7 +134,7 @@ struct FlickSensitivityKeysView: View {
     private var pageFooter: String {
         let base = "キーをタップして選びます。印の付いたキーは、そのキーだけの感度になっています。"
         if page == .qwerty {
-            return base + "QWERTY でフリックするのは、上の段（下にフリックで数字。設定でオンのとき）と「.」だけです。"
+            return base + "QWERTY の英字は、設定で「上にフリックで大文字」か「上の段を下にフリックで数字」をオンにしたときだけフリックします。「.」はいつもフリックできます。"
         }
         return base
     }

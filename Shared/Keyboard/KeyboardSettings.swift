@@ -95,6 +95,14 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
     }
 
+    private static let qwertyFlickUppercaseKey = "qwertyFlickUppercase"
+
+    /// Flick up on a QWERTY letter key to enter its uppercase letter (off unless turned on, like the digits)
+    static var qwertyFlickUppercase: Bool {
+        get { storage.defaults.bool(forKey: storage.key(qwertyFlickUppercaseKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickUppercaseKey)) }
+    }
+
     // MARK: - Flick sensitivity (character keys)
 
     private static let flickDistanceKey = "flickDistance"
