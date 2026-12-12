@@ -52,6 +52,7 @@ final class KeyboardState: ObservableObject {
         if layout == .qwerty {
             tab = .english
         }
+        snippetMenu.keyboardHeight = keyboardHeight
     }
 
     deinit {
@@ -72,6 +73,8 @@ final class KeyboardState: ObservableObject {
     }
     /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
     @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+    /// Show a row of digits above the QWERTY letters (read from the app's settings)
+    @Published private(set) var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     /// Whether the conversion candidates are spread over the whole keyboard (opened with the "convert" key while typing)
     @Published private(set) var isCandidatePanelOpen = false
     /// The candidate selected with "convert" / "next candidate"
@@ -234,6 +237,11 @@ final class KeyboardState: ObservableObject {
         }
         if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
             qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+        }
+        if KeyboardSettings.qwertyNumberRow != qwertyNumberRow {
+            let height = keyboardHeight
+            qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+            heightMayHaveChanged(from: height)
         }
         let alignment = KeyboardSettings.wideAlignment
         if alignment != flickWideAlignment {
@@ -416,19 +424,33 @@ final class KeyboardState: ObservableObject {
     /// Whether the syntax row is on screen
     var showsSyntaxRow: Bool { syntaxProfile != nil }
 
-    /// The keyboard's height with or without the syntax row
-    var keyboardHeight: CGFloat { KeyboardView.height(showsSyntaxRow: showsSyntaxRow) }
+    /// Whether the QWERTY number row is on screen. It stays while the numbers/symbols page is open,
+    /// so that "123" does not change the keyboard's height (the four rows of that page grow to fill it)
+    var showsNumberRow: Bool { qwertyNumberRow && layout == .qwerty }
+
+    /// The keyboard's height with or without the syntax row and the QWERTY number row
+    var keyboardHeight: CGFloat {
+        KeyboardView.height(showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow)
+    }
     /// Tells the keyboard's screen its new height (the controller sets its height constraint)
     var onHeightChange: ((CGFloat) -> Void)?
+
+    /// After something that can change the height (syntax row, layout, number row setting), tell the screen if it did
+    private func heightMayHaveChanged(from old: CGFloat) {
+        let height = keyboardHeight
+        guard height != old else { return }
+        snippetMenu.keyboardHeight = height
+        onHeightChange?(height)
+    }
 
     /// Show the syntax keys the text field asks for (on appearance and when the field changes)
     func prepareSyntax(for contentType: String?) {
         let profile = SyntaxProfiles.profile(forContentType: contentType)
         guard profile != syntaxProfile else { return }
+        let height = keyboardHeight
         syntaxProfile = profile
         syntaxKeys = profile.map { SyntaxProfiles.keys(for: $0.id) } ?? []
-        snippetMenu.keyboardHeight = keyboardHeight
-        onHeightChange?(keyboardHeight)
+        heightMayHaveChanged(from: height)
         KeyboardLog.add("記法キー: \(profile?.title ?? "なし")")
     }
 
@@ -554,10 +576,12 @@ final class KeyboardState: ObservableObject {
     private func setLayout(_ layout: Layout, tab: Tab) {
         guard layout != self.layout || tab != self.tab else { return }
         resetCompletion()
+        let height = keyboardHeight
         self.layout = layout
         self.tab = tab
         shift = .off
         symbolPage = 0
+        heightMayHaveChanged(from: height)
     }
 
     /// Switch between flick and QWERTY
@@ -579,12 +603,14 @@ final class KeyboardState: ObservableObject {
             }
             return
         }
+        let height = keyboardHeight
         layout = layout == .flick ? .qwerty : .flick
         // QWERTY starts with English, flick starts with Japanese
         tab = layout == .flick ? .kana : .english
         shift = .off
         symbolPage = 0
         UserDefaults.standard.set(layout.rawValue, forKey: Self.layoutKey)
+        heightMayHaveChanged(from: height)
     }
 
     // MARK: - Emoji

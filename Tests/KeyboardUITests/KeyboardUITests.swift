@@ -411,6 +411,15 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForCommitted("q20e|")
     }
 
+    func testNumberRowTypesDigitsWhenTurnedOn() {
+        launch(settings: ["LAYOUT": "qwerty", "QWERTY_NUMBER_ROW": "1"], waitFor: "key-1")
+        element("key-q").tap()
+        element("key-1").tap()
+        element("key-0").tap()
+        element("key-w").tap()
+        waitForCommitted("q10w|")
+    }
+
     func testPeriodKeyFlicks() {
         launchQwerty()
         flick("flick-.", dx: -40)

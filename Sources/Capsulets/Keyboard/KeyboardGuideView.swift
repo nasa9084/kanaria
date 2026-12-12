@@ -10,6 +10,7 @@ struct KeyboardGuideView: View {
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+    @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -102,6 +103,15 @@ struct KeyboardGuideView: View {
                 }
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
+                }
+                Section {
+                    Toggle("QWERTY の上に数字の段を出す", isOn: $qwertyNumberRow)
+                        .accessibilityIdentifier("qwerty-number-row")
+                } footer: {
+                    Text("オンにすると、QWERTY の英字の上に 1〜0 の段が増えます。そのぶん QWERTY のときだけキーボードが 1 段高くなります。次にキーボードを出したときから変わります。")
+                }
+                .onChange(of: qwertyNumberRow) { _, isOn in
+                    KeyboardSettings.qwertyNumberRow = isOn
                 }
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 Section {
@@ -239,6 +249,7 @@ struct KeyboardGuideView: View {
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+        qwertyNumberRow = KeyboardSettings.qwertyNumberRow
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"

@@ -396,3 +396,65 @@ final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
         XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
     }
 }
+
+/// The row of digits above the QWERTY letters (off unless turned on). The keyboard grows by one row in QWERTY only
+@MainActor
+final class QwertyNumberRowTests: KeyboardStateTestCase {
+    override func tearDown() async throws {
+        KeyboardSettings.qwertyNumberRow = false
+        try await super.tearDown()
+    }
+
+    func testOffByDefault() {
+        XCTAssertFalse(state.qwertyNumberRow)
+        state.toggleLayout()
+        XCTAssertFalse(state.showsNumberRow)
+        XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight)
+    }
+
+    func testHeightFollowsTheLayout() {
+        var heights: [CGFloat] = []
+        state.onHeightChange = { heights.append($0) }
+        KeyboardSettings.qwertyNumberRow = true
+        state.reloadSettings()
+        // Flick keeps its height
+        XCTAssertFalse(state.showsNumberRow)
+        XCTAssertEqual(heights, [])
+
+        state.toggleLayout()
+        XCTAssertTrue(state.showsNumberRow)
+        let tall = KeyboardView.totalHeight + KeyboardView.numberRowHeight
+        XCTAssertEqual(state.keyboardHeight, tall)
+        XCTAssertEqual(state.snippetMenu.keyboardHeight, tall)
+
+        // "123" keeps the height
+        state.switchTab()
+        XCTAssertEqual(state.tab, .number)
+        XCTAssertEqual(state.keyboardHeight, tall)
+
+        state.toggleLayout()
+        XCTAssertEqual(heights, [tall, KeyboardView.totalHeight])
+    }
+
+    func testAddsUpWithTheSyntaxRow() {
+        KeyboardSettings.qwertyNumberRow = true
+        state.reloadSettings()
+        state.toggleLayout()
+        state.prepareSyntax(for: "markdown")
+        XCTAssertEqual(
+            state.keyboardHeight,
+            KeyboardView.totalHeight + KeyboardView.numberRowHeight + KeyboardView.syntaxRowHeight
+        )
+    }
+
+    func testTurningOffInQwertyShrinks() {
+        KeyboardSettings.qwertyNumberRow = true
+        state.reloadSettings()
+        state.toggleLayout()
+        var heights: [CGFloat] = []
+        state.onHeightChange = { heights.append($0) }
+        KeyboardSettings.qwertyNumberRow = false
+        state.reloadSettings()
+        XCTAssertEqual(heights, [KeyboardView.totalHeight])
+    }
+}
