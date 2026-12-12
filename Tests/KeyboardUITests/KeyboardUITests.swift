@@ -401,6 +401,15 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForCommitted("Hi|")
     }
 
+    func testNumberRowTypesDigitsWhenTurnedOn() {
+        launch(settings: ["LAYOUT": "qwerty", "QWERTY_NUMBER_ROW": "1"], waitFor: "key-1")
+        element("key-q").tap()
+        element("key-1").tap()
+        element("key-0").tap()
+        element("key-w").tap()
+        waitForCommitted("q10w|")
+    }
+
     func testTopRowFlickDownTypesDigitsWhenTurnedOn() {
         launch(settings: ["LAYOUT": "qwerty", "QWERTY_FLICK_DIGITS": "1"], waitFor: "key-q")
         element("key-q").tap()
@@ -409,15 +418,6 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         // Other directions still type the letter
         flick("key-e", dy: -40)
         waitForCommitted("q20e|")
-    }
-
-    func testNumberRowTypesDigitsWhenTurnedOn() {
-        launch(settings: ["LAYOUT": "qwerty", "QWERTY_NUMBER_ROW": "1"], waitFor: "key-1")
-        element("key-q").tap()
-        element("key-1").tap()
-        element("key-0").tap()
-        element("key-w").tap()
-        waitForCommitted("q10w|")
     }
 
     func testPeriodKeyFlicks() {

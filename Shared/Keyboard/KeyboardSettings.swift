@@ -87,20 +87,20 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
     }
 
-    private static let qwertyFlickDigitsKey = "qwertyFlickDigits"
-
-    /// Flick down on the QWERTY top letter row to enter digits (off unless turned on)
-    static var qwertyFlickDigits: Bool {
-        get { storage.defaults.bool(forKey: storage.key(qwertyFlickDigitsKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
-    }
-
     private static let qwertyNumberRowKey = "qwertyNumberRow"
 
     /// Show a row of digits (1–0) above the QWERTY letters. The keyboard grows by one row (off unless turned on)
     static var qwertyNumberRow: Bool {
         get { storage.defaults.bool(forKey: storage.key(qwertyNumberRowKey)) }
         set { storage.defaults.set(newValue, forKey: storage.key(qwertyNumberRowKey)) }
+    }
+
+    private static let qwertyFlickDigitsKey = "qwertyFlickDigits"
+
+    /// Flick down on the QWERTY top letter row to enter digits (off unless turned on)
+    static var qwertyFlickDigits: Bool {
+        get { storage.defaults.bool(forKey: storage.key(qwertyFlickDigitsKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
     }
 
     // MARK: - Flick sensitivity (character keys)

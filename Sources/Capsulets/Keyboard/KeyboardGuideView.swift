@@ -9,8 +9,8 @@ struct KeyboardGuideView: View {
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
-    @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+    @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -96,15 +96,6 @@ struct KeyboardGuideView: View {
                     }
                 }
                 Section {
-                    Toggle("QWERTY の上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
-                        .accessibilityIdentifier("qwerty-flick-digits")
-                } footer: {
-                    Text("オンにすると、QWERTY の英字の上の段（q〜p）を下にフリックしたとき、1〜0 が入ります。キーの右上に小さく数字が出ます。次にキーボードを出したときから変わります。")
-                }
-                .onChange(of: qwertyFlickDigits) { _, isOn in
-                    KeyboardSettings.qwertyFlickDigits = isOn
-                }
-                Section {
                     Toggle("QWERTY の上に数字の段を出す", isOn: $qwertyNumberRow)
                         .accessibilityIdentifier("qwerty-number-row")
                 } footer: {
@@ -112,6 +103,15 @@ struct KeyboardGuideView: View {
                 }
                 .onChange(of: qwertyNumberRow) { _, isOn in
                     KeyboardSettings.qwertyNumberRow = isOn
+                }
+                Section {
+                    Toggle("QWERTY の上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
+                        .accessibilityIdentifier("qwerty-flick-digits")
+                } footer: {
+                    Text("オンにすると、QWERTY の英字の上の段（q〜p）を下にフリックしたとき、1〜0 が入ります。キーの右上に小さく数字が出ます。次にキーボードを出したときから変わります。")
+                }
+                .onChange(of: qwertyFlickDigits) { _, isOn in
+                    KeyboardSettings.qwertyFlickDigits = isOn
                 }
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 Section {
@@ -248,8 +248,8 @@ struct KeyboardGuideView: View {
         accentColor = KeyboardSettings.accentColor
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
-        qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+        qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"

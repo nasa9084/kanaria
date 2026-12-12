@@ -377,26 +377,6 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
     }
 }
 
-/// Digits by flicking down the QWERTY top row (off unless turned on)
-@MainActor
-final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
-    override func tearDown() async throws {
-        KeyboardSettings.qwertyFlickDigits = false
-        try await super.tearDown()
-    }
-
-    func testOffByDefaultAndReloaded() {
-        XCTAssertFalse(state.qwertyFlickDigits)
-        KeyboardSettings.qwertyFlickDigits = true
-        state.reloadSettings()
-        XCTAssertTrue(state.qwertyFlickDigits)
-    }
-
-    func testDigitsMatchTheTopRow() {
-        XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
-    }
-}
-
 /// The row of digits above the QWERTY letters (off unless turned on). The keyboard grows by one row in QWERTY only
 @MainActor
 final class QwertyNumberRowTests: KeyboardStateTestCase {
@@ -456,5 +436,25 @@ final class QwertyNumberRowTests: KeyboardStateTestCase {
         KeyboardSettings.qwertyNumberRow = false
         state.reloadSettings()
         XCTAssertEqual(heights, [KeyboardView.totalHeight])
+    }
+}
+
+/// Digits by flicking down the QWERTY top row (off unless turned on)
+@MainActor
+final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
+    override func tearDown() async throws {
+        KeyboardSettings.qwertyFlickDigits = false
+        try await super.tearDown()
+    }
+
+    func testOffByDefaultAndReloaded() {
+        XCTAssertFalse(state.qwertyFlickDigits)
+        KeyboardSettings.qwertyFlickDigits = true
+        state.reloadSettings()
+        XCTAssertTrue(state.qwertyFlickDigits)
+    }
+
+    func testDigitsMatchTheTopRow() {
+        XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
     }
 }

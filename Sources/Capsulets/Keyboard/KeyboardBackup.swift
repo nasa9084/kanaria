@@ -16,10 +16,10 @@ struct KeyboardBackup: Codable, Equatable {
         var deleteFlickDistance: Double?
         /// The QWERTY keyboard's position, only when chosen on its own (older files do not have it)
         var qwertyWideAlignment: String? = nil
-        /// Digits by flicking down the QWERTY top row (older files do not have it)
-        var qwertyFlickDigits: Bool? = nil
         /// The row of digits above the QWERTY letters (older files do not have it)
         var qwertyNumberRow: Bool? = nil
+        /// Digits by flicking down the QWERTY top row (older files do not have it)
+        var qwertyFlickDigits: Bool? = nil
         /// The flick sensitivity of all character keys (older files do not have it)
         var flickDistance: Double? = nil
         /// Per-key flick sensitivity, by key ID (older files do not have it)
@@ -58,8 +58,8 @@ struct KeyboardBackup: Codable, Equatable {
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
                 deleteFlickDistance: nil,
                 qwertyWideAlignment: KeyboardSettings.qwertyWideAlignmentIfSet?.rawValue,
-                qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 qwertyNumberRow: KeyboardSettings.qwertyNumberRow ? true : nil,
+                qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
                 flickDistance: KeyboardSettings.flickDistance == FlickSensitivity.defaultDistance ? nil : KeyboardSettings.flickDistance,
                 flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides
@@ -164,11 +164,11 @@ struct KeyboardBackup: Codable, Equatable {
         if let distance = settings.deleteFlickDistance, settings.flickDistanceOverrides?[FlickSensitivity.deleteKeyID] == nil {
             KeyboardSettings.deleteFlickDistance = distance
         }
-        if let digits = settings.qwertyFlickDigits {
-            KeyboardSettings.qwertyFlickDigits = digits
-        }
         if let numberRow = settings.qwertyNumberRow {
             KeyboardSettings.qwertyNumberRow = numberRow
+        }
+        if let digits = settings.qwertyFlickDigits {
+            KeyboardSettings.qwertyFlickDigits = digits
         }
     }
 }

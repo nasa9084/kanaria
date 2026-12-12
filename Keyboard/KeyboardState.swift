@@ -71,10 +71,10 @@ final class KeyboardState: ObservableObject {
     var wideAlignment: KeyboardSettings.WideAlignment {
         layout == .qwerty ? qwertyWideAlignment : flickWideAlignment
     }
-    /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
-    @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Show a row of digits above the QWERTY letters (read from the app's settings)
     @Published private(set) var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+    /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
+    @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Whether the conversion candidates are spread over the whole keyboard (opened with the "convert" key while typing)
     @Published private(set) var isCandidatePanelOpen = false
     /// The candidate selected with "convert" / "next candidate"
@@ -235,13 +235,13 @@ final class KeyboardState: ObservableObject {
         if color != accent {
             accent = color
         }
-        if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
-            qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
-        }
         if KeyboardSettings.qwertyNumberRow != qwertyNumberRow {
             let height = keyboardHeight
             qwertyNumberRow = KeyboardSettings.qwertyNumberRow
             heightMayHaveChanged(from: height)
+        }
+        if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
+            qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         }
         let alignment = KeyboardSettings.wideAlignment
         if alignment != flickWideAlignment {
