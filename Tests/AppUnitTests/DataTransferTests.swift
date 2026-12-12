@@ -32,8 +32,19 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
         KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
         KeyboardSettings.flickDistanceOverrides = [:]
+        KeyboardSettings.qwertyFlickUppercase = false
         SnippetStore.save([])
         UserDictionaryStore.save([])
+    }
+
+    func testQwertyFlickUppercaseIsCarriedOnlyWhenOn() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.qwertyFlickUppercase)
+        KeyboardSettings.qwertyFlickUppercase = true
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.qwertyFlickUppercase, true)
+        KeyboardSettings.qwertyFlickUppercase = false
+        read.apply()
+        XCTAssertTrue(KeyboardSettings.qwertyFlickUppercase)
     }
 
     func testFlickSensitivityIsCarriedOnlyWhenChanged() throws {

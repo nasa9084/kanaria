@@ -11,6 +11,7 @@ struct KeyboardGuideView: View {
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+    @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -112,6 +113,15 @@ struct KeyboardGuideView: View {
                 }
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
+                }
+                Section {
+                    Toggle("QWERTY の英字を上にフリックで大文字", isOn: $qwertyFlickUppercase)
+                        .accessibilityIdentifier("qwerty-flick-uppercase")
+                } footer: {
+                    Text("オンにすると、QWERTY の英字キーを上にフリックしたとき、その文字の大文字が入ります（シフトを押さずに 1 文字だけ大文字にできます）。速く打って指が少し動いただけで大文字になるときは、フリックの感度で QWERTY のキーを鈍めにしてください。次にキーボードを出したときから変わります。")
+                }
+                .onChange(of: qwertyFlickUppercase) { _, isOn in
+                    KeyboardSettings.qwertyFlickUppercase = isOn
                 }
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 Section {
@@ -250,6 +260,7 @@ struct KeyboardGuideView: View {
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+        qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"

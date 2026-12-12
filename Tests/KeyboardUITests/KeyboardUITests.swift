@@ -420,6 +420,18 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForCommitted("q20e|")
     }
 
+    func testLetterFlickUpTypesUppercaseWhenTurnedOn() {
+        launch(settings: ["LAYOUT": "qwerty", "QWERTY_FLICK_UPPERCASE": "1"], waitFor: "key-h")
+        flick("key-h", dy: -40)
+        element("key-i").tap()
+        // A key in the second and third rows also stays itself when flicked up (not the key above)
+        flick("key-a", dy: -40)
+        flick("key-m", dy: -40)
+        // Sideways still types the letter
+        flick("key-e", dx: 40)
+        waitForCommitted("HiAMe|")
+    }
+
     func testPeriodKeyFlicks() {
         launchQwerty()
         flick("flick-.", dx: -40)

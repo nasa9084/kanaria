@@ -34,6 +34,8 @@ enum TestSettings {
         KeyboardSettings.qwertyNumberRow = environment["QWERTY_NUMBER_ROW"] == "1"
         // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
+        // QWERTY_FLICK_UPPERCASE=1: uppercase by flicking QWERTY letters up
+        KeyboardSettings.qwertyFlickUppercase = environment["QWERTY_FLICK_UPPERCASE"] == "1"
         // FLICK_DISTANCE: the flick distance of all character keys. FLICK_DISTANCE_KEYS: per-key distances ("kana/あ=32|kana/か=8")
         KeyboardSettings.flickDistance =
             environment["FLICK_DISTANCE"].flatMap(Double.init) ?? FlickSensitivity.defaultDistance
