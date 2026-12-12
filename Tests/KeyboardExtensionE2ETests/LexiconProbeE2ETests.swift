@@ -107,7 +107,7 @@ final class LexiconSeedE2ETests: XCTestCase {
         guard driver.open(["Text Replacement", "ユーザ辞書"]) else { return }
         driver.dump("ユーザ辞書の一覧（登録前）")
         for entry in LexiconProbeWords.entries {
-            let add = driver.settings.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Add", "追加"])).firstMatch
+            let add = driver.settings.buttons.matching(NSPredicate(format: "label IN %@", ["Add", "追加"])).firstMatch
             guard add.waitForExistence(timeout: 10) else {
                 driver.dump("追加ボタンなし")
                 return XCTFail("ユーザ辞書の追加ボタンが見つからない")
@@ -122,7 +122,7 @@ final class LexiconSeedE2ETests: XCTestCase {
             driver.enter(entry.word, into: fields.element(boundBy: 0))
             driver.enter(entry.reading, into: fields.element(boundBy: 1))
             driver.dump("入力後-\(entry.reading)")
-            let save = driver.settings.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "保存"])).firstMatch
+            let save = driver.settings.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "保存"])).firstMatch
             guard save.waitForExistence(timeout: 5), save.isEnabled else {
                 return XCTFail("保存ボタンが押せない（\(entry.word) / \(entry.reading)）")
             }
@@ -146,14 +146,16 @@ final class LexiconFullAccessE2ETests: XCTestCase {
         guard driver.openKeyboardSettings() else { return }
         guard driver.open(["Keyboards", "キーボード"]) else { return }
         guard driver.open(["Kanaria"]) else { return }
-        let toggle = driver.settings.switches.firstMatch
-        guard toggle.waitForExistence(timeout: 10) else {
+        // The row is a large switch that contains the small switch itself; tap the small one
+        guard driver.settings.switches.firstMatch.waitForExistence(timeout: 10) else {
             driver.dump("フルアクセスのスイッチなし")
             return XCTFail("フルアクセスのスイッチが見つからない")
         }
+        let switches = driver.settings.switches.allElementsBoundByIndex
+        let toggle = switches.first(where: { $0.frame.width < 100 }) ?? switches[0]
         if (toggle.value as? String) != "1" {
             toggle.tap()
-            let allow = driver.settings.alerts.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "許可"])).firstMatch
+            let allow = driver.settings.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "許可"])).firstMatch
             if allow.waitForExistence(timeout: 10) {
                 allow.tap()
             }
@@ -167,8 +169,8 @@ final class LexiconFullAccessE2ETests: XCTestCase {
 final class KeyboardExtensionLexiconE2ETests: KeyboardExtensionE2ETestCase {
     func testShowKeyboardAndLogLexicon() {
         XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
-        // The lexicon arrives asynchronously after the keyboard appears
-        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "レキシコンを待つ")], timeout: 10)
+        // The lexicon arrives asynchronously after the keyboard appears (the keyboard logs if it is still missing after 30 seconds)
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "レキシコンを待つ")], timeout: 35)
         attachScreen("keyboard")
     }
 }

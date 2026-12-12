@@ -81,13 +81,27 @@ final class KeyboardViewController: UIInputViewController {
 
     /// Whether the entries have been written to the log in this process (the count is logged every time)
     private static var lexiconEntriesLogged = false
+    private static var lexiconRequestCount = 0
+    private static var lexiconAnswered = 0
 
     /// Ask iOS for the supplementary lexicon (text replacements = the "user dictionary" in Settings, contact names, ...)
     /// and log what comes back. Nothing is put into conversion yet: this is only to see the contents on the simulator and a device
     private func probeSupplementaryLexicon() {
         let start = Date()
         let fullAccess = hasFullAccess
+        let request = Self.lexiconRequestCount + 1
+        Self.lexiconRequestCount = request
+        KeyboardLog.add("レキシコンを要求（\(request)回目、フルアクセス: \(fullAccess ? "オン" : "オフ")）")
+        // On the simulator the answer did not come within 15 seconds once, so note when it is late
+        for seconds in [5, 30] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(seconds)) {
+                if Self.lexiconAnswered < request {
+                    KeyboardLog.add("レキシコン: \(request)回目の答えが \(seconds)秒たっても来ない")
+                }
+            }
+        }
         requestSupplementaryLexicon { lexicon in
+            Self.lexiconAnswered = max(Self.lexiconAnswered, request)
             let elapsed = Int(Date().timeIntervalSince(start) * 1000)
             let entries = lexicon.entries
             KeyboardLog.add("レキシコン: \(entries.count)件（\(elapsed)ms、フルアクセス: \(fullAccess ? "オン" : "オフ")）")
