@@ -59,6 +59,7 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
   - `keyboard-ui` / `app-ui`: それぞれの UI テストすべて。`ui` は両方
   - `app-launch`: Kanaria（`KeyboardApp`）そのものの起動の確かめ。毎晩と手動だけで動く
   - `extension-e2e`: 本物のキーボード拡張機能のテスト。毎晩と手動だけで動く。`extension-e2e-touch`（押せる範囲）・`extension-e2e-flick`（隣のキーまでのフリック）・`extension-e2e-dictionary`（ユーザー辞書）だけを動かすこともできる
+  - `extension-e2e-lexicon`: 確かめ用。シミュレーターの「ユーザ辞書」と連絡先に語を入れ、キーボードが `requestSupplementaryLexicon` で受け取った中身を、フルアクセスのオフとオンでログに出す（ジョブのまとめに載る）。シミュレーターの設定を変えるので、手動でこれだけを選んだときにしか動かない
   - `all` は `unit`・`ui`・`app-launch`・`extension-e2e`
 - ユニットテストと UI テストの各スイートは、別々の `xcodebuild test-without-building` で動かす（ビルドは 1 回だけ）
 - `keyboard-ui` と `app-ui` は、さらにテストのクラスごとに別の `xcodebuild` で動かし、失敗したクラスだけもう 1 回動かす。

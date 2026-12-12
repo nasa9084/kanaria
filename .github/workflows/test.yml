@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: 動かすスイート（空白区切り。unit / smoke / keyboard-ui / app-ui / ui / app-launch / extension-e2e / extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary / all）
+        description: 動かすスイート（空白区切り。unit / smoke / keyboard-ui / app-ui / ui / app-launch / extension-e2e / extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary / extension-e2e-lexicon / all）
         type: string
         default: all
 
