@@ -30,6 +30,8 @@ enum TestSettings {
         KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
         // QWERTY_WIDE_ALIGNMENT: the QWERTY keyboard's position. Follows WIDE_ALIGNMENT if absent
         KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))
+        // QWERTY_NUMBER_ROW=1: a row of digits above the QWERTY letters
+        KeyboardSettings.qwertyNumberRow = environment["QWERTY_NUMBER_ROW"] == "1"
         // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
         // QWERTY_FLICK_UPPERCASE=1: uppercase by flicking QWERTY letters up

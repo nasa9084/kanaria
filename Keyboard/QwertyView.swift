@@ -49,6 +49,10 @@ struct QwertyKeys: View {
         return isWide ? Self.wideLetters : Self.letters
     }
 
+    /// Whether to show the number row above the letters (turned on in the settings).
+    /// The numbers/symbols page already has digits in its top row, so there the row is left out and the four rows grow to fill its space
+    private var showsNumberRow: Bool { state.showsNumberRow && state.tab != .number }
+
     private var topRowDigits: [String]? {
         state.tab != .number && state.qwertyFlickDigits ? Self.topRowDigits : nil
     }
@@ -78,6 +82,9 @@ struct QwertyKeys: View {
             wideBody
         } else {
             VStack(spacing: spacing) {
+                if showsNumberRow {
+                    numberRow
+                }
                 letterRow(rows[0], digits: topRowDigits)
                 letterRow(rows[1])
                 HStack(spacing: spacing) {
@@ -101,6 +108,13 @@ struct QwertyKeys: View {
     /// Layout for a wide screen. Delete, return and shift take the places they have on a full-size keyboard
     private var wideBody: some View {
         VStack(spacing: spacing) {
+            if showsNumberRow {
+                HStack(spacing: spacing) {
+                    numberRow
+                    // Keep the digits over the letters: leave the space of the delete key below empty
+                    Color.clear
+                }
+            }
             HStack(spacing: spacing) {
                 letterRow(rows[0], digits: topRowDigits)
                 deleteKey
@@ -230,6 +244,16 @@ struct QwertyKeys: View {
                     LetterKey(label: label, flick: state.flick) { state.inputQwerty(key) }
                         .frame(width: unit)
                 }
+            }
+        }
+    }
+
+    /// The row of digits above the letters (tap only)
+    private var numberRow: some View {
+        HStack(spacing: spacing) {
+            ForEach(Self.topRowDigits, id: \.self) { digit in
+                LetterKey(label: digit, flick: state.flick) { state.inputQwerty(digit) }
+                    .frame(width: unit)
             }
         }
     }

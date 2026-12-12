@@ -16,8 +16,11 @@ struct KeyboardView: View {
     /// The syntax keys' row (Markdown and others), between the candidates and the keys. The keyboard grows by this much
     static let syntaxRowHeight: CGFloat = 42
 
-    static func height(showsSyntaxRow: Bool) -> CGFloat {
-        totalHeight + (showsSyntaxRow ? syntaxRowHeight : 0)
+    /// The QWERTY number row (when turned on in the settings). The keyboard grows by one row of keys
+    static let numberRowHeight: CGFloat = keyHeight + spacing
+
+    static func height(showsSyntaxRow: Bool, showsNumberRow: Bool = false) -> CGFloat {
+        totalHeight + (showsSyntaxRow ? syntaxRowHeight : 0) + (showsNumberRow ? numberRowHeight : 0)
     }
     /// On screens wider than this (such as the inner screen of the iPhone Duo), narrow the keyboard and move it to the left, right, or center
     static let wideThreshold: CGFloat = 600

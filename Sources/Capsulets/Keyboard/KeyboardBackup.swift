@@ -16,6 +16,8 @@ struct KeyboardBackup: Codable, Equatable {
         var deleteFlickDistance: Double?
         /// The QWERTY keyboard's position, only when chosen on its own (older files do not have it)
         var qwertyWideAlignment: String? = nil
+        /// The row of digits above the QWERTY letters (older files do not have it)
+        var qwertyNumberRow: Bool? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
         var qwertyFlickDigits: Bool? = nil
         /// Uppercase by flicking QWERTY letters up (older files do not have it)
@@ -58,6 +60,7 @@ struct KeyboardBackup: Codable, Equatable {
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
                 deleteFlickDistance: nil,
                 qwertyWideAlignment: KeyboardSettings.qwertyWideAlignmentIfSet?.rawValue,
+                qwertyNumberRow: KeyboardSettings.qwertyNumberRow ? true : nil,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
@@ -163,6 +166,9 @@ struct KeyboardBackup: Codable, Equatable {
         // A file from before 1.1 has the delete key's distance on its own
         if let distance = settings.deleteFlickDistance, settings.flickDistanceOverrides?[FlickSensitivity.deleteKeyID] == nil {
             KeyboardSettings.deleteFlickDistance = distance
+        }
+        if let numberRow = settings.qwertyNumberRow {
+            KeyboardSettings.qwertyNumberRow = numberRow
         }
         if let digits = settings.qwertyFlickDigits {
             KeyboardSettings.qwertyFlickDigits = digits

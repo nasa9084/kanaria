@@ -87,6 +87,8 @@ final class KeyboardViewController: UIInputViewController {
             guard let constraint = self?.heightConstraint, constraint.constant != height else { return }
             constraint.constant = height
         }
+        // A new state may start taller than the default (QWERTY with the number row, used last time)
+        state.onHeightChange?(state.keyboardHeight)
         self.state = state
         return state
     }
