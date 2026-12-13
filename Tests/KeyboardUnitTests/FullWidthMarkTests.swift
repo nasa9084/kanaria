@@ -9,9 +9,11 @@ final class FullWidthMarkTests: XCTestCase {
         }
     }
 
-    func testMixedWithKanaOrKanji() {
-        XCTAssertTrue(FullWidthMark.needsMark("１個"))
-        XCTAssertTrue(FullWidthMark.needsMark("ＡＢＣ順"))
+    /// Within a sentence or with kana or kanji, no mark (only a candidate of the characters alone gets it)
+    func testMixedWithOtherCharactersHasNoMark() {
+        for text in ["１個", "ＡＢＣ順", "はい！", "えっ？", "１０：３０から", "Ａさん", "１a", "！!"] {
+            XCTAssertFalse(FullWidthMark.needsMark(text), text)
+        }
     }
 
     func testHalfWidthHasNoMark() {
