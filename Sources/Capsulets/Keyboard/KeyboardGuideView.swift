@@ -93,7 +93,6 @@ struct KeyboardGuideView: View {
                         .accessibilityIdentifier("qwerty-flick-digits")
                     QwertyOptionPicture(option: .flickDigits, isOn: qwertyFlickDigits, accentHex: accentColor)
                 }
-                }
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
                 }
