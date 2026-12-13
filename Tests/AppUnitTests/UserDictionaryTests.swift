@@ -342,3 +342,49 @@ final class UserDictionaryStoreTests: XCTestCase {
         XCTAssertEqual(converted.map(\.katakanaReading), ["サッポロ", "ラーメン", "ヴァイオリン", "ァヶ"])
     }
 }
+
+/// Which of the words iOS gives the keyboard (requestSupplementaryLexicon) are put into conversion
+final class SystemUserDictionaryTests: XCTestCase {
+    /// What a device actually returned (5 words from the iOS user dictionary, and Latin names from Contacts and the like)
+    private let deviceLexicon: [(input: String, word: String)] = [
+        ("Rejec.net", "Rejec.net"), ("Pocket", "Pocket"), ("きららざか", "雲母坂"),
+        ("よろ", "よろしくお願い申し上げます。"), ("to", "to"), ("Sapporo", "Sapporo"), ("14", "14"),
+        ("D", "D"), ("ぷれすてら", "プレステラ"), ("びかくしだ", "Platycerium"), ("D", "D"),
+        ("ちょすいよう", "貯水葉"), ("NoSeRA", "NoSeRA"),
+    ]
+
+    private func pairs(_ entries: [UserDictionaryEntry]) -> [String] {
+        entries.map { "\($0.reading)→\($0.word)" }
+    }
+
+    func testOnlyWordsWithHiraganaReadingsAreTaken() {
+        XCTAssertEqual(pairs(UserDictionary.systemEntries(deviceLexicon)), [
+            "きららざか→雲母坂", "よろ→よろしくお願い申し上げます。", "ぷれすてら→プレステラ",
+            "びかくしだ→Platycerium", "ちょすいよう→貯水葉",
+        ])
+    }
+
+    func testKatakanaReadingBecomesHiragana() {
+        XCTAssertEqual(pairs(UserDictionary.systemEntries([("カナリア", "金糸雀")])), ["かなりあ→金糸雀"])
+    }
+
+    func testSameReadingAndWordIsLeftOut() {
+        // Nothing to convert, and a kana name from Contacts could look like this
+        XCTAssertEqual(UserDictionary.systemEntries([("やまだ", "やまだ")]), [])
+    }
+
+    func testWordsAlreadyInTheAppAndDuplicatesAreSkipped() {
+        let existing = [UserDictionaryEntry(word: "雲母坂", reading: "きららざか")]
+        let result = UserDictionary.systemEntries(
+            [("きららざか", "雲母坂"), ("ちょすいよう", "貯水葉"), ("ちょすいよう", "貯水葉")], excluding: existing
+        )
+        XCTAssertEqual(pairs(result), ["ちょすいよう→貯水葉"])
+    }
+
+    func testCountIsCapped() {
+        let many = (0..<(UserDictionary.maxEntries + 10)).map { index in
+            (input: "よみ" + String(repeating: "あ", count: index % 20 + 1), word: "語\(index)")
+        }
+        XCTAssertEqual(UserDictionary.systemEntries(many).count, UserDictionary.maxEntries)
+    }
+}

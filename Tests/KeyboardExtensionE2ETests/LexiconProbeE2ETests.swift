@@ -2,7 +2,7 @@ import UIKit
 import XCTest
 
 // Probe (suite extension-e2e-lexicon): what iOS gives the keyboard as the supplementary lexicon
-// (requestSupplementaryLexicon). The keyboard writes what it got to its log ("レキシコン"), and run-tests.sh
+// (requestSupplementaryLexicon). The keyboard writes the count to its log ("レキシコン"), and run-tests.sh
 // copies those lines to the job summary. These tests only set up the simulator and show the keyboard; they do not check the contents.
 
 /// Words registered in the simulator's user dictionary (Settings → General → Keyboard → Text Replacement)

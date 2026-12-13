@@ -181,6 +181,27 @@ enum UserDictionary {
         return (result, added)
     }
 
+    /// From the iOS "user dictionary" (text replacements) that the keyboard gets with requestSupplementaryLexicon,
+    /// take only the words that can appear as conversion candidates: the input (reading) is hiragana (katakana is converted)
+    /// and the word differs from it. The lexicon also holds names from Contacts and the like, whose input and word are
+    /// the same Latin text; those are left out. Words already in `existing` (registered in the app) are skipped, and the count is capped
+    static func systemEntries(
+        _ pairs: [(input: String, word: String)], excluding existing: [UserDictionaryEntry] = []
+    ) -> [UserDictionaryEntry] {
+        var result: [UserDictionaryEntry] = []
+        for pair in pairs {
+            let entry = UserDictionaryEntry(word: normalizedWord(pair.word), reading: normalizedReading(pair.input))
+            guard entry.word != entry.reading,
+                  check(word: entry.word, reading: entry.reading) == nil,
+                  !existing.contains(where: { $0.isSameWord(as: entry) }),
+                  !result.contains(where: { $0.isSameWord(as: entry) })
+            else { continue }
+            result.append(entry)
+            if result.count >= maxEntries { break }
+        }
+        return result
+    }
+
     /// The form passed to the conversion engine (the written form and the reading in katakana). The conversion engine compares readings in katakana
     static func converterEntries(_ entries: [UserDictionaryEntry]) -> [(word: String, katakanaReading: String)] {
         entries.map { entry in
