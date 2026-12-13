@@ -307,6 +307,59 @@ final class KeyTouchAdoptionTests: KeyboardStateTestCase {
         XCTAssertEqual(KeyTouchStats.linked, 0)
     }
 
+    /// Swiping up from the bottom edge to go home: the touch begins on わ, moves up, and iOS cancels it when the system
+    /// takes it over. No key receives the finger again, so nothing is entered (not ん)
+    func testBottomRowSwipeUpCancelledWithNoContinuationEntersNothing() async throws {
+        let wa = try key("flick-わ"), punctuation = try key("flick-、")
+        XCTAssertTrue(wa.isOnBottomRow)
+        XCTAssertTrue(punctuation.isOnBottomRow)
+        XCTAssertFalse(try key("flick-や").isOnBottomRow)
+        XCTAssertFalse(try key("flick-さ").isOnBottomRow)
+
+        for bottomKey in [wa, punctuation] {
+            let frame = frame(bottomKey)
+            let origin = CGPoint(x: frame.midX, y: frame.maxY - 4)
+            func at(_ dy: CGFloat) -> CGPoint { CGPoint(x: origin.x, y: origin.y + dy) }
+            let touch = newTouch()
+            bottomKey.touchBegan(touch, at: at(0), time: 0)
+            bottomKey.touchMoved(touch, to: at(-15), time: 0.016)
+            bottomKey.touchMoved(touch, to: at(-35), time: 0.032)
+            bottomKey.touchCancelled(touch)
+            await settle()
+        }
+
+        XCTAssertEqual(proxy.marked, "")
+        XCTAssertEqual(proxy.before, "")
+        XCTAssertNil(state.flick.preview)
+        XCTAssertEqual(KeyTouchStats.touches, 2)
+        XCTAssertEqual(KeyTouchStats.active, 0)
+        XCTAssertEqual(KeyTouchStats.cancelled, 2)
+        XCTAssertEqual(KeyTouchStats.linked, 0)
+    }
+
+    /// ん (up on わ) as a real fast flick: iOS cancels it and re-delivers the finger on や above, where it is continued and entered
+    func testBottomRowFlickContinuedOnKeyAboveStillEnters() async throws {
+        let wa = try key("flick-わ"), ya = try key("flick-や")
+        let origin = center(wa)
+        func at(_ dy: CGFloat) -> CGPoint { CGPoint(x: origin.x, y: origin.y + dy) }
+
+        let first = newTouch()
+        wa.touchBegan(first, at: at(0), time: 0)
+        wa.touchMoved(first, to: at(-12), time: 0.016)
+        wa.touchMoved(first, to: at(-24), time: 0.032)
+        wa.touchCancelled(first)
+
+        let second = newTouch()
+        XCTAssertTrue(frame(ya).contains(at(-36)))
+        XCTAssertTrue(ya.touchBegan(second, at: at(-36), time: 0.048))
+        ya.touchEnded(second, at: at(-48), time: 0.064)
+
+        await settle()
+        XCTAssertEqual(proxy.marked, "ん")
+        assertOneFingerTally()
+        XCTAssertEqual(KeyTouchStats.linked, 1)
+    }
+
     /// A function key never fires from a cancelled touch, however far it moved
     func testCancelledFunctionKeyWithNoContinuationDoesNotFire() async throws {
         proxy.reset(before: "ab", after: "cd")
