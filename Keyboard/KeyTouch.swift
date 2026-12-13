@@ -271,6 +271,27 @@ final class KeyTouchView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Whether this key is in the bottom row of the keyboard: no other key reaches lower than it.
+    /// (Compared with the other keys rather than with the bottom of the view, since iOS can make the keyboard's view taller than the keys)
+    var isOnBottomRow: Bool {
+        var root: UIView = self
+        while let superview = root.superview, !(superview is UIWindow) {
+            root = superview
+        }
+        guard root !== self else { return false }
+        let bottom = convert(bounds, to: root).maxY
+        var lowest = bottom
+        var stack = root.subviews
+        while let view = stack.popLast() {
+            if let key = view as? KeyTouchView, !key.isHidden, key.window != nil {
+                lowest = max(lowest, key.convert(key.bounds, to: root).maxY)
+            }
+            stack += view.subviews
+        }
+        // Keys in the same row can differ slightly in size; a row above is a whole key height plus the gap higher
+        return lowest - bottom < KeyboardView.keyHeight / 2
+    }
+
     private func isInside(_ point: CGPoint) -> Bool {
         bounds.insetBy(dx: -Self.slop, dy: -Self.slop).contains(point)
     }
@@ -521,9 +542,17 @@ final class KeyTouchView: UIView {
     private func finishWithoutContinuation() {
         let last = motion.map { convert($0.point, from: nil) }
         let startPoint = start
+        let onBottomRow = isOnBottomRow
         KeyTouchStats.cancelled(continued: false)
         reset()
-        if commitsCancelledFlick, let last, hypot(last.x - startPoint.x, last.y - startPoint.y) >= cancelledFlickDistanceProvider() {
+        if commitsCancelledFlick, onBottomRow, let last,
+           hypot(last.x - startPoint.x, last.y - startPoint.y) >= cancelledFlickDistanceProvider() {
+            // A swipe up from the bottom edge (to go home or switch apps) begins on a bottom-row key, and iOS cancels it
+            // when the system takes it over. No key above receives the finger, so it would otherwise be entered as an
+            // up-flick (ん on わ, ？ on 、。?!). A real fast flick from the bottom row is re-delivered on the row above and continued there
+            KeyboardLog.add("キー（\(kind)）: 最下段のキーのタッチが取り消され続きも来なかったので、画面下からのスワイプとみなして入力しなかった（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
+            onCancelled()
+        } else if commitsCancelledFlick, let last, hypot(last.x - startPoint.x, last.y - startPoint.y) >= cancelledFlickDistanceProvider() {
             KeyboardLog.add("キー（\(kind)）: 取り消しのあと続きが来なかったので、最後に動いた方向で入力した（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
             onEnded(last, isInside(last))
         } else {
