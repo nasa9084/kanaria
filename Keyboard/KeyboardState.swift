@@ -278,16 +278,36 @@ final class KeyboardState: ObservableObject {
 
     /// Words registered in the app (reloaded each time the keyboard appears). Accessed only on `converterQueue`
     private static var userDictionary: [UserDictionaryEntry] = []
-    /// The words already put into the current conversion engine (not re-added if unchanged). Accessed only on `converterQueue`
-    private static var importedUserDictionary: [UserDictionaryEntry]?
+    /// What iOS gives as its "user dictionary" (text replacements), as (input, word) pairs. Requested each time the keyboard appears.
+    /// Accessed only on `converterQueue`
+    private static var systemLexicon: [(input: String, word: String)] = []
+    /// The words already put into the current conversion engine, as "reading<TAB>word" (not re-added if unchanged).
+    /// Accessed only on `converterQueue`
+    private static var importedUserDictionary: [String]?
+
+    /// Set the words iOS gave (requestSupplementaryLexicon) and put them into the conversion engine with the app's words
+    func setSystemLexicon(_ pairs: [(input: String, word: String)]) {
+        Self.converterQueue.async { [weak self] in
+            Self.systemLexicon = pairs
+            self?.syncUserDictionaryOnQueue()
+        }
+    }
+
+    /// The app's words, followed by the words from iOS that can be candidates and are not already among them
+    static func combinedUserDictionary(app: [UserDictionaryEntry], system: [(input: String, word: String)]) -> [UserDictionaryEntry] {
+        app + UserDictionary.systemEntries(system, excluding: app)
+    }
 
     /// Put the registered words into the conversion engine. If the engine has not been created yet, they are put in when it is created
     /// (the dictionary is not loaded just for the user dictionary). Call on `converterQueue`
     private func syncUserDictionaryOnQueue() {
-        guard let converter = converterStorage, Self.importedUserDictionary != Self.userDictionary else { return }
-        converter.importDynamicUserDictionary(Self.dicdata(for: Self.userDictionary))
-        Self.importedUserDictionary = Self.userDictionary
-        KeyboardLog.add("ユーザー辞書を読み込んだ（\(Self.userDictionary.count)語）")
+        guard let converter = converterStorage else { return }
+        let entries = Self.combinedUserDictionary(app: Self.userDictionary, system: Self.systemLexicon)
+        let keys = entries.map { "\($0.reading)\t\($0.word)" }
+        guard Self.importedUserDictionary != keys else { return }
+        converter.importDynamicUserDictionary(Self.dicdata(for: entries))
+        Self.importedUserDictionary = keys
+        KeyboardLog.add("ユーザー辞書を読み込んだ（Kanaria \(Self.userDictionary.count)語、iOS \(entries.count - Self.userDictionary.count)語）")
     }
 
     /// The form passed to the conversion engine. The part of speech is proper noun and the weight is the same as azooKey's own user dictionary (-5).

@@ -65,6 +65,7 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardLog.keyboardShown()
         KeyboardLog.add("iOS の地球儀: \(state.needsGlobeKey ? "なし（地球儀キーで次のキーボードへ）" : "あり")")
         state.reloadSettings()
+        requestSystemLexicon()
         state.prepare(for: proxy.keyboardType ?? .default)
         state.prepareSyntax(for: proxy.textContentType??.rawValue)
     }
@@ -74,53 +75,19 @@ final class KeyboardViewController: UIInputViewController {
         let elapsed = Int(Date().timeIntervalSince(loadedAt) * 1000)
         KeyboardLog.add("表示（読み込みから \(elapsed)ms、高さ \(Int(view.bounds.height))pt）")
         stopDelayingTouches()
-        probeSupplementaryLexicon()
     }
 
-    // MARK: - Probe: the iOS supplementary lexicon (temporary, to see what it holds)
+    // MARK: - The iOS user dictionary
 
-    /// Whether the entries have been written to the log in this process (the count is logged every time)
-    private static var lexiconEntriesLogged = false
-    private static var lexiconRequestCount = 0
-    private static var lexiconAnswered = 0
-
-    /// Ask iOS for the supplementary lexicon (text replacements = the "user dictionary" in Settings, contact names, ...)
-    /// and log what comes back. Nothing is put into conversion yet: this is only to see the contents on the simulator and a device
-    private func probeSupplementaryLexicon() {
+    /// Ask iOS for the supplementary lexicon (the "user dictionary" = text replacements in Settings, plus names from Contacts and so on)
+    /// and give it to the state, which puts the words that can be candidates into the conversion engine.
+    /// On a device the answer comes in a few ms (on the simulator it never came)
+    private func requestSystemLexicon() {
         let start = Date()
-        let fullAccess = hasFullAccess
-        let request = Self.lexiconRequestCount + 1
-        Self.lexiconRequestCount = request
-        KeyboardLog.add("レキシコンを要求（\(request)回目、フルアクセス: \(fullAccess ? "オン" : "オフ")）")
-        // On the simulator the answer did not come within 15 seconds once, so note when it is late
-        for seconds in [5, 30] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(seconds)) {
-                if Self.lexiconAnswered < request {
-                    KeyboardLog.add("レキシコン: \(request)回目の答えが \(seconds)秒たっても来ない")
-                }
-            }
-        }
-        requestSupplementaryLexicon { lexicon in
-            Self.lexiconAnswered = max(Self.lexiconAnswered, request)
-            let elapsed = Int(Date().timeIntervalSince(start) * 1000)
-            let entries = lexicon.entries
-            KeyboardLog.add("レキシコン: \(entries.count)件（\(elapsed)ms、フルアクセス: \(fullAccess ? "オン" : "オフ")）")
-            guard !Self.lexiconEntriesLogged else { return }
-            Self.lexiconEntriesLogged = true
-            for (index, entry) in entries.prefix(100).enumerated() {
-                let input = entry.userInput
-                let output = entry.documentText
-                let kind: String
-                if input.unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter) {
-                    kind = "ひらがな"
-                } else if input.unicodeScalars.allSatisfy({ (0x30A1...0x30FC).contains($0.value) }) {
-                    kind = "カタカナ"
-                } else {
-                    kind = "その他"
-                }
-                let scalars = input.unicodeScalars.map { String(format: "%04X", $0.value) }.joined(separator: " ")
-                KeyboardLog.add("レキシコン[\(index)] 入力「\(input)」→ 単語「\(output)」（入力は\(kind)、同じ: \(input == output ? "はい" : "いいえ")、入力の符号: \(scalars)）")
-            }
+        requestSupplementaryLexicon { [weak self] lexicon in
+            let pairs = lexicon.entries.map { (input: $0.userInput, word: $0.documentText) }
+            KeyboardLog.add("iOS のレキシコン: \(pairs.count)件（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
+            self?.state?.setSystemLexicon(pairs)
         }
     }
 
