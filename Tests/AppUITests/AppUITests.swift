@@ -469,6 +469,7 @@ final class AboutUITests: AppUITestCase {
         XCTAssertEqual(element("about-title").label, "Kanaria")
         XCTAssertTrue(element("about-version").label.hasPrefix("バージョン "), element("about-version").label)
         assertExists(element("about-privacy-policy"), "プライバシーポリシーのリンクがない")
+        assertExists(element("about-feedback"), "ご意見・不具合を送るリンクがない")
 
         element("about-licenses").tap()
         let engine = element("license-AzooKeyKanaKanjiConverter")

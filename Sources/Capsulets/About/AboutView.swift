@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// General information about the app: logo, name, version, copyright, and links to the privacy policy and licenses.
+/// General information about the app: logo, name, version, copyright, and links to the privacy policy, the feedback form and licenses.
 /// Opened from the (i) button on the keyboard screen
 struct AboutView: View {
     static let privacyPolicyURL = URL(string: "https://privacy.web-apps.tech/#kanaria")!
@@ -48,6 +48,15 @@ struct AboutView: View {
                         }
                     }
                     .accessibilityIdentifier("about-privacy-policy")
+                    Link(destination: FeedbackLink.url) {
+                        HStack {
+                            Text("ご意見・不具合を送る")
+                            Spacer()
+                            Image(systemName: "arrow.up.right.square")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("about-feedback")
                     NavigationLink("オープンソースライセンス") {
                         OpenSourceLicenseListView()
                     }
