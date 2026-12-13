@@ -7,6 +7,8 @@
 #   ui          keyboard-ui and app-ui
 #   app-launch  launch check of Kanaria itself (KeyboardAppUITests). Built with a separate scheme, KeyboardAppTests
 #   extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary  only the tappable part of extension-e2e / the flick test up to the neighboring key / the user dictionary test
+#   extension-e2e-lexicon  probe: register words in the simulator's user dictionary (and contacts), then log what the keyboard gets
+#               from requestSupplementaryLexicon, with Full Access off and on (the lines go to the job summary)
 #   extension-e2e uses the real keyboard extension in Kanaria's text field (scheme ExtensionE2E). Enable the keyboard in the simulator settings before running
 #   all         unit, ui, app-launch and extension-e2e
 # Build once up front (build-for-testing), then run the chosen suites together with test-without-building
@@ -17,7 +19,7 @@ for name in "$@"; do
   case "$name" in
     ui) suites+=(keyboard-ui app-ui) ;;
     all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e) ;;
-    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary) suites+=("$name") ;;
+    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-lexicon) suites+=("$name") ;;
     *) echo "知らないスイート: $name" >&2; exit 2 ;;
   esac
 done
@@ -32,10 +34,14 @@ only_testing() {
     keyboard-ui) echo "-only-testing:KeyboardUITests" ;;
     app-ui) echo "-only-testing:AppUITests" ;;
     app-launch) echo "-only-testing:KeyboardAppUITests" ;;
-    extension-e2e) echo "-only-testing:KeyboardExtensionE2ETests" ;;
+    # The lexicon probe changes the simulator (user dictionary, Full Access), so only extension-e2e-lexicon runs it
+    extension-e2e) echo "-only-testing:KeyboardExtensionE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests" ;;
     extension-e2e-touch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionE2ETests" ;;
     extension-e2e-flick) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionFlickE2ETests" ;;
     extension-e2e-dictionary) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionUserDictionaryE2ETests" ;;
+    extension-e2e-lexicon-seed) echo "-only-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests" ;;
+    extension-e2e-lexicon) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests" ;;
+    extension-e2e-lexicon-full-access) echo "-only-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests" ;;
     class:*) echo "-only-testing:${1#class:}" ;;
   esac
 }
@@ -187,6 +193,48 @@ dump_extension_diagnostics() {
   echo "::endgroup::"
 }
 
+# The probe of the supplementary lexicon (suite extension-e2e-lexicon).
+# Words go into the user dictionary through the Settings app before the Kanaria keyboard is enabled (typed with the standard keyboard),
+# and contacts (one with a Japanese name and phonetic reading, one in English) through simctl addmedia
+run_lexicon_probe() {
+  local status=0
+  local vcf
+  vcf=$(mktemp -d)/contacts.vcf
+  cat > "$vcf" <<'VCF'
+BEGIN:VCARD
+VERSION:3.0
+N:山田;花子;;;
+FN:山田 花子
+X-PHONETIC-LAST-NAME:やまだ
+X-PHONETIC-FIRST-NAME:はなこ
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Lexiconprobe;Zelda;;;
+FN:Zelda Lexiconprobe
+END:VCARD
+VCF
+  xcrun simctl addmedia "$UDID" "$vcf" || summary "- 連絡先を足せなかった"
+  run_group ui-extension-e2e-lexicon-seed extension-e2e-lexicon-seed || status=1
+  enable_extension_keyboard || status=1
+  E2E_LOG_SINCE=1h
+  run_group ui-extension-e2e-lexicon-off extension-e2e-lexicon || status=1
+  run_group ui-extension-e2e-lexicon-full-access extension-e2e-lexicon-full-access || status=1
+  # hasFullAccess is read when the extension starts, so end its process (and the app) before showing it again
+  xcrun simctl terminate "$UDID" "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" build/DerivedData/Build/Products/Debug-iphonesimulator/KeyboardApp.app/Info.plist)" >/dev/null 2>&1 || true
+  pkill -f KeyboardAppExtension.appex || true
+  sleep 3
+  run_group ui-extension-e2e-lexicon-on extension-e2e-lexicon || status=1
+  summary "### 補助レキシコン（キーボードのログから）"
+  summary '```'
+  xcrun simctl spawn "$UDID" log show --last 1h --style compact --predicate 'eventMessage CONTAINS "KeyboardLog "' 2>/dev/null \
+    | grep -E "レキシコン|読み込み（フルアクセス" | sed -E 's/.*KeyboardLog //' | tail -300 \
+    | while IFS= read -r line; do summary "$line"; done
+  summary '```'
+  dump_extension_diagnostics extension-e2e-lexicon
+  return $status
+}
+
 unit=()
 ui=()
 for suite in "${suites[@]}"; do
@@ -215,6 +263,10 @@ if [ ${#unit[@]} -gt 0 ]; then run_group unit-tests "${unit[@]}" || status=1; fi
 for suite in ${ui[@]+"${ui[@]}"}; do
   # Terminate the app from the previous suite
   terminate_test_apps
+  if [ "$suite" = extension-e2e-lexicon ]; then
+    run_lexicon_probe || status=1
+    continue
+  fi
   case "$suite" in extension-e2e*) enable_extension_keyboard || status=1 ;; esac
   case "$suite" in
     keyboard-ui | app-ui)
