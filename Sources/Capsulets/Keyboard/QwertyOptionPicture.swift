@@ -34,34 +34,43 @@ struct QwertyOptionPicture: View {
     private var content: some View {
         switch option {
         case .numberRow:
-            VStack(spacing: 3) {
-                row((1...10).map { String($0 % 10) }, highlighted: true)
+            VStack(spacing: Self.rowGap) {
+                row((1...10).map { String($0 % 10) })
                 row(Self.topRow)
                 row(Self.middleRow)
             }
         case .flickDigits:
-            HStack(alignment: .bottom, spacing: 10) {
-                VStack(spacing: 3) {
-                    row(Self.topRow, digits: true)
-                    row(Self.middleRow)
-                }
-                flick(from: "w", to: "2", up: false)
+            // "w" flicked down: "2" comes out over the row below, as on the real keyboard
+            VStack(spacing: Self.rowGap) {
+                row(Self.topRow, digits: true, flick: Flick(index: 1, result: "2", up: false))
+                    .zIndex(1)
+                row(Self.middleRow)
             }
         case .flickUppercase:
-            HStack(alignment: .bottom, spacing: 10) {
-                VStack(spacing: 3) {
-                    row(Self.topRow)
-                    row(Self.middleRow)
-                }
-                flick(from: "a", to: "A", up: true)
+            // "a" flicked up: "A" comes out over the row above
+            VStack(spacing: Self.rowGap) {
+                row(Self.topRow)
+                row(Self.middleRow, flick: Flick(index: 0, result: "A", up: true))
+                    .zIndex(1)
             }
         }
     }
 
-    private func row(_ labels: [String], highlighted: Bool = false, digits: Bool = false) -> some View {
+    private static let keyHeight: CGFloat = 20
+    private static let rowGap: CGFloat = 3
+
+    /// A key being flicked in the picture
+    private struct Flick {
+        let index: Int
+        let result: String
+        let up: Bool
+    }
+
+    private func row(_ labels: [String], digits: Bool = false, flick: Flick? = nil) -> some View {
         HStack(spacing: 2) {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
-                key(label, highlighted: highlighted)
+                let flicked = flick?.index == index ? flick : nil
+                key(label, pressed: flicked != nil)
                     .overlay(alignment: .topTrailing) {
                         if digits {
                             Text(String((index + 1) % 10))
@@ -71,41 +80,41 @@ struct QwertyOptionPicture: View {
                                 .padding(.trailing, 1.5)
                         }
                     }
+                    .overlay {
+                        if let flicked {
+                            bubble(flicked)
+                        }
+                    }
+                    .zIndex(flicked != nil ? 1 : 0)
             }
         }
         .frame(maxWidth: 200)
     }
 
-    private func key(_ label: String, highlighted: Bool = false) -> some View {
+    private func key(_ label: String, pressed: Bool = false) -> some View {
         Text(label)
             .font(.system(size: 10))
-            .foregroundStyle(highlighted ? .white : .primary)
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity)
-            .frame(height: 20)
-            .background(highlighted ? accent : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 3))
+            .frame(height: Self.keyHeight)
+            .background(pressed ? accent.opacity(0.25) : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 3))
     }
 
-    /// One key being flicked: the key, an arrow, and what comes out
-    private func flick(from: String, to: String, up: Bool) -> some View {
-        let result = Text(to)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(accent, in: RoundedRectangle(cornerRadius: 5))
-        let arrow = Image(systemName: up ? "arrow.up" : "arrow.down")
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(accent)
-        let source = key(from).frame(width: 26)
-        return VStack(spacing: 2) {
-            if up {
-                result
-                arrow
-                source
-            } else {
-                source
-                arrow
-                result
-            }
+    /// What comes out of a flicked key: shown one row up or down from the key, with an arrow from the key to it
+    private func bubble(_ flick: Flick) -> some View {
+        let distance = Self.keyHeight + Self.rowGap
+        return ZStack {
+            Text(flick.result)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(accent, in: RoundedRectangle(cornerRadius: 5))
+                .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
+                .offset(y: flick.up ? -distance : distance)
+            Image(systemName: flick.up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
+                .font(.system(size: 6))
+                .foregroundStyle(accent)
+                .offset(y: flick.up ? -(Self.keyHeight / 2 + 2) : Self.keyHeight / 2 + 2)
         }
     }
 }
