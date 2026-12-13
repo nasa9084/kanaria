@@ -61,30 +61,12 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.accentColor = color
                 }
                 Section {
-                    LabeledContent("フリック") {
-                        Picker("フリック", selection: $wideAlignment) {
-                            ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
-                                Text(alignment.title).tag(alignment)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .accessibilityIdentifier("wide-alignment-flick")
-                    }
-                    LabeledContent("QWERTY") {
-                        Picker("QWERTY", selection: $qwertyWideAlignment) {
-                            ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
-                                Text(alignment.title).tag(alignment)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .accessibilityIdentifier("wide-alignment-qwerty")
-                    }
+                    WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
+                    WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwertyWideAlignment, accentHex: accentColor, identifier: "wide-alignment-qwerty")
                 } header: {
                     Text("広い画面での位置")
                 } footer: {
-                    Text("iPhone Duo の内側の画面など横に広いときは、キーボードを iPhone くらいの幅にして、ここで選んだ側に寄せます。「全幅」にすると、幅を狭めずに画面の横いっぱいに広げます（QWERTY を両手で打つときなど）。次にキーボードを出したときから変わります。")
+                    Text("iPhone Duoの内側の画面など、横に広い画面のとき。次にキーボードを出したときから変わります。")
                 }
                 .onChange(of: wideAlignment) { _, alignment in
                     KeyboardSettings.wideAlignment = alignment
@@ -97,28 +79,30 @@ struct KeyboardGuideView: View {
                     }
                 }
                 Section {
-                    Toggle("QWERTY の上に数字の段を出す", isOn: $qwertyNumberRow)
+                    Toggle("QWERTYの上に数字の段を出す", isOn: $qwertyNumberRow)
                         .accessibilityIdentifier("qwerty-number-row")
+                    QwertyOptionPicture(option: .numberRow, isOn: qwertyNumberRow, accentHex: accentColor)
                 } footer: {
-                    Text("オンにすると、QWERTY の英字の上に 1〜0 の段が増えます。そのぶん QWERTY のときだけキーボードが 1 段高くなります。次にキーボードを出したときから変わります。")
+                    Text("QWERTYのときだけ、キーボードが1段高くなります。")
                 }
                 .onChange(of: qwertyNumberRow) { _, isOn in
                     KeyboardSettings.qwertyNumberRow = isOn
                 }
                 Section {
-                    Toggle("QWERTY の上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
+                    Toggle("QWERTYの上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
                         .accessibilityIdentifier("qwerty-flick-digits")
-                } footer: {
-                    Text("オンにすると、QWERTY の英字の上の段（q〜p）を下にフリックしたとき、1〜0 が入ります。キーの右上に小さく数字が出ます。次にキーボードを出したときから変わります。")
+                    QwertyOptionPicture(option: .flickDigits, isOn: qwertyFlickDigits, accentHex: accentColor)
+                }
                 }
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
                 }
                 Section {
-                    Toggle("QWERTY の英字を上にフリックで大文字", isOn: $qwertyFlickUppercase)
+                    Toggle("QWERTYの英字を上にフリックで大文字", isOn: $qwertyFlickUppercase)
                         .accessibilityIdentifier("qwerty-flick-uppercase")
+                    QwertyOptionPicture(option: .flickUppercase, isOn: qwertyFlickUppercase, accentHex: accentColor)
                 } footer: {
-                    Text("オンにすると、QWERTY の英字キーを上にフリックしたとき、その文字の大文字が入ります（シフトを押さずに 1 文字だけ大文字にできます）。速く打って指が少し動いただけで大文字になるときは、フリックの感度で QWERTY のキーを鈍めにしてください。次にキーボードを出したときから変わります。")
+                    Text("指が少し動いただけで大文字になるときは、フリックの感度でQWERTYのキーを鈍めにしてください。")
                 }
                 .onChange(of: qwertyFlickUppercase) { _, isOn in
                     KeyboardSettings.qwertyFlickUppercase = isOn
