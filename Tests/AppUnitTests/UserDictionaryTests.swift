@@ -368,6 +368,13 @@ final class SystemUserDictionaryTests: XCTestCase {
         XCTAssertEqual(pairs(UserDictionary.systemEntries([("カナリア", "金糸雀")])), ["かなりあ→金糸雀"])
     }
 
+    func testReadingWithLongVowelMarkIsTaken() {
+        // "ー" can be typed in a reading on this keyboard, so such words must not be dropped as non-hiragana
+        XCTAssertEqual(pairs(UserDictionary.systemEntries([("さーばー", "鯖鯖"), ("ﾗｰﾒﾝ", "拉麺")])), [
+            "さーばー→鯖鯖", "らーめん→拉麺",
+        ])
+    }
+
     func testSameReadingAndWordIsLeftOut() {
         // Nothing to convert, and a kana name from Contacts could look like this
         XCTAssertEqual(UserDictionary.systemEntries([("やまだ", "やまだ")]), [])
