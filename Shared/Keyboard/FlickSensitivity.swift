@@ -132,3 +132,37 @@ enum FlickSensitivity {
         return distance < normal ? "\(value)pt（敏感）" : "\(value)pt（鈍め）"
     }
 }
+
+/// Telling a tap from a flick by how long the finger stayed on the key.
+/// A tap is short, so a press let go within the set time counts as a tap even when the finger slipped a little past the
+/// flick distance. This lets a sensitive flick distance (for fast flicks) live with a finger that slips while tapping
+enum QuickTap {
+    /// The time (ms) used when nothing is set: 0, off (the keyboard judged by distance alone before this setting existed)
+    static let defaultTime: Double = 0
+    /// The range the slider allows (0: off). Values outside it are not saved or imported
+    static let range: ClosedRange<Double> = 0...200
+    static let step: Double = 10
+    /// How much further than the flick distance a quick press may move and still count as a tap.
+    /// Kept small so that a short, fast flick still flicks (the same margin as a cancelled flick's, KeyTouchView.cancelledFlickDistance)
+    static let extraDistance: Double = 8
+
+    /// The distance that counts as a flick for a press that has lasted `elapsed` seconds so far
+    static func flickDistance(_ distance: Double, elapsed: TimeInterval, time: Double) -> Double {
+        time > 0 && elapsed * 1000 < time ? distance + extraDistance : distance
+    }
+
+    /// Round to the slider's step and keep within the range
+    static func clamped(_ time: Double) -> Double {
+        min(max((time / step).rounded() * step, range.lowerBound), range.upperBound)
+    }
+
+    /// Within the range and on a step of the slider
+    static func isValid(_ time: Double) -> Bool {
+        range.contains(time) && clamped(time) == time
+    }
+
+    /// Words for a time, shown next to the slider
+    static func description(_ time: Double) -> String {
+        time == 0 ? "使わない" : String(format: "%.2f秒", time / 1000)
+    }
+}

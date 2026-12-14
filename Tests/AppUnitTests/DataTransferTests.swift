@@ -33,8 +33,26 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
         KeyboardSettings.flickDistanceOverrides = [:]
         KeyboardSettings.qwertyFlickUppercase = false
+        KeyboardSettings.quickTapTime = QuickTap.defaultTime
         SnippetStore.save([])
         UserDictionaryStore.save([])
+    }
+
+    func testQuickTapTimeIsCarriedOnlyWhenSet() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.quickTapTime)
+        KeyboardSettings.quickTapTime = 80
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.quickTapTime, 80)
+        KeyboardSettings.quickTapTime = 0
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.quickTapTime, 80)
+    }
+
+    func testQuickTapTimeOutsideTheRangeIsNotImported() throws {
+        var backup = KeyboardBackup.current()
+        backup.settings.quickTapTime = 500
+        let read = try KeyboardBackup.decode(backup.fileData())
+        XCTAssertNil(read.settings.quickTapTime)
     }
 
     func testQwertyFlickUppercaseIsCarriedOnlyWhenOn() throws {

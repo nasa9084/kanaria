@@ -39,4 +39,33 @@ final class FlickDirectionTests: XCTestCase {
     func testDirectionWithoutLabelFallsBackToCenter() {
         XCTAssertEqual(direction(dx: 0, dy: 30, labels: ["や", "（", "ゆ", "）", ""]), 0)
     }
+
+    func testQuickTapIsOffByDefault() {
+        XCTAssertEqual(QuickTap.defaultTime, 0)
+        XCTAssertEqual(QuickTap.flickDistance(8, elapsed: 0.01, time: 0), 8)
+    }
+
+    func testQuickPressAllowsALittleMoreMovement() {
+        // A sensitive 8pt: a 12pt slip let go within 80ms is a tap, a 16pt flick still flicks
+        let quick = QuickTap.flickDistance(8, elapsed: 0.05, time: 80)
+        XCTAssertEqual(quick, 16)
+        let start = CGPoint(x: 100, y: 100)
+        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 112, y: 100), labels: labels, threshold: CGFloat(quick)), 0)
+        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 100, y: 84), labels: labels, threshold: CGFloat(quick)), 2)
+    }
+
+    func testLongerPressUsesTheFlickDistance() {
+        XCTAssertEqual(QuickTap.flickDistance(8, elapsed: 0.08, time: 80), 8)
+        XCTAssertEqual(QuickTap.flickDistance(8, elapsed: 0.2, time: 80), 8)
+    }
+
+    func testQuickTapTimeRange() {
+        XCTAssertTrue(QuickTap.isValid(0))
+        XCTAssertTrue(QuickTap.isValid(80))
+        XCTAssertFalse(QuickTap.isValid(85))
+        XCTAssertFalse(QuickTap.isValid(300))
+        XCTAssertEqual(QuickTap.clamped(300), 200)
+        XCTAssertEqual(QuickTap.description(0), "使わない")
+        XCTAssertEqual(QuickTap.description(80), "0.08秒")
+    }
 }

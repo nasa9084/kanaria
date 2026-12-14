@@ -47,6 +47,8 @@ enum TestSettings {
             },
             uniquingKeysWith: { $1 }
         )
+        // QUICK_TAP_TIME: the time (ms) within which letting go counts as a tap (0 or absent: off)
+        KeyboardSettings.quickTapTime = environment["QUICK_TAP_TIME"].flatMap(Double.init) ?? QuickTap.defaultTime
         // DELETE_FLICK_DISTANCE: the delete key's line-delete distance (its per-key setting)
         KeyboardSettings.deleteFlickDistance =
             environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
