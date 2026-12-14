@@ -20,11 +20,21 @@ final class AzooKeyEngine: ConversionEngine {
     /// The Zenzai model bundled with the keyboard (nil if this build does not have it)
     static let zenzaiModelURL = Bundle.main.url(forResource: "zenz-v3-small", withExtension: "gguf")
 
+    /// How many characters before the composing text Zenzai reads
+    static let maxLeftContextLength = 20
+
     private let correcting: KanaKanjiConverter
     /// Created on the first request, so the dictionary is not loaded twice before anything is typed
     private var exactStorage: KanaKanjiConverter?
     private var userDictionary: [DicdataElement]?
     private var zenzaiLogged = false
+    /// For the Zenzai log: requests since the composition started, whether a part was committed just before,
+    /// and how many first candidates were set aside as predictions since the last line about a real mismatch
+    private var requestsInComposition = 0
+    private var afterPartialCommit = false
+    private var skippedPredictions = 0
+    /// How much of the left context Zenzai reads in the current request
+    private var leftContextCount = 0
 
     /// The options shared by every request (learning is saved in `learningDirectory`)
     private let baseOptions: ConvertRequestOptions
@@ -62,7 +72,8 @@ final class AzooKeyEngine: ConversionEngine {
     }
 
     func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
-        requestCandidates(composing, options: options(for: request)).map {
+        leftContextCount = min(request.leftContext.count, Self.maxLeftContextLength)
+        return requestCandidates(composing, options: options(for: request)).map {
             ConversionCandidate(text: $0.text, composingCount: $0.composingCount, source: .azooKey($0))
         }
     }
@@ -81,7 +92,7 @@ final class AzooKeyEngine: ConversionEngine {
                 weight: model,
                 inferenceLimit: 1,
                 personalizationMode: nil,
-                versionDependentMode: .v3(.init(leftSideContext: request.leftContext, maxLeftSideContextLength: 20))
+                versionDependentMode: .v3(.init(leftSideContext: request.leftContext, maxLeftSideContextLength: Self.maxLeftContextLength))
             )
         }
         return options
@@ -119,20 +130,92 @@ final class AzooKeyEngine: ConversionEngine {
             KeyboardLog.add("Zenzai を使い始める")
         }
         let typed = exact.requestCandidates(composing, options: exactOptions).mainResults
+        requestsInComposition += 1
+        let wasAfterPartialCommit = afterPartialCommit
+        afterPartialCommit = false
         if usesZenzai {
-            // On the device, Zenzai's first candidate was sometimes unrelated to what was typed
-            // (どういう → できたっぽい, へんな → それだと). Use it only when its reading is the typed text (or the start of it)
-            if let first = typed.first, Self.reading(first.data.map(\.ruby).joined(), fits: composing.convertTarget) {
-                return Self.merge(corrected: [first] + corrected, typed: [], typedCount: 0)
-            }
+            // The converter's first result is often a prediction (へん → 変化), whose reading goes beyond what was typed.
+            // On the device it was also sometimes unrelated to what was typed (どういう → できたっぽい, へんな → それだと).
+            // Use it only when its reading is the typed text (or the start of it)
             if let first = typed.first {
-                KeyboardLog.add("Zenzai の1番目を使わなかった（読みが入力と合わない。入力 \(composing.convertTarget.count)文字、候補 \(first.text.count)文字）")
+                let ruby = first.data.map(\.ruby).joined()
+                switch Self.fit(ruby, typed: composing.convertTarget) {
+                case .fits:
+                    return Self.merge(corrected: [first] + corrected, typed: [], typedCount: 0)
+                case .prediction:
+                    skippedPredictions += 1
+                case .mismatch:
+                    KeyboardLog.add(Self.mismatchLog(
+                        ruby: ruby,
+                        candidateCount: first.text.count,
+                        origin: Self.origin(of: first),
+                        typed: composing.convertTarget,
+                        detail: .init(
+                            requestNumber: requestsInComposition,
+                            afterPartialCommit: wasAfterPartialCommit,
+                            wholeText: exactOptions.requireJapanesePrediction,
+                            leftContextCount: leftContextCount,
+                            inCorrectedList: corrected.contains { $0.text == first.text },
+                            skippedPredictions: skippedPredictions
+                        )
+                    ))
+                    skippedPredictions = 0
+                }
             }
             return Self.merge(corrected: corrected, typed: typed.dropFirst().filter {
                 Self.reading($0.data.map(\.ruby).joined(), fits: composing.convertTarget)
             })
         }
         return Self.merge(corrected: corrected, typed: typed)
+    }
+
+    /// How a candidate's reading relates to what was typed
+    enum ReadingFit: Equatable {
+        /// The typed text or the start of it
+        case fits
+        /// Goes beyond the typed text (a prediction such as 変化 for へん)
+        case prediction
+        /// Neither: the candidate does not read as what was typed
+        case mismatch
+    }
+
+    static func fit(_ ruby: String, typed: String) -> ReadingFit {
+        if reading(ruby, fits: typed) {
+            return .fits
+        }
+        let typedKatakana = typed.applyingTransform(.hiraganaToKatakana, reverse: false) ?? typed
+        return !typedKatakana.isEmpty && ruby.hasPrefix(typedKatakana) ? .prediction : .mismatch
+    }
+
+    /// The state around a mismatch, for the log (no text, only counts and flags)
+    struct MismatchDetail: Equatable {
+        var requestNumber: Int
+        var afterPartialCommit: Bool
+        /// False while the range to convert is shrunk (no predictions then)
+        var wholeText: Bool
+        var leftContextCount: Int
+        /// Whether the typo-correcting converter (without Zenzai) also offered the same text
+        var inCorrectedList: Bool
+        var skippedPredictions: Int
+    }
+
+    /// A log line about a first candidate whose reading does not match. Only lengths and flags, never the text typed
+    static func mismatchLog(ruby: String, candidateCount: Int, origin: String, typed: String, detail: MismatchDetail) -> String {
+        let typedKatakana = Array(typed.applyingTransform(.hiraganaToKatakana, reverse: false) ?? typed)
+        let common = zip(typedKatakana, Array(ruby)).prefix { $0 == $1 }.count
+        return "Zenzai の1番目を使わなかった（読みが入力と合わない。入力\(typedKatakana.count)文字、読み\(ruby.count)文字、先頭の一致\(common)文字、候補\(candidateCount)文字、"
+            + "\(origin)由来、入力を始めて\(detail.requestNumber)回目、\(detail.afterPartialCommit ? "部分確定の直後" : "部分確定の直後ではない")、"
+            + "\(detail.wholeText ? "全体を変換" : "範囲を縮めて変換")、左文脈\(detail.leftContextCount)文字、"
+            + "誤り訂正側の候補に\(detail.inCorrectedList ? "ある" : "ない")、この間に予測で使わなかった1番目\(detail.skippedPredictions)回）"
+    }
+
+    /// Where a candidate's words came from: 学習 (learning), ユーザ辞書 (the user dictionary) or 辞書 (the bundled dictionary)
+    static func origin(of candidate: Candidate) -> String {
+        let origins = candidate.data.reduce(into: Set<String>()) { set, data in
+            if data.metadata.contains(.isLearned) { set.insert("学習") }
+            if data.metadata.contains(.isFromUserDictionary) { set.insert("ユーザ辞書") }
+        }
+        return origins.isEmpty ? "辞書" : origins.sorted().joined(separator: "・")
     }
 
     /// Whether a candidate's reading (katakana, from the dictionary) is the typed kana or the start of it
@@ -158,6 +241,7 @@ final class AzooKeyEngine: ConversionEngine {
         guard case let .azooKey(candidate) = candidate.source else { return }
         correcting.setCompletedData(candidate)
         exactStorage?.setCompletedData(candidate)
+        afterPartialCommit = true
         if learns {
             // Learning is written by the correcting converter only (both read the same files)
             correcting.updateLearningData(candidate)
@@ -165,6 +249,8 @@ final class AzooKeyEngine: ConversionEngine {
     }
 
     func endComposition() {
+        requestsInComposition = 0
+        afterPartialCommit = false
         correcting.stopComposition()
         exactStorage?.stopComposition()
         saveLearning()

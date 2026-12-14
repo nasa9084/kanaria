@@ -493,4 +493,31 @@ final class ZenzaiReadingGuardTests: XCTestCase {
         XCTAssertFalse(AzooKeyEngine.reading("ドウイウコト", fits: "どういう"))
         XCTAssertFalse(AzooKeyEngine.reading("", fits: "どういう"))
     }
+
+    /// A prediction (the reading goes beyond what was typed) is told apart from a reading that does not match at all
+    func testPredictionIsToldApartFromMismatch() {
+        XCTAssertEqual(AzooKeyEngine.fit("ドウイウ", typed: "どういう"), .fits)
+        XCTAssertEqual(AzooKeyEngine.fit("ジカン", typed: "じかんたったから"), .fits)
+        XCTAssertEqual(AzooKeyEngine.fit("ヘンカ", typed: "へん"), .prediction)
+        XCTAssertEqual(AzooKeyEngine.fit("ドウイウコト", typed: "どういう"), .prediction)
+        XCTAssertEqual(AzooKeyEngine.fit("デキタッポイ", typed: "どういう"), .mismatch)
+        XCTAssertEqual(AzooKeyEngine.fit("ソレダト", typed: "へんな"), .mismatch)
+        XCTAssertEqual(AzooKeyEngine.fit("", typed: "どういう"), .mismatch)
+    }
+
+    /// The log line has only lengths and flags, not the text typed or the candidate
+    func testMismatchLogHasNoText() {
+        let line = AzooKeyEngine.mismatchLog(
+            ruby: "デキタッポイ",
+            candidateCount: 6,
+            origin: "辞書",
+            typed: "どういう",
+            detail: .init(requestNumber: 3, afterPartialCommit: true, wholeText: true, leftContextCount: 12, inCorrectedList: false, skippedPredictions: 2)
+        )
+        XCTAssertTrue(line.contains("入力4文字、読み6文字、先頭の一致0文字、候補6文字"), line)
+        XCTAssertTrue(line.contains("辞書由来、入力を始めて3回目、部分確定の直後、全体を変換、左文脈12文字、誤り訂正側の候補にない、この間に予測で使わなかった1番目2回"), line)
+        for text in ["どういう", "ドウイウ", "出来", "デキタ"] {
+            XCTAssertFalse(line.contains(text), line)
+        }
+    }
 }
