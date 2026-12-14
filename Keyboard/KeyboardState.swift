@@ -1086,7 +1086,7 @@ final class KeyboardState: ObservableObject {
         composingText = ""
         targetText = ""
         // Nothing waits for this, so it does not block the keys (unit tests run it in place, to read the saved learning right after)
-        let finish = {
+        let finish: () -> Void = {
             Self.sharedConverter?.endComposition()
         }
         if Self.convertsInBackground {
