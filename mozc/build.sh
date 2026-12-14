@@ -24,19 +24,26 @@ src="$work/mozc/src"
 rm -rf "$src/kanaria"
 cp -R "$here/kanaria" "$src/kanaria"
 
-# Mozc's version file has no iOS entry in the open-source tree, so add one (the build stops without a platform)
-python3 - "$src/base/BUILD.bazel" <<'PY'
+# The open-source tree is not set up for iOS in two places, so patch them (each patch is applied once):
+# the version file has no iOS platform, and iOS gets no branding macro (MOZC_BUILD)
+patch() {
+  python3 - "$src/$1" "$2" "$3" <<'PY'
 import sys
-path = sys.argv[1]
+path, old, new = sys.argv[1], sys.argv[2].replace("\\n", "\n"), sys.argv[3].replace("\\n", "\n")
 text = open(path).read()
-old = '               android = ["--target_platform=Android"],\n'
-new = old + '               ios = ["--target_platform=iOS"],\n'
-if new not in text:
-    if text.count(old) != 1:
-        sys.exit("base/BUILD.bazel: the version file's platform list was not found")
-    text = text.replace(old, new)
-    open(path, "w").write(text)
+if new in text:
+    sys.exit(0)
+if text.count(old) != 1:
+    sys.exit(f"{path}: the text to patch was not found once")
+open(path, "w").write(text.replace(old, new))
 PY
+}
+patch base/BUILD.bazel \
+  '               android = ["--target_platform=Android"],\n' \
+  '               android = ["--target_platform=Android"],\n               ios = ["--target_platform=iOS"],\n'
+patch BUILD.bazel \
+  '        ios = [\n        ],\n        linux = [\n            "GOOGLE_JAPANESE_INPUT_BUILD",' \
+  '        ios = [\n            "MOZC_BUILD",\n        ],\n        linux = [\n            "GOOGLE_JAPANESE_INPUT_BUILD",'
 
 # ios_engine is visible only inside Mozc's own package, so visibility is not checked
 common=(--noenable_platform_specific_config --config=compiler_gcc_like --config=release_build --nocheck_visibility)
