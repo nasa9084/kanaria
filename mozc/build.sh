@@ -24,6 +24,20 @@ src="$work/mozc/src"
 rm -rf "$src/kanaria"
 cp -R "$here/kanaria" "$src/kanaria"
 
+# Mozc's version file has no iOS entry in the open-source tree, so add one (the build stops without a platform)
+python3 - "$src/base/BUILD.bazel" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+old = '               android = ["--target_platform=Android"],\n'
+new = old + '               ios = ["--target_platform=iOS"],\n'
+if new not in text:
+    if text.count(old) != 1:
+        sys.exit("base/BUILD.bazel: the version file's platform list was not found")
+    text = text.replace(old, new)
+    open(path, "w").write(text)
+PY
+
 # ios_engine is visible only inside Mozc's own package, so visibility is not checked
 common=(--noenable_platform_specific_config --config=compiler_gcc_like --config=release_build --nocheck_visibility)
 cd "$src"
