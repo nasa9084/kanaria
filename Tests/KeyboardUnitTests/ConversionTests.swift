@@ -521,3 +521,52 @@ final class ZenzaiReadingGuardTests: XCTestCase {
         }
     }
 }
+
+/// The two converters share the learning files: the typo-correcting one writes them, the other only reads them.
+/// The reading one must not keep the index of the files it read first (it pointed at other words after a save: それだと → できたっぽい)
+final class SharedLearningTests: XCTestCase {
+    func testLearnedCandidatesKeepTheirReadingsAfterLearningIsSaved() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("shared-learning-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let request = ConversionRequest(prediction: true, zenzai: false, leftContext: "")
+
+        func learn(_ readings: [String], with engine: AzooKeyEngine) {
+            for kana in readings {
+                if let first = engine.candidates(typing: kana, request: request).first {
+                    engine.commit(first, learns: true)
+                }
+                engine.endComposition()
+            }
+        }
+
+        // Learned in an earlier session (another process), so the files exist when the keyboard starts
+        learn(["できたっぽい", "へんなかんじ", "じかんだった", "あしたのかいぎ", "それってどう"], with: AzooKeyEngine(learningDirectory: directory))
+
+        let engine = AzooKeyEngine(learningDirectory: directory)
+        // Both converters read the learning now
+        _ = engine.candidates(typing: "それ", request: request)
+        engine.endComposition()
+        // New words are learned and saved
+        learn(["かいぎのしりょう", "しりょうをおくる", "りょうかいです", "ありがとうございます", "よろしくおねがいします", "きのうかったほん", "でんしゃがおくれてる"], with: engine)
+
+        for kana in ["それだと", "かい", "きょうはいいてんき", "どういう", "へんな", "あした"] {
+            for count in 1...kana.count {
+                let typed = String(kana.prefix(count))
+                for candidate in engine.candidates(typing: typed, request: request) where AzooKeyEngine.isLearned(candidate) {
+                    let reading = AzooKeyEngine.reading(of: candidate)
+                    XCTAssertEqual(Self.folded(reading.first), Self.folded(typed.first), "\(typed) → \(candidate.text)（\(reading)）")
+                }
+                engine.endComposition()
+            }
+        }
+    }
+
+    /// The first kana without dakuten and as a large kana (typo correction reads た as だ and つ as っ)
+    private static func folded(_ character: Character?) -> String {
+        guard let character else { return "" }
+        let katakana = String(character).applyingTransform(.hiraganaToKatakana, reverse: false) ?? String(character)
+        let base = String(katakana.decomposedStringWithCanonicalMapping.unicodeScalars.filter { $0 != "\u{3099}" && $0 != "\u{309A}" })
+        let small: [String: String] = ["ァ": "ア", "ィ": "イ", "ゥ": "ウ", "ェ": "エ", "ォ": "オ", "ッ": "ツ", "ャ": "ヤ", "ュ": "ユ", "ョ": "ヨ", "ヮ": "ワ"]
+        return small[base] ?? base
+    }
+}
