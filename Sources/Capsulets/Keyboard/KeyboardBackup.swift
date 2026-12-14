@@ -26,6 +26,8 @@ struct KeyboardBackup: Codable, Equatable {
         var flickDistance: Double? = nil
         /// Per-key flick sensitivity, by key ID (older files do not have it)
         var flickDistanceOverrides: [String: Double]? = nil
+        /// The time (ms) within which letting go counts as a tap (QuickTap; older files do not have it)
+        var quickTapTime: Double? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -65,7 +67,8 @@ struct KeyboardBackup: Codable, Equatable {
                 qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
                 flickDistance: KeyboardSettings.flickDistance == FlickSensitivity.defaultDistance ? nil : KeyboardSettings.flickDistance,
-                flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides
+                flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides,
+                quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -110,6 +113,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let distance = backup.settings.flickDistance, !FlickSensitivity.isValid(distance) {
             backup.settings.flickDistance = nil
+        }
+        if let time = backup.settings.quickTapTime, !QuickTap.isValid(time) {
+            backup.settings.quickTapTime = nil
         }
         // Keep only keys that exist and values within the range
         backup.settings.flickDistanceOverrides = backup.settings.flickDistanceOverrides?.filter {
@@ -162,6 +168,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let overrides = settings.flickDistanceOverrides {
             KeyboardSettings.flickDistanceOverrides = overrides
+        }
+        if let time = settings.quickTapTime {
+            KeyboardSettings.quickTapTime = time
         }
         // A file from before 1.1 has the delete key's distance on its own
         if let distance = settings.deleteFlickDistance, settings.flickDistanceOverrides?[FlickSensitivity.deleteKeyID] == nil {

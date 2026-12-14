@@ -344,6 +344,16 @@ struct FlickKey: View {
         var start: CGPoint?
         /// The distance that counts as a flick. Reloaded from settings at the start of a press, so a change applies right away
         var threshold = FlickKey.threshold
+        /// When the press began (system uptime, in seconds)
+        var startTime: TimeInterval = 0
+        /// The time (ms) within which a press counts as a tap a little past the threshold (QuickTap; 0 is off). Reloaded per press
+        var quickTapTime = QuickTap.defaultTime
+
+        /// The distance that counts as a flick now (longer while the press is still short enough to be a quick tap)
+        var currentThreshold: CGFloat {
+            let elapsed = ProcessInfo.processInfo.systemUptime - startTime
+            return CGFloat(QuickTap.flickDistance(Double(threshold), elapsed: elapsed, time: quickTapTime))
+        }
     }
 
     /// The key's ID for its own sensitivity setting
@@ -390,12 +400,14 @@ struct FlickKey: View {
                     began: { point in
                         touch.start = point
                         touch.threshold = CGFloat(KeyboardSettings.flickDistance(for: sensitivityID))
+                        touch.quickTapTime = KeyboardSettings.quickTapTime
+                        touch.startTime = ProcessInfo.processInfo.systemUptime
                         show(point, geometry)
                     },
                     moved: { point, _ in show(point, geometry) },
                     ended: { point, _ in
                         let direction = Self.kanaDirection(
-                            from: touch.start ?? point, to: point, labels: labels, threshold: touch.threshold
+                            from: touch.start ?? point, to: point, labels: labels, threshold: touch.currentThreshold
                         )
                         touch.start = nil
                         flick.update(nil)
@@ -415,7 +427,7 @@ struct FlickKey: View {
     }
 
     private func show(_ point: CGPoint, _ geometry: GeometryProxy) {
-        let direction = Self.kanaDirection(from: touch.start ?? point, to: point, labels: labels, threshold: touch.threshold)
+        let direction = Self.kanaDirection(from: touch.start ?? point, to: point, labels: labels, threshold: touch.currentThreshold)
         flick.update(FlickPreview(
             frame: geometry.frame(in: .named(KeyboardView.coordinateSpace)),
             direction: direction,

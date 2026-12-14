@@ -127,6 +127,20 @@ enum KeyboardSettings {
         }
     }
 
+    private static let quickTapTimeKey = "quickTapTime"
+
+    /// The time (ms) within which letting go of a character key counts as a tap even if the finger moved a little past the
+    /// flick distance (QuickTap). 0 is off
+    static var quickTapTime: Double {
+        get {
+            let value = storage.defaults.double(forKey: storage.key(quickTapTimeKey))
+            return QuickTap.isValid(value) ? value : QuickTap.defaultTime
+        }
+        set {
+            storage.defaults.set(QuickTap.clamped(newValue), forKey: storage.key(quickTapTimeKey))
+        }
+    }
+
     /// Per-key distances, by key ID (FlickSensitivity.keyID). Keys not in it use flickDistance
     static var flickDistanceOverrides: [String: Double] {
         get {

@@ -5,6 +5,7 @@ struct KeyboardGuideView: View {
     @State private var text = ""
     @State private var flickDistance = KeyboardSettings.flickDistance
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
+    @State private var quickTapTime = KeyboardSettings.quickTapTime
     @State private var accentColor = KeyboardSettings.accentColor
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
@@ -107,6 +108,7 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.qwertyFlickUppercase = isOn
                 }
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
+                QuickTapSection(time: $quickTapTime)
                 Section {
                     NavigationLink("単語の登録") {
                         UserDictionaryListView()
@@ -246,6 +248,7 @@ struct KeyboardGuideView: View {
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
+        quickTapTime = KeyboardSettings.quickTapTime
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"
     }
 }

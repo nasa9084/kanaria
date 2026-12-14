@@ -203,3 +203,32 @@ struct FlickSensitivityKeysView: View {
         overrides = KeyboardSettings.flickDistanceOverrides
     }
 }
+
+/// The time within which letting go of a character key counts as a tap even if the finger slipped a little (a section of the settings screen)
+struct QuickTapSection: View {
+    @Binding var time: Double
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                LabeledContent("タップとみなす時間", value: QuickTap.description(time))
+                Slider(value: $time, in: QuickTap.range, step: QuickTap.step) {
+                    Text("タップとみなす時間")
+                } minimumValueLabel: {
+                    Text("使わない").font(.lineSeed(.caption))
+                } maximumValueLabel: {
+                    Text("長め").font(.lineSeed(.caption))
+                }
+                .accessibilityIdentifier("quick-tap-time")
+                .accessibilityValue(QuickTap.description(time))
+            }
+        } header: {
+            Text("すばやく離したときはタップ")
+        } footer: {
+            Text("この時間より早く指を離したときは、指が少しずれてフリックの感度の距離を\(Int(QuickTap.extraDistance))ptまで超えても、タップとみなします。速く打つためにフリックを敏感にすると、タップのつもりが別の文字になるときに使います。0.08秒くらいから試してください。長くするほど、短く速いフリックがタップになりやすくなります。")
+        }
+        .onChange(of: time) { _, value in
+            KeyboardSettings.quickTapTime = value
+        }
+    }
+}
