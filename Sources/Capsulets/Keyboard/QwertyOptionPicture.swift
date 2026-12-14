@@ -40,14 +40,14 @@ struct QwertyOptionPicture: View {
                 row(Self.middleRow)
             }
         case .flickDigits:
-            // "w" flicked down: "2" comes out over the row below, as on the real keyboard
+            // "w" flicked down: the key stretches down over the row below with "2" in it, as on the real keyboard
             VStack(spacing: Self.rowGap) {
                 row(Self.topRow, digits: true, flick: Flick(index: 1, result: "2", up: false))
                     .zIndex(1)
                 row(Self.middleRow)
             }
         case .flickUppercase:
-            // "a" flicked up: "A" comes out over the row above
+            // "a" flicked up: the key stretches up over the row above with "A" in it
             VStack(spacing: Self.rowGap) {
                 row(Self.topRow)
                 row(Self.middleRow, flick: Flick(index: 0, result: "A", up: true))
@@ -70,7 +70,7 @@ struct QwertyOptionPicture: View {
         HStack(spacing: 2) {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                 let flicked = flick?.index == index ? flick : nil
-                key(label, pressed: flicked != nil)
+                key(label)
                     .overlay(alignment: .topTrailing) {
                         if digits {
                             Text(String((index + 1) % 10))
@@ -91,31 +91,28 @@ struct QwertyOptionPicture: View {
         .frame(maxWidth: 200)
     }
 
-    private func key(_ label: String, pressed: Bool = false) -> some View {
+    private func key(_ label: String) -> some View {
         Text(label)
             .font(.system(size: 10))
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity)
             .frame(height: Self.keyHeight)
-            .background(pressed ? accent.opacity(0.25) : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 3))
+            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 3))
     }
 
-    /// What comes out of a flicked key: shown one row up or down from the key, with an arrow from the key to it
+    /// A flicked key as the keyboard draws it: the key stretches over the next row in the keyboard's color, with what comes out in that row
     private func bubble(_ flick: Flick) -> some View {
         let distance = Self.keyHeight + Self.rowGap
-        return ZStack {
-            Text(flick.result)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(accent, in: RoundedRectangle(cornerRadius: 5))
-                .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
-                .offset(y: flick.up ? -distance : distance)
-            Image(systemName: flick.up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
-                .font(.system(size: 6))
-                .foregroundStyle(accent)
-                .offset(y: flick.up ? -(Self.keyHeight / 2 + 2) : Self.keyHeight / 2 + 2)
-        }
+        return RoundedRectangle(cornerRadius: 3)
+            .fill(accent)
+            .frame(height: Self.keyHeight + distance)
+            .overlay(alignment: flick.up ? .top : .bottom) {
+                Text(flick.result)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(height: Self.keyHeight)
+            }
+            .offset(y: (flick.up ? -distance : distance) / 2)
     }
 }
 
