@@ -110,8 +110,8 @@ final class DataTransferUITests: AppUITestCase {
 final class KeyboardSettingsUITests: AppUITestCase {
     func testSettingsAreSaved() {
         launch("keyboard")
-        let flickRow = app.segmentedControls["wide-alignment-flick"]
-        let qwertyRow = app.segmentedControls["wide-alignment-qwerty"]
+        let flickLeft = element("wide-alignment-flick-leading")
+        let qwertyStretch = element("wide-alignment-qwerty-stretch")
         // Tap each row while it is on screen (rows scrolled out of view leave the accessibility tree).
         // The screen only scrolls down here, so check things in their order on screen
 
@@ -121,24 +121,25 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(colorPicker)
         XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
 
-        // Two rows of positions: flick and QWERTY (segmented controls)
-        scrollTo(flickRow)
-        assertExists(flickRow, "広い画面での位置が出ない")
-        flickRow.buttons["左"].tap()
+        // Two rows of positions: flick and QWERTY (pictures of the keyboard on a wide screen)
+        scrollTo(flickLeft)
+        assertExists(flickLeft, "広い画面での位置が出ない")
+        flickLeft.tap()
+        XCTAssertTrue(flickLeft.isSelected, "押した図が選ばれていない")
 
-        scrollTo(qwertyRow)
-        assertExists(qwertyRow, "QWERTY の位置が出ない")
-        qwertyRow.buttons["全幅"].tap()
+        scrollTo(qwertyStretch)
+        assertExists(qwertyStretch, "QWERTY の位置が出ない")
+        qwertyStretch.tap()
 
 
         relaunch("keyboard")
         assertExists(app.buttons["定型文"], "設定の画面が出ない")
-        scrollTo(app.segmentedControls["wide-alignment-flick"])
+        scrollTo(element("wide-alignment-flick-leading"))
         // Still there after relaunching (flick: left, QWERTY: full width)
-        XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].buttons["左"].isSelected, "広い画面での位置が保存されていない")
-        XCTAssertFalse(app.segmentedControls["wide-alignment-flick"].buttons["全幅"].isSelected)
-        scrollTo(app.segmentedControls["wide-alignment-qwerty"])
-        XCTAssertTrue(app.segmentedControls["wide-alignment-qwerty"].buttons["全幅"].isSelected, "QWERTY の位置が保存されていない")
+        XCTAssertTrue(element("wide-alignment-flick-leading").isSelected, "広い画面での位置が保存されていない")
+        XCTAssertFalse(element("wide-alignment-flick-stretch").isSelected)
+        scrollTo(element("wide-alignment-qwerty-stretch"))
+        XCTAssertTrue(element("wide-alignment-qwerty-stretch").isSelected, "QWERTY の位置が保存されていない")
     }
 
     /// Flick sensitivity: the slider for all keys, and a key's own setting chosen in the picture of the keyboard
@@ -453,8 +454,8 @@ final class AppSmokeUITests: AppUITestCase {
         launch("keyboard")
         XCTAssertTrue(app.buttons["定型文"].waitForExistence(timeout: 10), "キーボードの画面が出ない")
         XCTAssertTrue(element("keyboard-setup").exists, "キーボードの追加の行がない")
-        scrollTo(app.segmentedControls["wide-alignment-flick"])
-        XCTAssertTrue(app.segmentedControls["wide-alignment-flick"].exists)
+        scrollTo(element("wide-alignment-flick-center"))
+        XCTAssertTrue(element("wide-alignment-flick-center").exists)
     }
 }
 

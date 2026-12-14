@@ -1,0 +1,159 @@
+import SwiftUI
+
+/// Choosing the keyboard's position on wide screens by a picture of how it looks (left, center, right, full width).
+/// Each choice is a small wide screen with the keyboard drawn where it will be
+struct WideAlignmentPicker: View {
+    enum Layout {
+        case flick, qwerty
+    }
+
+    let title: String
+    let layout: Layout
+    @Binding var selection: KeyboardSettings.WideAlignment
+    /// The color chosen for the keyboard (the frame around the chosen picture)
+    let accentHex: String
+    let identifier: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.lineSeed(.subheadline))
+            HStack(spacing: 8) {
+                ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
+                    option(alignment)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func option(_ alignment: KeyboardSettings.WideAlignment) -> some View {
+        let isSelected = alignment == selection
+        return Button {
+            selection = alignment
+        } label: {
+            VStack(spacing: 4) {
+                WideScreenPicture(alignment: alignment, layout: layout, isSelected: isSelected, accent: Color(hex: accentHex))
+                Text(alignment.title)
+                    .font(.lineSeed(.caption2))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        // Several buttons in one Form row: without this, a tap anywhere in the row presses them all
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) \(alignment.title)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("\(identifier)-\(alignment.rawValue)")
+    }
+}
+
+/// A wide screen (such as the inner screen of the iPhone Duo) with the keyboard at the bottom
+private struct WideScreenPicture: View {
+    let alignment: KeyboardSettings.WideAlignment
+    let layout: WideAlignmentPicker.Layout
+    let isSelected: Bool
+    let accent: Color
+
+    /// The narrowed keyboard's share of the screen's width (440pt on a screen about 880pt wide)
+    private static let narrowShare: CGFloat = 0.5
+    /// The keyboard's share of the screen's height
+    private static let keyboardShare: CGFloat = 0.48
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            let inset: CGFloat = 3
+            let inner = CGSize(width: size.width - inset * 2, height: size.height - inset * 2)
+            let keyboardWidth = alignment == .stretch ? inner.width : inner.width * Self.narrowShare
+            let keyboardHeight = inner.height * Self.keyboardShare
+            ZStack(alignment: Alignment(horizontal: alignment.alignment.horizontal, vertical: .bottom)) {
+                Color.clear
+                KeysPicture(layout: layout)
+                    .frame(width: keyboardWidth, height: keyboardHeight)
+                    .background(Color(.systemGray4), in: RoundedRectangle(cornerRadius: 3))
+            }
+            .frame(width: inner.width, height: inner.height)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .position(x: size.width / 2, y: size.height / 2)
+        }
+        .aspectRatio(4 / 3, contentMode: .fit)
+        .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 7))
+        .overlay {
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(isSelected ? accent : Color(.systemGray3), lineWidth: isSelected ? 2.5 : 1)
+        }
+        .overlay(alignment: .topTrailing) {
+            if isSelected {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 14))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, accent)
+                    .offset(x: 5, y: -5)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The keys, drawn small: the flick keyboard's 5 columns by 4 rows, or QWERTY's rows of letters
+private struct KeysPicture: View {
+    let layout: WideAlignmentPicker.Layout
+
+    /// Number of keys in each row
+    private var rows: [Int] {
+        switch layout {
+        case .flick: [5, 5, 5, 5]
+        case .qwerty: [10, 9, 7, 3]
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let gap: CGFloat = 1
+            let pad: CGFloat = 2
+            let rowHeight = (geometry.size.height - pad * 2 - gap * CGFloat(rows.count - 1)) / CGFloat(rows.count)
+            // Every row uses the key width of the fullest row (so shorter rows are centered, as on the real keyboard)
+            let columns = CGFloat(rows.max() ?? 1)
+            let keyWidth = (geometry.size.width - pad * 2 - gap * (columns - 1)) / columns
+            VStack(spacing: gap) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, count in
+                    HStack(spacing: gap) {
+                        ForEach(0..<count, id: \.self) { column in
+                            RoundedRectangle(cornerRadius: 1)
+                                .fill(Color(.systemBackground))
+                                .frame(width: width(row: index, column: column, count: count, keyWidth: keyWidth, gap: gap, columns: columns),
+                                       height: max(rowHeight, 0))
+                        }
+                    }
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+    }
+
+    /// QWERTY's bottom row has a wide space bar in the middle
+    private func width(row: Int, column: Int, count: Int, keyWidth: CGFloat, gap: CGFloat, columns: CGFloat) -> CGFloat {
+        let width: CGFloat
+        if layout == .qwerty && row == rows.count - 1 && column == 1 {
+            width = keyWidth * (columns - 4) + gap * (columns - 5)
+        } else if layout == .qwerty && row == rows.count - 1 {
+            width = keyWidth * 2 + gap
+        } else {
+            width = keyWidth
+        }
+        return max(width, 0)
+    }
+}
+
+#Preview {
+    @Previewable @State var flick: KeyboardSettings.WideAlignment = .center
+    @Previewable @State var qwerty: KeyboardSettings.WideAlignment = .stretch
+    Form {
+        WideAlignmentPicker(title: "フリック", layout: .flick, selection: $flick, accentHex: "3478F6", identifier: "flick")
+        WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwerty, accentHex: "3478F6", identifier: "qwerty")
+    }
+}
