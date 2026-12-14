@@ -13,6 +13,10 @@ final class KeyboardViewController: UIInputViewController {
     private var loadedAt = Date()
     /// The keyboard's height. It grows while the syntax row (Markdown and others) is shown
     private var heightConstraint: NSLayoutConstraint?
+    /// How many times the current height was set again because iOS had not applied it (limited, so it cannot loop)
+    private var heightRetries = 0
+    /// Between viewDidAppear and viewWillDisappear (the height is checked only then, not while the keyboard animates in)
+    private var hasAppeared = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -75,6 +79,9 @@ final class KeyboardViewController: UIInputViewController {
         let elapsed = Int(Date().timeIntervalSince(loadedAt) * 1000)
         KeyboardLog.add("表示（読み込みから \(elapsed)ms、高さ \(Int(view.bounds.height))pt）")
         stopDelayingTouches()
+        hasAppeared = true
+        heightRetries = 0
+        reapplyHeightIfIgnored()
     }
 
     // MARK: - The iOS user dictionary
@@ -99,8 +106,9 @@ final class KeyboardViewController: UIInputViewController {
         state.controller = self
         state.needsGlobeKey = needsInputModeSwitchKey
         state.onHeightChange = { [weak self] height in
-            guard let constraint = self?.heightConstraint, constraint.constant != height else { return }
+            guard let self, let constraint = self.heightConstraint, constraint.constant != height else { return }
             constraint.constant = height
+            self.heightRetries = 0
         }
         // A new state may start taller than the default (QWERTY with the number row, used last time)
         state.onHeightChange?(state.keyboardHeight)
@@ -192,8 +200,36 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        reapplyHeightIfIgnored()
+    }
+
+    /// When the keyboard comes back after the app showed a sheet with its own text field (a field without syntax keys),
+    /// iOS sometimes keeps the old height and does not apply the new constant (with the syntax row added).
+    /// The SwiftUI contents then have the new height in a shorter view, and their top and bottom are cut off.
+    /// When the view's height does not match the constraint, set the constraint again (a few times per height at most)
+    private func reapplyHeightIfIgnored() {
+        guard hasAppeared, view.window != nil, let constraint = heightConstraint else { return }
+        let wanted = constraint.constant
+        let actual = view.bounds.height
+        guard actual > 0, abs(actual - wanted) > 1, heightRetries < 3 else { return }
+        heightRetries += 1
+        KeyboardLog.add("高さが反映されていない（\(Int(actual))pt、指定は \(Int(wanted))pt）ので指定し直す")
+        // After this layout pass: changing constraints inside it is not picked up by the keyboard's container
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let constraint = self.heightConstraint, constraint.constant == wanted else { return }
+            constraint.isActive = false
+            constraint.isActive = true
+            self.view.invalidateIntrinsicContentSize()
+            self.view.setNeedsLayout()
+            self.view.superview?.setNeedsLayout()
+        }
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        hasAppeared = false
         KeyboardLog.add("閉じる")
         // If the keyboard closes while composing, commit as hiragana
         state?.commitAsIs()
