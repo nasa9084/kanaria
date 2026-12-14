@@ -1,0 +1,132 @@
+#include "kanaria/kanaria_mozc.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <string>
+
+#include "base/file_util.h"
+#include "base/system_util.h"
+#include "base/util.h"
+#include "ios/ios_engine.h"
+#include "protocol/candidate_window.pb.h"
+#include "protocol/commands.pb.h"
+#include "protocol/config.pb.h"
+
+struct KanariaMozc {
+  std::unique_ptr<mozc::ios::IosEngine> engine;
+  mozc::commands::Command command;
+};
+
+namespace {
+
+char *CopyString(const std::string &text) {
+  char *copy = static_cast<char *>(std::malloc(text.size() + 1));
+  std::memcpy(copy, text.data(), text.size());
+  copy[text.size()] = '\0';
+  return copy;
+}
+
+}  // namespace
+
+extern "C" {
+
+KanariaMozc *kanaria_mozc_create(const char *data_path, const char *profile_directory) {
+  if (data_path == nullptr || profile_directory == nullptr) {
+    return nullptr;
+  }
+  // Learning and the user dictionary are stored here (must be set before the engine is made)
+  mozc::FileUtil::CreateDirectory(profile_directory).IgnoreError();
+  mozc::SystemUtil::SetUserProfileDirectory(profile_directory);
+  auto mozc = std::make_unique<KanariaMozc>();
+  mozc->engine = std::make_unique<mozc::ios::IosEngine>(data_path);
+  mozc::config::Config config;
+  mozc::ios::IosEngine::FillMobileConfig(&config);
+  if (!mozc->engine->SetConfig(config, &mozc->command) ||
+      !mozc->engine->SetMobileRequest("12KEYS", &mozc->command) ||
+      !mozc->engine->CreateSession(&mozc->command)) {
+    return nullptr;
+  }
+  return mozc.release();
+}
+
+void kanaria_mozc_destroy(KanariaMozc *mozc) {
+  if (mozc == nullptr) {
+    return;
+  }
+  mozc->engine->DeleteSession(&mozc->command);
+  delete mozc;
+}
+
+KanariaMozcCandidates kanaria_mozc_candidates(KanariaMozc *mozc, const char *reading) {
+  KanariaMozcCandidates result = {0, nullptr};
+  if (mozc == nullptr || reading == nullptr) {
+    return result;
+  }
+  mozc::commands::SessionCommand session_command;
+  session_command.set_type(mozc::commands::SessionCommand::UPDATE_COMPOSITION);
+  auto *event = session_command.add_composition_events();
+  event->set_composition_string(reading);
+  event->set_probability(1.0);
+  if (!mozc->engine->SendSessionCommand(session_command, &mozc->command)) {
+    return result;
+  }
+  const auto &words = mozc->command.output().all_candidate_words();
+  if (words.candidates_size() == 0) {
+    return result;
+  }
+  result.items = static_cast<KanariaMozcCandidate *>(
+      std::calloc(words.candidates_size(), sizeof(KanariaMozcCandidate)));
+  for (const auto &word : words.candidates()) {
+    // A candidate without its own key covers the whole reading
+    const std::string &key = word.has_key() ? word.key() : std::string(reading);
+    KanariaMozcCandidate &item = result.items[result.count++];
+    item.id = word.id();
+    item.value = CopyString(word.value());
+    item.key = CopyString(key);
+    item.key_length = static_cast<int32_t>(mozc::Util::CharsLen(key));
+  }
+  return result;
+}
+
+void kanaria_mozc_free_candidates(KanariaMozcCandidates candidates) {
+  for (int32_t i = 0; i < candidates.count; ++i) {
+    std::free(candidates.items[i].value);
+    std::free(candidates.items[i].key);
+  }
+  std::free(candidates.items);
+}
+
+bool kanaria_mozc_commit(KanariaMozc *mozc, int32_t id) {
+  if (mozc == nullptr) {
+    return false;
+  }
+  const bool submitted = mozc->engine->SubmitCandidate(id, &mozc->command);
+  kanaria_mozc_reset(mozc);
+  return submitted;
+}
+
+void kanaria_mozc_reset(KanariaMozc *mozc) {
+  if (mozc == nullptr) {
+    return;
+  }
+  mozc::commands::SessionCommand session_command;
+  session_command.set_type(mozc::commands::SessionCommand::REVERT);
+  mozc->engine->SendSessionCommand(session_command, &mozc->command);
+}
+
+bool kanaria_mozc_set_user_dictionary(KanariaMozc *mozc, const char *tsv) {
+  if (mozc == nullptr || tsv == nullptr) {
+    return false;
+  }
+  return mozc->engine->ImportUserDictionary(tsv, &mozc->command);
+}
+
+bool kanaria_mozc_clear_history(KanariaMozc *mozc) {
+  if (mozc == nullptr) {
+    return false;
+  }
+  return mozc->engine->ClearUserHistory(&mozc->command);
+}
+
+}  // extern "C"
