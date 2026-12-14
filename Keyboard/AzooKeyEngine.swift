@@ -73,7 +73,7 @@ final class AzooKeyEngine: ConversionEngine {
 
     func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
         leftContextCount = min(request.leftContext.count, Self.maxLeftContextLength)
-        requestCandidates(composing, options: options(for: request)).map {
+        return requestCandidates(composing, options: options(for: request)).map {
             ConversionCandidate(text: $0.text, composingCount: $0.composingCount, source: .azooKey($0))
         }
     }
