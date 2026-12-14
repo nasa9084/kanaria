@@ -460,7 +460,7 @@ final class PunctuationCandidateTests: KeyboardStateTestCase {
 final class ZenzaiConversionTests: KeyboardStateTestCase {
     override func setUp() async throws {
         try await super.setUp()
-        try XCTSkipIf(KanaKanjiEngine.zenzaiModelURL == nil, "このビルドには Zenzai のモデルがない")
+        try XCTSkipIf(AzooKeyEngine.zenzaiModelURL == nil, "このビルドには Zenzai のモデルがない")
         // Loading the model and running it on the simulator's CPU takes a while
         executionTimeAllowance = 600
         KeyboardSettings.zenzaiEnabled = true
@@ -486,11 +486,11 @@ final class ZenzaiConversionTests: KeyboardStateTestCase {
 /// Zenzai's first candidate is used only when its reading matches what was typed
 final class ZenzaiReadingGuardTests: XCTestCase {
     func testReadingFitsTypedTextOrItsStart() {
-        XCTAssertTrue(KanaKanjiEngine.reading("ドウイウ", fits: "どういう"))
-        XCTAssertTrue(KanaKanjiEngine.reading("ジカン", fits: "じかんたったから"))
-        XCTAssertFalse(KanaKanjiEngine.reading("デキタッポイ", fits: "どういう"))
-        XCTAssertFalse(KanaKanjiEngine.reading("ソレダト", fits: "へんな"))
-        XCTAssertFalse(KanaKanjiEngine.reading("ドウイウコト", fits: "どういう"))
-        XCTAssertFalse(KanaKanjiEngine.reading("", fits: "どういう"))
+        XCTAssertTrue(AzooKeyEngine.reading("ドウイウ", fits: "どういう"))
+        XCTAssertTrue(AzooKeyEngine.reading("ジカン", fits: "じかんたったから"))
+        XCTAssertFalse(AzooKeyEngine.reading("デキタッポイ", fits: "どういう"))
+        XCTAssertFalse(AzooKeyEngine.reading("ソレダト", fits: "へんな"))
+        XCTAssertFalse(AzooKeyEngine.reading("ドウイウコト", fits: "どういう"))
+        XCTAssertFalse(AzooKeyEngine.reading("", fits: "どういう"))
     }
 }
