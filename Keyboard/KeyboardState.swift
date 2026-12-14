@@ -3,7 +3,7 @@ import KanaKanjiConverterModuleWithDefaultDictionary
 import SwiftUI
 import UIKit
 
-/// Keyboard state and input handling. Kana-kanji conversion is left to AzooKeyKanaKanjiConverter
+/// Keyboard state and input handling. Kana-kanji conversion is left to a ConversionEngine (azooKey)
 final class KeyboardState: ObservableObject {
     enum Tab {
         case kana
@@ -60,7 +60,7 @@ final class KeyboardState: ObservableObject {
         KeyboardLog.add("状態を破棄（生きている数: \(Self.liveCount)）")
     }
     @Published var needsGlobeKey = false
-    @Published private(set) var candidates: [Candidate] = []
+    @Published private(set) var candidates: [ConversionCandidate] = []
     @Published private(set) var isComposing = false
     /// Flick display, candidate selection, and confirm key colors (read from the app's settings)
     @Published private(set) var accent = Color(hex: KeyboardSettings.accentColor)
@@ -131,12 +131,12 @@ final class KeyboardState: ObservableObject {
     /// The engine is not thread-safe: every access to it (and to the user dictionary bookkeeping below) happens on
     /// `converterQueue`. Candidate requests run there asynchronously so that typing does not wait for conversion;
     /// everything else uses `converterQueue.sync` from the main thread
-    private static var sharedConverter: KanaKanjiEngine?
+    private static var sharedConverter: (any ConversionEngine)?
     private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
     /// Whether candidate requests run on `converterQueue` without blocking the main thread.
     /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
     static var convertsInBackground = true
-    private var converterStorage: KanaKanjiEngine? {
+    private var converterStorage: (any ConversionEngine)? {
         get {
             #if DEBUG
             dispatchPrecondition(condition: .onQueue(Self.converterQueue))
@@ -150,19 +150,24 @@ final class KeyboardState: ObservableObject {
             Self.sharedConverter = newValue
         }
     }
-    private var converter: KanaKanjiEngine {
+    private var converter: any ConversionEngine {
         if let converterStorage {
             return converterStorage
         }
         KeyboardLog.add("変換エンジンの準備を開始")
         let start = Date()
-        let converter = KanaKanjiEngine()
+        let converter = Self.makeEngine()
         KeyboardLog.add("変換エンジンの準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         converterStorage = converter
         // A newly created conversion engine does not yet have the user dictionary
         Self.importedUserDictionary = nil
         syncUserDictionaryOnQueue()
         return converter
+    }
+
+    /// Create the conversion engine (only azooKey for now)
+    private static func makeEngine() -> any ConversionEngine {
+        AzooKeyEngine(learningDirectory: learningDirectory)
     }
 
     /// The number of KeyboardState instances currently alive. Incremented in init and decremented in deinit (so logs and tests can check that closed screens are not left behind)
@@ -174,9 +179,10 @@ final class KeyboardState: ObservableObject {
         cancelCandidateRequests()
         Self.converterQueue.sync {
             if wasComposing {
-                converterStorage?.stopComposition()
+                converterStorage?.endComposition()
+            } else {
+                converterStorage?.saveLearning()
             }
-            converterStorage?.commitUpdateLearningData()
         }
         composing = ComposingText()
         candidates = []
@@ -198,7 +204,7 @@ final class KeyboardState: ObservableObject {
         guard !isComposing else { return }
         Self.converterQueue.sync {
             guard converterStorage != nil else { return }
-            converterStorage?.commitUpdateLearningData()
+            converterStorage?.saveLearning()
             guard includingConverter else { return }
             converterStorage = nil
             Self.importedUserDictionary = nil
@@ -211,24 +217,6 @@ final class KeyboardState: ObservableObject {
     static let learningDirectory = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("KanaKanji", isDirectory: true)
-
-    private lazy var options: ConvertRequestOptions = {
-        let directory = Self.learningDirectory
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return ConvertRequestOptions(
-            N_best: 10,
-            requireJapanesePrediction: true,
-            requireEnglishPrediction: false,
-            keyboardLanguage: .ja_JP,
-            learningType: .inputAndOutput,
-            memoryDirectoryURL: directory,
-            sharedContainerURL: directory,
-            textReplacer: .withDefaultEmojiDictionary(),
-            specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
-            zenzaiMode: .off, // Switch here when trying Zenzai (neural conversion)
-            metadata: .init(versionString: "Kanaria Keyboard")
-        )
-    }()
 
     /// Each time the keyboard appears, reload the settings changed in the app
     func reloadSettings() {
@@ -265,7 +253,7 @@ final class KeyboardState: ObservableObject {
         let zenzai = KeyboardSettings.zenzaiEnabled
         if zenzai != usesZenzai {
             usesZenzai = zenzai
-            if zenzai, KanaKanjiEngine.zenzaiModelURL == nil {
+            if zenzai, AzooKeyEngine.zenzaiModelURL == nil {
                 KeyboardLog.add("Zenzai がオンだが、このビルドにはモデルが入っていない")
             }
         }
@@ -305,17 +293,9 @@ final class KeyboardState: ObservableObject {
         let entries = Self.combinedUserDictionary(app: Self.userDictionary, system: Self.systemLexicon)
         let keys = entries.map { "\($0.reading)\t\($0.word)" }
         guard Self.importedUserDictionary != keys else { return }
-        converter.importDynamicUserDictionary(Self.dicdata(for: entries))
+        converter.setUserDictionary(entries)
         Self.importedUserDictionary = keys
         KeyboardLog.add("ユーザー辞書を読み込んだ（Kanaria \(Self.userDictionary.count)語、iOS \(entries.count - Self.userDictionary.count)語）")
-    }
-
-    /// The form passed to the conversion engine. The part of speech is proper noun and the weight is the same as azooKey's own user dictionary (-5).
-    /// They appear as conversion candidates when exactly the reading is typed, and as prediction candidates when part of the reading is typed
-    static func dicdata(for entries: [UserDictionaryEntry]) -> [DicdataElement] {
-        UserDictionary.converterEntries(entries).map {
-            DicdataElement(word: $0.word, ruby: $0.katakanaReading, cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -5)
-        }
     }
 
     // MARK: - Clearing learning
@@ -331,7 +311,7 @@ final class KeyboardState: ObservableObject {
         // If the conversion engine keeps what it learned, it writes it back to the file later, so clear inside the engine too.
         // Remove the files on the converter queue as well, so a learning write from the engine cannot run in between
         let removal = Self.converterQueue.sync { () -> Result<Int, Error> in
-            converterStorage?.resetMemory()
+            converterStorage?.resetLearning()
             return Result { try LearningReset.removeLearningFiles(in: Self.learningDirectory) }
         }
         do {
@@ -1027,10 +1007,7 @@ final class KeyboardState: ObservableObject {
         // Conversions chosen in fields such as passwords and card numbers are not kept in learning (so they do not show up later as predictions)
         let learns = !isSensitiveField
         Self.converterQueue.sync {
-            converter.setCompletedData(candidate)
-            if learns {
-                converter.updateLearningData(candidate)
-            }
+            converter.commit(candidate, learns: learns)
         }
         composing.prefixComplete(composingCount: candidate.composingCount)
         if composing.isEmpty {
@@ -1109,9 +1086,8 @@ final class KeyboardState: ObservableObject {
         composingText = ""
         targetText = ""
         // Nothing waits for this, so it does not block the keys (unit tests run it in place, to read the saved learning right after)
-        let finish = {
-            Self.sharedConverter?.stopComposition()
-            Self.sharedConverter?.commitUpdateLearningData()
+        let finish: () -> Void = {
+            Self.sharedConverter?.endComposition()
         }
         if Self.convertsInBackground {
             Self.converterQueue.async(execute: finish)
@@ -1141,22 +1117,17 @@ final class KeyboardState: ObservableObject {
         targetText = target.convertTarget
         // While the range is being shrunk, do not show prediction candidates.
         // Predictions include readings beyond the range ("感じ" for "かん"), so choosing one would overlap the remaining text ("感じじ")
-        var requestOptions = options
-        requestOptions.requireJapanesePrediction = isWhole
-        if usesZenzai, let model = KanaKanjiEngine.zenzaiModelURL {
+        var request = ConversionRequest(prediction: isWhole)
+        if usesZenzai {
+            request.zenzai = true
             // The text before the composing text is given as context (it reads the sentence so far)
             var context = proxy?.documentContextBeforeInput ?? ""
             if context.hasSuffix(text) {
                 context.removeLast(text.count)
             }
-            requestOptions.zenzaiMode = .on(
-                weight: model,
-                inferenceLimit: 1,
-                personalizationMode: nil,
-                versionDependentMode: .v3(.init(leftSideContext: context, maxLeftSideContextLength: 20))
-            )
+            request.leftContext = context
         }
-        requestCandidates(for: target, options: requestOptions)
+        requestCandidates(for: target, request: request)
     }
 
     // MARK: - Candidate requests
@@ -1168,14 +1139,14 @@ final class KeyboardState: ObservableObject {
 
     /// Ask the conversion engine for candidates. The keys stay responsive while it works: the result is shown when it
     /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
-    private func requestCandidates(for target: ComposingText, options requestOptions: ConvertRequestOptions) {
+    private func requestCandidates(for target: ComposingText, request: ConversionRequest) {
         requestedGeneration += 1
         let generation = requestedGeneration
         candidateRequests.request(generation)
         let work = { [weak self] in
             guard let self, self.candidateRequests.isLatest(generation) else { return }
             let start = Date()
-            let results = self.converter.requestCandidates(target, options: requestOptions)
+            let results = self.converter.candidates(for: target, request: request)
             let elapsed = Date().timeIntervalSince(start)
             if elapsed > 0.3 {
                 KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(target.convertTarget.count)文字）")
@@ -1265,7 +1236,7 @@ enum ExternalTextChange {
 private final class CandidateRequests {
     private let lock = NSLock()
     private var latest = 0
-    private var finished: (generation: Int, candidates: [Candidate])?
+    private var finished: (generation: Int, candidates: [ConversionCandidate])?
 
     /// Record the newest request (requests older than this are skipped or discarded)
     func request(_ generation: Int) {
@@ -1283,7 +1254,7 @@ private final class CandidateRequests {
         return latest == generation
     }
 
-    func finish(_ generation: Int, _ candidates: [Candidate]) {
+    func finish(_ generation: Int, _ candidates: [ConversionCandidate]) {
         lock.lock()
         defer { lock.unlock() }
         guard latest == generation else { return }
@@ -1291,7 +1262,7 @@ private final class CandidateRequests {
     }
 
     /// The result for the given request, once (nil if it has not arrived or was replaced)
-    func take(_ generation: Int) -> [Candidate]? {
+    func take(_ generation: Int) -> [ConversionCandidate]? {
         lock.lock()
         defer { lock.unlock() }
         guard let finished, finished.generation == generation else { return nil }

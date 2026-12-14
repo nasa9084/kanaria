@@ -1,7 +1,7 @@
 import Foundation
 import KanaKanjiConverterModuleWithDefaultDictionary
 
-/// The conversion engine used by the keyboard: two AzooKeyKanaKanjiConverter instances side by side.
+/// The azooKey conversion engine (ConversionEngine): two AzooKeyKanaKanjiConverter instances side by side.
 ///
 /// On iOS the converter corrects typos by default: for direct (flick) input it also reads "た" as "だ", "か" as "が",
 /// "つ" as "っ" and so on, with a small penalty. That helps when a dakuten was forgotten ("ありかとう" → ありがとう),
@@ -13,7 +13,7 @@ import KanaKanjiConverterModuleWithDefaultDictionary
 /// placed right after the first candidate of the correcting converter. Both converters share one instance of the
 /// dictionary files on disk but keep separate lattices, so each one's incremental cache stays consistent.
 /// Not thread-safe: use it from one serial queue only (KeyboardState's converter queue).
-final class KanaKanjiEngine {
+final class AzooKeyEngine: ConversionEngine {
     /// How many candidates of the typed reading go right after the first candidate
     static let exactCandidateCount = 3
 
@@ -26,7 +26,24 @@ final class KanaKanjiEngine {
     private var userDictionary: [DicdataElement]?
     private var zenzaiLogged = false
 
-    init() {
+    /// The options shared by every request (learning is saved in `learningDirectory`)
+    private let baseOptions: ConvertRequestOptions
+
+    init(learningDirectory: URL) {
+        try? FileManager.default.createDirectory(at: learningDirectory, withIntermediateDirectories: true)
+        baseOptions = ConvertRequestOptions(
+            N_best: 10,
+            requireJapanesePrediction: true,
+            requireEnglishPrediction: false,
+            keyboardLanguage: .ja_JP,
+            learningType: .inputAndOutput,
+            memoryDirectoryURL: learningDirectory,
+            sharedContainerURL: learningDirectory,
+            textReplacer: .withDefaultEmojiDictionary(),
+            specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
+            zenzaiMode: .off,
+            metadata: .init(versionString: "Kanaria Keyboard")
+        )
         correcting = KanaKanjiConverter.withDefaultDictionary()
     }
 
@@ -44,8 +61,30 @@ final class KanaKanjiEngine {
         return converter
     }
 
-    func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+    func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
+        requestCandidates(composing, options: options(for: request)).map {
+            ConversionCandidate(text: $0.text, composingCount: $0.composingCount, source: .azooKey($0))
+        }
+    }
+
+    private func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
         Self.withoutUnwantedSymbols(candidates(composing, options: options), typed: composing.convertTarget)
+    }
+
+    /// The converter's options for a request
+    private func options(for request: ConversionRequest) -> ConvertRequestOptions {
+        var options = baseOptions
+        options.requireJapanesePrediction = request.prediction
+        if request.zenzai, let model = Self.zenzaiModelURL {
+            // The text before the composing text is given as context (it reads the sentence so far)
+            options.zenzaiMode = .on(
+                weight: model,
+                inferenceLimit: 1,
+                personalizationMode: nil,
+                versionDependentMode: .v3(.init(leftSideContext: request.leftContext, maxLeftSideContextLength: 20))
+            )
+        }
+        return options
     }
 
     /// Symbols that the converter offers as relatives of Japanese punctuation but that are not used in Japanese text.
@@ -115,32 +154,43 @@ final class KanaKanjiEngine {
         return result
     }
 
-    func setCompletedData(_ candidate: Candidate) {
+    func commit(_ candidate: ConversionCandidate, learns: Bool) {
+        guard case let .azooKey(candidate) = candidate.source else { return }
         correcting.setCompletedData(candidate)
         exactStorage?.setCompletedData(candidate)
+        if learns {
+            // Learning is written by the correcting converter only (both read the same files)
+            correcting.updateLearningData(candidate)
+        }
     }
 
-    func updateLearningData(_ candidate: Candidate) {
-        correcting.updateLearningData(candidate)
+    func endComposition() {
+        correcting.stopComposition()
+        exactStorage?.stopComposition()
+        saveLearning()
     }
 
-    func commitUpdateLearningData() {
+    func saveLearning() {
         correcting.commitUpdateLearningData()
     }
 
-    func stopComposition() {
-        correcting.stopComposition()
-        exactStorage?.stopComposition()
-    }
-
-    func resetMemory() {
+    func resetLearning() {
         correcting.resetMemory()
         exactStorage?.resetMemory()
     }
 
-    func importDynamicUserDictionary(_ entries: [DicdataElement]) {
-        userDictionary = entries
-        correcting.importDynamicUserDictionary(entries)
-        exactStorage?.importDynamicUserDictionary(entries)
+    func setUserDictionary(_ entries: [UserDictionaryEntry]) {
+        let dicdata = Self.dicdata(for: entries)
+        userDictionary = dicdata
+        correcting.importDynamicUserDictionary(dicdata)
+        exactStorage?.importDynamicUserDictionary(dicdata)
+    }
+
+    /// The form passed to the converter. The part of speech is proper noun and the weight is the same as azooKey's own user dictionary (-5).
+    /// They appear as conversion candidates when exactly the reading is typed, and as prediction candidates when part of the reading is typed
+    static func dicdata(for entries: [UserDictionaryEntry]) -> [DicdataElement] {
+        UserDictionary.converterEntries(entries).map {
+            DicdataElement(word: $0.word, ruby: $0.katakanaReading, cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -5)
+        }
     }
 }
