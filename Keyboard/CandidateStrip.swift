@@ -11,9 +11,13 @@ struct CandidateStrip: UIViewRepresentable {
     /// The candidates to show (empty when the clipboard button is shown)
     let items: [String]
     let showsClipboard: Bool
+    /// The question before entering long clipboard text (nil: not asking). While asking, the strip shows only it and its two buttons
+    var clipboardConfirmation: String? = nil
     let accent: Color
     let onSelect: (Int) -> Void
     let onClipboard: () -> Void
+    var onConfirmClipboard: () -> Void = {}
+    var onCancelClipboard: () -> Void = {}
 
     func makeUIView(context: Context) -> CandidateStripView {
         CandidateStripView()
@@ -22,18 +26,26 @@ struct CandidateStrip: UIViewRepresentable {
     func updateUIView(_ view: CandidateStripView, context: Context) {
         view.onSelect = onSelect
         view.onClipboard = onClipboard
+        view.onConfirmClipboard = onConfirmClipboard
+        view.onCancelClipboard = onCancelClipboard
         view.accent = UIColor(accent)
-        view.update(items: items, showsClipboard: showsClipboard)
+        view.update(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
     }
 }
 
 final class CandidateStripView: UIView, UIScrollViewDelegate {
     var onSelect: (Int) -> Void = { _ in }
     var onClipboard: () -> Void = {}
+    var onConfirmClipboard: () -> Void = {}
+    var onCancelClipboard: () -> Void = {}
     var accent: UIColor = .systemBlue
 
     /// Index of the clipboard button
     static let clipboardIndex = -1
+    /// Indexes of the parts of the paste confirmation: the question (pressing it does nothing), "入力する" and "やめる"
+    static let clipboardQuestionIndex = -2
+    static let clipboardConfirmIndex = -3
+    static let clipboardCancelIndex = -4
     /// If the finger moves sideways more than this, treat it as a horizontal scroll rather than a tap
     static let tapTolerance: CGFloat = 14
     /// Be lenient about vertical movement, since it is not scrolling (up to about the strip's height). Fingers tend to drift vertically when pressing
@@ -47,6 +59,7 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     private let content = CandidateStripContent()
     private var items: [String] = []
     private var showsClipboard = false
+    private var clipboardConfirmation: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -75,12 +88,13 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func update(items newItems: [String], showsClipboard newShowsClipboard: Bool) {
-        guard newItems != items || newShowsClipboard != showsClipboard else { return }
-        let firstChanged = newItems.first != items.first
+    func update(items newItems: [String], showsClipboard newShowsClipboard: Bool, clipboardConfirmation newConfirmation: String? = nil) {
+        guard newItems != items || newShowsClipboard != showsClipboard || newConfirmation != clipboardConfirmation else { return }
+        let firstChanged = newItems.first != items.first || newConfirmation != clipboardConfirmation
         items = newItems
         showsClipboard = newShowsClipboard
-        content.reload(items: items, showsClipboard: showsClipboard)
+        clipboardConfirmation = newConfirmation
+        content.reload(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
         setNeedsLayout()
         layoutIfNeeded()
         if firstChanged {
@@ -90,8 +104,9 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     }
 
     /// The list at the time the touch began (so that the same candidate is selected even if the list is replaced before release)
-    var currentItems: [String] { showsClipboard ? [] : items }
-    var isShowingClipboard: Bool { showsClipboard }
+    var currentItems: [String] { showsClipboard || clipboardConfirmation != nil ? [] : items }
+    var isShowingClipboard: Bool { showsClipboard && clipboardConfirmation == nil }
+    var isAskingClipboard: Bool { clipboardConfirmation != nil }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -136,11 +151,42 @@ final class CandidateStripContent: UIView {
         let highlight = CALayer()
         var frame: CGRect = .zero
 
-        init(index: Int, text: String, isClipboard: Bool) {
+        enum Kind {
+            case candidate
+            case clipboard
+            /// The question of the paste confirmation (plain text, not a button)
+            case question
+            /// "入力する" / "やめる" of the paste confirmation
+            case action(identifier: String, isProminent: Bool)
+        }
+
+        convenience init(index: Int, text: String, isClipboard: Bool) {
+            self.init(index: index, text: text, kind: isClipboard ? .clipboard : .candidate)
+        }
+
+        init(index: Int, text: String, kind: Kind) {
             self.index = index
             label.text = text
             label.numberOfLines = 1
-            if isClipboard {
+            if case .question = kind {
+                label.font = .systemFont(ofSize: 15)
+                label.textColor = .secondaryLabel
+                icon = nil
+                mark = nil
+                label.accessibilityIdentifier = "candidate-clipboard-question"
+                label.isAccessibilityElement = true
+                label.accessibilityTraits = .staticText
+                highlight.cornerRadius = 6
+                highlight.backgroundColor = UIColor.clear.cgColor
+                return
+            }
+            if case let .action(identifier, isProminent) = kind {
+                label.font = .systemFont(ofSize: 17, weight: isProminent ? .semibold : .regular)
+                label.textColor = .label
+                icon = nil
+                mark = nil
+                label.accessibilityIdentifier = identifier
+            } else if case .clipboard = kind {
                 label.font = .systemFont(ofSize: 15)
                 label.textColor = .secondaryLabel
                 let image = UIImageView(image: UIImage(systemName: "doc.on.clipboard"))
@@ -215,7 +261,7 @@ final class CandidateStripContent: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func reload(items: [String], showsClipboard: Bool) {
+    func reload(items: [String], showsClipboard: Bool, clipboardConfirmation: String? = nil) {
         // Keep the touch record (trace) as is even if the list changes mid-press
         for cell in cells {
             cell.label.removeFromSuperview()
@@ -223,7 +269,21 @@ final class CandidateStripContent: UIView {
             cell.mark?.removeFromSuperview()
             cell.highlight.removeFromSuperlayer()
         }
-        if showsClipboard {
+        if let clipboardConfirmation {
+            cells = [
+                Cell(index: CandidateStripView.clipboardQuestionIndex, text: clipboardConfirmation, kind: .question),
+                // Cancel on the left and confirm on the right, as in iOS's own dialogs. The question sits where the clipboard button was,
+                // so a second accidental tap there does nothing
+                Cell(
+                    index: CandidateStripView.clipboardCancelIndex, text: "やめる",
+                    kind: .action(identifier: "candidate-clipboard-cancel", isProminent: false)
+                ),
+                Cell(
+                    index: CandidateStripView.clipboardConfirmIndex, text: "入力する",
+                    kind: .action(identifier: "candidate-clipboard-confirm", isProminent: true)
+                ),
+            ]
+        } else if showsClipboard {
             cells = [Cell(index: CandidateStripView.clipboardIndex, text: "クリップボードを入力", isClipboard: true)]
         } else {
             cells = items.enumerated().map { Cell(index: $0.offset, text: $0.element, isClipboard: false) }
@@ -367,7 +427,7 @@ final class CandidateStripContent: UIView {
             index: index,
             items: strip.currentItems
         )
-        pressed = index
+        pressed = index == CandidateStripView.clipboardQuestionIndex ? nil : index
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -375,7 +435,7 @@ final class CandidateStripContent: UIView {
         let point = current.touch.location(in: self)
         current.move(to: point)
         trace = current
-        pressed = current.isTap ? current.index : nil
+        pressed = current.isTap && current.index != CandidateStripView.clipboardQuestionIndex ? current.index : nil
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -396,6 +456,21 @@ final class CandidateStripContent: UIView {
             } else {
                 outcome = "離す前にクリップボードのボタンが消えたので、何もしない"
             }
+        } else if current.index == CandidateStripView.clipboardConfirmIndex
+                    || current.index == CandidateStripView.clipboardCancelIndex {
+            let confirms = current.index == CandidateStripView.clipboardConfirmIndex
+            if strip.isAskingClipboard {
+                outcome = confirms ? "クリップボードを入力する" : "クリップボードの入力をやめる"
+                if confirms {
+                    strip.onConfirmClipboard()
+                } else {
+                    strip.onCancelClipboard()
+                }
+            } else {
+                outcome = "離す前に確認が消えたので、何もしない"
+            }
+        } else if current.index == CandidateStripView.clipboardQuestionIndex {
+            outcome = "確認の文なので、何もしない"
         } else if let index = current.index,
                   let target = CandidateTouch.resolvePressedCandidate(oldItems: current.items, oldIndex: index, newItems: items) {
             outcome = target == index ? "選択" : "選択（一覧が変わったので、同じ候補の\(target)番目）"
@@ -425,7 +500,13 @@ final class CandidateStripContent: UIView {
     private func log(_ trace: Trace, duration: TimeInterval, listChanged: Bool, outcome: String) {
         let target: String
         if let index = trace.index {
-            target = index == CandidateStripView.clipboardIndex ? "クリップボード" : "候補\(index)/\(trace.items.count)"
+            switch index {
+            case CandidateStripView.clipboardIndex: target = "クリップボード"
+            case CandidateStripView.clipboardQuestionIndex: target = "貼り付けの確認の文"
+            case CandidateStripView.clipboardConfirmIndex: target = "貼り付けの確認の「入力する」"
+            case CandidateStripView.clipboardCancelIndex: target = "貼り付けの確認の「やめる」"
+            default: target = "候補\(index)/\(trace.items.count)"
+            }
         } else {
             target = "候補なし"
         }

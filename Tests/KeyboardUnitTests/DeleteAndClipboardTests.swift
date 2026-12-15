@@ -138,4 +138,46 @@ final class ClipboardTests: XCTestCase {
         state.insertClipboard()
         XCTAssertEqual(proxy.committed, "1行目\n2行目")
     }
+
+    func testShortClipboardUpToThresholdGoesInWithoutAsking() {
+        let text = String(repeating: "あ", count: KeyboardState.clipboardConfirmationThreshold)
+        UIPasteboard.general.string = text
+        state.insertClipboard()
+        XCTAssertNil(state.pendingClipboard)
+        XCTAssertEqual(proxy.committed, text)
+    }
+
+    func testLongClipboardAsksBeforeEntering() {
+        let text = String(repeating: "ログ", count: 200)
+        UIPasteboard.general.string = text
+        state.insertClipboard()
+        XCTAssertEqual(state.pendingClipboard, text)
+        XCTAssertEqual(proxy.committed, "")
+
+        state.confirmClipboard()
+        XCTAssertNil(state.pendingClipboard)
+        XCTAssertEqual(proxy.committed, text)
+    }
+
+    func testLongClipboardCanBeCancelled() {
+        UIPasteboard.general.string = String(repeating: "x", count: 300)
+        state.insertClipboard()
+        state.cancelClipboardConfirmation()
+        XCTAssertNil(state.pendingClipboard)
+        state.confirmClipboard()
+        XCTAssertEqual(proxy.committed, "")
+    }
+
+    func testPressingAnotherKeyWithdrawsTheConfirmation() {
+        UIPasteboard.general.string = String(repeating: "x", count: 300)
+        state.insertClipboard()
+        state.inputKana("あ")
+        XCTAssertNil(state.pendingClipboard)
+        state.commitAsIs()
+        XCTAssertEqual(proxy.committed, "あ")
+    }
+
+    func testConfirmationMessageShowsTheLength() {
+        XCTAssertTrue(ClipboardConfirmation.message(characterCount: 1234).contains("1,234文字"))
+    }
 }

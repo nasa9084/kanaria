@@ -233,6 +233,7 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardLog.add("閉じる")
         // If the keyboard closes while composing, commit as hiragana
         state?.commitAsIs()
+        state?.cancelClipboardConfirmation()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
