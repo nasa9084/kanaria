@@ -103,7 +103,7 @@ enum KeyTouchStats {
             active = 0
         }
         guard touches > 0 else { return }
-        KeyboardLog.add(
+        KeyboardLog.add(.keyTouch,
             "キーのタッチ: \(touches)回、ほかのキーの上で離した \(endedOverOtherKey)回（押し始めたキーとして扱った）、"
                 + "同時に最大 \(maxSimultaneous)本、iOS に取り消された \(cancelled)回、取り消しのあと引き継いだ \(linked)回"
         )
@@ -337,7 +337,7 @@ final class KeyTouchView: UIView {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Make sure the next touch can be received even if the end of the previous touch never arrived
         if let tracking, tracking.phase == .ended || tracking.phase == .cancelled {
-            KeyboardLog.add("キー（\(kind)）: 前のタッチの終わりが届いていなかったので、記録を捨てた")
+            KeyboardLog.add(.keyTouch, "キー（\(kind)）: 前のタッチの終わりが届いていなかったので、記録を捨てた")
             abandon()
             onCancelled()
         }
@@ -399,7 +399,7 @@ final class KeyTouchView: UIView {
                 if target.continueWith(self) {
                     // The original touch was already cancelled (the cancel arrived first). Link them right away
                     mode = .forwarding(target: target)
-                    KeyboardLog.add("引き継ぎ: キー（\(kind)）の新しいタッチを、取り消されたキー（\(target.kind)）の続きにした（\(Int(distance))pt）")
+                    KeyboardLog.add(.keyTouch, "引き継ぎ: キー（\(kind)）の新しいタッチを、取り消されたキー（\(target.kind)）の続きにした（\(Int(distance))pt）")
                     target.continuationMoved(by: self, to: windowPoint, time: time)
                     return true
                 }
@@ -413,7 +413,7 @@ final class KeyTouchView: UIView {
                 }
                 return true
             case .separate(let reason):
-                KeyboardLog.add("引き継ぎ: キー（\(kind)）の新しいタッチは、近くのキー（\(target.kind)）とは別の指とみなした（\(reason)）")
+                KeyboardLog.add(.keyTouch, "引き継ぎ: キー（\(kind)）の新しいタッチは、近くのキー（\(target.kind)）とは別の指とみなした（\(reason)）")
             }
         }
         beginOwn(at: windowPoint, time: time)
@@ -427,7 +427,7 @@ final class KeyTouchView: UIView {
         }
         // In .continued the forwarding key's later events are ignored from now on (follower is cleared)
         KeyTouchStats.cancelled(continued: true)
-        KeyboardLog.add("引き継ぎ: キー（\(kind)）の新しいタッチを、取り消されたキー（\(kind)）の続きにした（\(Int(distance))pt）")
+        KeyboardLog.add(.keyTouch, "引き継ぎ: キー（\(kind)）の新しいタッチを、取り消されたキー（\(kind)）の続きにした（\(Int(distance))pt）")
         follower = nil
         trackingID = id
         mode = .own
@@ -480,12 +480,12 @@ final class KeyTouchView: UIView {
             trackingID = nil
             if let next = KeyTouchCoordinator.pendingFollower(of: self) {
                 // The new touch had arrived first. Make it the continuation of this key's touch
-                KeyboardLog.add("⚠️ キー（\(kind)）のタッチが iOS に取り消された（\(distance)pt 動いた、\(duration)ms）→ キー（\(next.kind)）の新しいタッチを続きにした")
+                KeyboardLog.add(.keyTouch, "⚠️ キー（\(kind)）のタッチが iOS に取り消された（\(distance)pt 動いた、\(duration)ms）→ キー（\(next.kind)）の新しいタッチを続きにした")
                 link(next)
                 return
             }
             // A continuation may come, so wait briefly. If none comes, finish without entering anything
-            KeyboardLog.add("⚠️ キー（\(kind)）のタッチが iOS に取り消された（\(distance)pt 動いた、\(duration)ms）")
+            KeyboardLog.add(.keyTouch, "⚠️ キー（\(kind)）のタッチが iOS に取り消された（\(distance)pt 動いた、\(duration)ms）")
             awaitContinuation()
         case .forwarding(let target):
             // The continuation touch was cancelled too. The original key waits for yet another continuation
@@ -507,7 +507,7 @@ final class KeyTouchView: UIView {
     /// While waiting, the original key's cancel never came. Treat it as a different finger and handle it at this key
     private func pendingTimedOut() {
         guard case .pending(let target, let lastPoint, let lastTime, let ended) = mode, trackingID != nil else { return }
-        KeyboardLog.add("引き継ぎ: キー（\(kind)）の新しいタッチは、キー（\(target.kind)）の取り消しが来なかったので、別の指とみなした")
+        KeyboardLog.add(.keyTouch, "引き継ぎ: キー（\(kind)）の新しいタッチは、キー（\(target.kind)）の取り消しが来なかったので、別の指とみなした")
         beginOwn(at: lastPoint, time: lastTime)
         let local = convert(lastPoint, from: nil)
         if ended {
@@ -550,10 +550,10 @@ final class KeyTouchView: UIView {
             // A swipe up from the bottom edge (to go home or switch apps) begins on a bottom-row key, and iOS cancels it
             // when the system takes it over. No key above receives the finger, so it would otherwise be entered as an
             // up-flick (ん on わ, ？ on 、。?!). A real fast flick from the bottom row is re-delivered on the row above and continued there
-            KeyboardLog.add("キー（\(kind)）: 最下段のキーのタッチが取り消され続きも来なかったので、画面下からのスワイプとみなして入力しなかった（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
+            KeyboardLog.add(.keyTouch, "キー（\(kind)）: 最下段のキーのタッチが取り消され続きも来なかったので、画面下からのスワイプとみなして入力しなかった（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
             onCancelled()
         } else if commitsCancelledFlick, let last, hypot(last.x - startPoint.x, last.y - startPoint.y) >= cancelledFlickDistanceProvider() {
-            KeyboardLog.add("キー（\(kind)）: 取り消しのあと続きが来なかったので、最後に動いた方向で入力した（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
+            KeyboardLog.add(.keyTouch, "キー（\(kind)）: 取り消しのあと続きが来なかったので、最後に動いた方向で入力した（\(Int(hypot(last.x - startPoint.x, last.y - startPoint.y)))pt）")
             onEnded(last, isInside(last))
         } else {
             onCancelled()
@@ -597,7 +597,7 @@ final class KeyTouchView: UIView {
     /// The cancel arrived and the link was decided (follower side)
     func confirmLink(to target: KeyTouchView) {
         guard case .pending(let pendingTarget, let lastPoint, let lastTime, let ended) = mode, pendingTarget === target else { return }
-        KeyboardLog.add("引き継ぎ: キー（\(kind)）の新しいタッチを、キー（\(target.kind)）の続きにした（新しいタッチが先に届いた）")
+        KeyboardLog.add(.keyTouch, "引き継ぎ: キー（\(kind)）の新しいタッチを、キー（\(target.kind)）の続きにした（新しいタッチが先に届いた）")
         waitGeneration += 1
         mode = .forwarding(target: target)
         if ended {
@@ -625,11 +625,11 @@ final class KeyTouchView: UIView {
         guard case .continued = mode, follower === sender else { return }
         follower = nil
         if let next = KeyTouchCoordinator.pendingFollower(of: self) {
-            KeyboardLog.add("⚠️ キー（\(kind)）の続きのタッチ（キー（\(sender.kind)））も iOS に取り消された → キー（\(next.kind)）の新しいタッチを続きにした")
+            KeyboardLog.add(.keyTouch, "⚠️ キー（\(kind)）の続きのタッチ（キー（\(sender.kind)））も iOS に取り消された → キー（\(next.kind)）の新しいタッチを続きにした")
             link(next)
             return
         }
-        KeyboardLog.add("⚠️ キー（\(kind)）の続きのタッチ（キー（\(sender.kind)））も iOS に取り消された")
+        KeyboardLog.add(.keyTouch, "⚠️ キー（\(kind)）の続きのタッチ（キー（\(sender.kind)））も iOS に取り消された")
         awaitContinuation()
     }
 }
