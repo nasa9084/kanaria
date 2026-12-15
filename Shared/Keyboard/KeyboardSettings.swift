@@ -87,6 +87,31 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
     }
 
+    /// The kana-kanji conversion engine
+    enum ConversionEngineKind: String, CaseIterable, Identifiable {
+        case azooKey
+        /// Experimental
+        case mozc
+
+        var id: String { rawValue }
+
+        /// The name shown in the settings
+        var title: String {
+            switch self {
+            case .azooKey: "azooKey"
+            case .mozc: "Mozc（実験）"
+            }
+        }
+    }
+
+    private static let conversionEngineKey = "conversionEngine"
+
+    /// Which engine converts (azooKey unless Mozc was chosen). Takes effect the next time the keyboard appears
+    static var conversionEngine: ConversionEngineKind {
+        get { ConversionEngineKind(rawValue: storage.defaults.string(forKey: storage.key(conversionEngineKey)) ?? "") ?? .azooKey }
+        set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
+    }
+
     private static let qwertyNumberRowKey = "qwertyNumberRow"
 
     /// Show a row of digits (1–0) above the QWERTY letters. The keyboard grows by one row (off unless turned on)
