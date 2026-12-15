@@ -403,7 +403,7 @@ final class KeyboardState: ObservableObject {
 
     /// Above this many characters, ask before entering the clipboard's text.
     /// A long log left in the clipboard is tedious to delete when the button is pressed by mistake
-    static let clipboardConfirmationThreshold = 256
+    static let clipboardConfirmationThreshold = 512
 
     /// Text waiting for the user to confirm entering it (the candidate strip shows "入力する" and "やめる" meanwhile)
     @Published private(set) var pendingClipboard: String?

@@ -148,7 +148,7 @@ final class ClipboardTests: XCTestCase {
     }
 
     func testLongClipboardAsksBeforeEntering() {
-        let text = String(repeating: "ログ", count: 200)
+        let text = String(repeating: "ログ", count: 300)
         UIPasteboard.general.string = text
         state.insertClipboard()
         XCTAssertEqual(state.pendingClipboard, text)
@@ -160,7 +160,7 @@ final class ClipboardTests: XCTestCase {
     }
 
     func testLongClipboardCanBeCancelled() {
-        UIPasteboard.general.string = String(repeating: "x", count: 300)
+        UIPasteboard.general.string = String(repeating: "x", count: 600)
         state.insertClipboard()
         state.cancelClipboardConfirmation()
         XCTAssertNil(state.pendingClipboard)
@@ -169,7 +169,7 @@ final class ClipboardTests: XCTestCase {
     }
 
     func testPressingAnotherKeyWithdrawsTheConfirmation() {
-        UIPasteboard.general.string = String(repeating: "x", count: 300)
+        UIPasteboard.general.string = String(repeating: "x", count: 600)
         state.insertClipboard()
         state.inputKana("あ")
         XCTAssertNil(state.pendingClipboard)
