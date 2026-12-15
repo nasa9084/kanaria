@@ -120,6 +120,15 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         content.updateAccessibility(visible: scrollView.bounds)
     }
+
+    /// Whether the candidates are being scrolled by the finger or are still sliding (then a cancelled touch was a scroll, not a tap)
+    var isScrolling: Bool {
+        if scrollView.isDragging || scrollView.isDecelerating { return true }
+        switch scrollView.panGestureRecognizer.state {
+        case .began, .changed: return true
+        default: return false
+        }
+    }
 }
 
 /// The content that lays out the candidates and receives touches. It remembers the candidate the finger landed on, and selects it if released with almost no movement
@@ -337,9 +346,32 @@ final class CandidateStripContent: UIView {
         }
         var index: Int?
         var items: [String]
+        /// Where the touch began, relative to the keyboard's own frame (UIInputView): its y and the frame's height (for the log)
+        var keyboardY: CGFloat?
+        var keyboardHeight: CGFloat?
+
+        /// Whether the touch began outside the keyboard's frame (the contents can stick out when iOS has not applied the height)
+        var isOutsideKeyboard: Bool {
+            guard let y = keyboardY, let height = keyboardHeight else { return false }
+            return y < 0 || y > height
+        }
     }
 
+    /// A touch iOS cancels with this little movement, within this time, is still taken as a tap (see touchesCancelled)
+    static let cancelledTapMovement: CGFloat = 8
+    static let cancelledTapDuration: TimeInterval = 0.4
+
     private var trace: Trace?
+
+    /// The keyboard's own frame (the controller's UIInputView) this strip sits in
+    private func keyboardView() -> UIInputView? {
+        var view = superview
+        while let current = view {
+            if let input = current as? UIInputView { return input }
+            view = current.superview
+        }
+        return nil
+    }
 
     private func cellIndex(at point: CGPoint) -> Int? {
         // Vertically, it can be pressed across the full height of the strip
@@ -358,6 +390,7 @@ final class CandidateStripContent: UIView {
         guard trace == nil, let touch = touches.first, let strip else { return }
         let point = touch.location(in: self)
         let index = cellIndex(at: point)
+        let keyboard = keyboardView()
         trace = Trace(
             touch: touch,
             startTime: touch.timestamp,
@@ -365,7 +398,9 @@ final class CandidateStripContent: UIView {
             start: point,
             startInStrip: touch.location(in: strip),
             index: index,
-            items: strip.currentItems
+            items: strip.currentItems,
+            keyboardY: keyboard.map { touch.location(in: $0).y },
+            keyboardHeight: keyboard?.bounds.height
         )
         pressed = index
     }
@@ -384,7 +419,11 @@ final class CandidateStripContent: UIView {
         current.move(to: point)
         trace = nil
         pressed = nil
-        let duration = current.touch.timestamp - current.startTime
+        finish(current, strip: strip, duration: current.touch.timestamp - current.startTime, note: "")
+    }
+
+    /// Act on a touch that ended as a release (or a cancelled touch taken as one) and write it to the log
+    private func finish(_ current: Trace, strip: CandidateStripView, duration: TimeInterval, note: String) {
         let items = strip.currentItems
         let outcome: String
         if !current.isTap {
@@ -398,7 +437,7 @@ final class CandidateStripContent: UIView {
             }
         } else if let index = current.index,
                   let target = CandidateTouch.resolvePressedCandidate(oldItems: current.items, oldIndex: index, newItems: items) {
-            outcome = target == index ? "選択" : "選択（一覧が変わったので、同じ候補の\(target)番目）"
+            outcome = note + (target == index ? "選択" : "選択（一覧が変わったので、同じ候補の\(target)番目）")
             log(current, duration: duration, listChanged: items != current.items, outcome: outcome)
             strip.onSelect(target)
             return
@@ -407,7 +446,7 @@ final class CandidateStripContent: UIView {
         } else {
             outcome = "離す前に候補が一覧から消えたので、何もしない"
         }
-        log(current, duration: duration, listChanged: items != current.items, outcome: outcome)
+        log(current, duration: duration, listChanged: items != current.items, outcome: note + outcome)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -415,9 +454,16 @@ final class CandidateStripContent: UIView {
         trace = nil
         pressed = nil
         let duration = ProcessInfo.processInfo.systemUptime - current.startTime
+        // iOS sometimes cancels a plain tap on the strip right as the finger lifts (the cancel comes about when the release
+        // would, with no movement). Pressing again only flashed the candidate. A cancel that did not come from scrolling,
+        // with almost no movement and as short as a tap, is taken as the release it replaced
+        if !strip.isScrolling, current.maxMoved < Self.cancelledTapMovement, duration < Self.cancelledTapDuration {
+            finish(current, strip: strip, duration: duration, note: "iOS に取り消されたがタップとみなして")
+            return
+        }
         log(
             current, duration: duration, listChanged: strip.currentItems != current.items,
-            outcome: "途中で取り消された（スクロールか iOS がタッチを引き取った）"
+            outcome: "途中で取り消された（" + (strip.isScrolling ? "スクロール" : "iOS がタッチを引き取った") + "）"
         )
     }
 
@@ -432,7 +478,9 @@ final class CandidateStripContent: UIView {
         KeyboardLog.add(.candidateBar,
             "候補の欄のタッチ: \(target)（x\(Int(trace.startInStrip.x)), y\(Int(trace.startInStrip.y))）"
                 + " 移動\(Int(trace.maxMoved))pt \(Int(duration * 1000))ms 届くまで\(Int(trace.delay * 1000))ms"
-                + (listChanged ? " 途中で一覧が変わった" : "") + " → \(outcome)"
+                + (listChanged ? " 途中で一覧が変わった" : "")
+                + (trace.isOutsideKeyboard ? " キーボードの枠の外（y\(Int(trace.keyboardY ?? 0))、枠の高さ\(Int(trace.keyboardHeight ?? 0))pt）" : "")
+                + " → \(outcome)"
         )
     }
 }
