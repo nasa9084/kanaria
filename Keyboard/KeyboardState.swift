@@ -381,6 +381,8 @@ final class KeyboardState: ObservableObject {
 
     /// Play a typing sound. A keyboard extension can play it only when "Allow Full Access" is on
     func playSound(_ sound: KeySound) {
+        // Every key press passes here: pressing another key withdraws the paste confirmation
+        cancelClipboardConfirmation()
         guard controller?.hasFullAccess == true else { return }
         AudioServicesPlaySystemSound(sound.rawValue)
     }
@@ -433,12 +435,43 @@ final class KeyboardState: ObservableObject {
         }
     }
 
-    /// Enter the clipboard's text as if typed with the keys (it goes in even in fields that do not allow pasting)
+    /// Above this many characters, ask before entering the clipboard's text.
+    /// A long log left in the clipboard is tedious to delete when the button is pressed by mistake
+    static let clipboardConfirmationThreshold = 512
+
+    /// Text waiting for the user to confirm entering it (the candidate strip shows "入力する" and "やめる" meanwhile)
+    @Published private(set) var pendingClipboard: String?
+
+    /// Enter the clipboard's text as if typed with the keys (it goes in even in fields that do not allow pasting).
+    /// Text longer than clipboardConfirmationThreshold is held until confirmClipboard()
     func insertClipboard() {
         guard let text = UIPasteboard.general.string, !text.isEmpty else {
             refreshClipboard()
             return
         }
+        if text.count > Self.clipboardConfirmationThreshold {
+            playSound(.function)
+            pendingClipboard = text
+            KeyboardLog.add("クリップボード: \(text.count)文字あるので、入力する前に確かめる")
+            return
+        }
+        enterClipboardText(text)
+    }
+
+    /// Enter the text held by insertClipboard()
+    func confirmClipboard() {
+        guard let text = pendingClipboard else { return }
+        enterClipboardText(text)
+    }
+
+    /// Drop the text held by insertClipboard() without entering it
+    func cancelClipboardConfirmation() {
+        if pendingClipboard != nil {
+            pendingClipboard = nil
+        }
+    }
+
+    private func enterClipboardText(_ text: String) {
         playSound(.input)
         resetCompletion()
         commitAsIs()
