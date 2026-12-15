@@ -104,7 +104,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func tapBarItem(_ index: Int) {
-        KeyboardLog.add("候補を選択")
+        KeyboardLog.add(.candidateBar, "候補を選択")
         if isComposing {
             tapCandidate(index)
         } else {
@@ -132,6 +132,9 @@ final class KeyboardState: ObservableObject {
     /// `converterQueue`. Candidate requests run there asynchronously so that typing does not wait for conversion;
     /// everything else uses `converterQueue.sync` from the main thread
     private static var sharedConverter: (any ConversionEngine)?
+    /// Which engine `sharedConverter` is, and which one the settings ask for. Accessed only on `converterQueue`
+    private static var sharedConverterKind: KeyboardSettings.ConversionEngineKind?
+    private static var engineKind = KeyboardSettings.ConversionEngineKind.azooKey
     private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
     /// Whether candidate requests run on `converterQueue` without blocking the main thread.
     /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
@@ -156,18 +159,31 @@ final class KeyboardState: ObservableObject {
         }
         KeyboardLog.add("変換エンジンの準備を開始")
         let start = Date()
-        let converter = Self.makeEngine()
-        KeyboardLog.add("変換エンジンの準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
+        let (converter, kind) = Self.makeEngine(Self.engineKind)
+        KeyboardLog.add("変換エンジン（\(kind.rawValue)）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         converterStorage = converter
+        // The kind asked for (not the one used after a fallback), so the next appearance does not retry Mozc every time
+        Self.sharedConverterKind = Self.engineKind
         // A newly created conversion engine does not yet have the user dictionary
         Self.importedUserDictionary = nil
         syncUserDictionaryOnQueue()
         return converter
     }
 
-    /// Create the conversion engine (only azooKey for now)
-    private static func makeEngine() -> any ConversionEngine {
-        AzooKeyEngine(learningDirectory: learningDirectory)
+    /// Create the conversion engine chosen in the settings. If Mozc cannot start (no data in this build), azooKey is used
+    private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
+        if kind == .mozc {
+            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory) {
+                return (mozc, .mozc)
+            }
+            KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
+        }
+        return (AzooKeyEngine(learningDirectory: learningDirectory), .azooKey)
+    }
+
+    /// Where Mozc keeps what it learned and its user dictionary
+    static var mozcProfileDirectory: URL {
+        learningDirectory.appendingPathComponent("Mozc", isDirectory: true)
     }
 
     /// The number of KeyboardState instances currently alive. Incremented in init and decremented in deinit (so logs and tests can check that closed screens are not left behind)
@@ -207,6 +223,7 @@ final class KeyboardState: ObservableObject {
             converterStorage?.saveLearning()
             guard includingConverter else { return }
             converterStorage = nil
+            Self.sharedConverterKind = nil
             Self.importedUserDictionary = nil
             KeyboardLog.add("変換エンジンを解放（\(reason)）")
         }
@@ -245,6 +262,19 @@ final class KeyboardState: ObservableObject {
             qwertyWideAlignment = qwertyAlignment
         }
         let dictionary = UserDictionaryStore.load()
+        let engine = KeyboardSettings.conversionEngine
+        let composing = isComposing
+        Self.converterQueue.sync {
+            // A different engine was chosen: drop the current one (when not composing); the chosen one is made on the next input
+            Self.engineKind = engine
+            if let current = Self.sharedConverterKind, current != engine, !composing {
+                converterStorage?.saveLearning()
+                converterStorage = nil
+                Self.sharedConverterKind = nil
+                Self.importedUserDictionary = nil
+                KeyboardLog.add("変換エンジンを切り替える（\(current.rawValue) → \(engine.rawValue)）")
+            }
+        }
         Self.converterQueue.sync {
             Self.userDictionary = dictionary
             syncUserDictionaryOnQueue()
@@ -312,6 +342,10 @@ final class KeyboardState: ObservableObject {
         // Remove the files on the converter queue as well, so a learning write from the engine cannot run in between
         let removal = Self.converterQueue.sync { () -> Result<Int, Error> in
             converterStorage?.resetLearning()
+            // Mozc's learning is in its own folder. Remove it only when Mozc is not running (a running Mozc cleared it above)
+            if !(converterStorage is MozcEngine) {
+                try? FileManager.default.removeItem(at: Self.mozcProfileDirectory)
+            }
             return Result { try LearningReset.removeLearningFiles(in: Self.learningDirectory) }
         }
         do {
@@ -1004,7 +1038,7 @@ final class KeyboardState: ObservableObject {
             } else if let same = candidates.first(where: { $0.text == tapped }) {
                 candidate = same
             } else {
-                KeyboardLog.add("候補のタップを無視（入力が変わって、その候補がなくなった）")
+                KeyboardLog.add(.candidateBar, "候補のタップを無視（入力が変わって、その候補がなくなった）")
                 return
             }
         }
