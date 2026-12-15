@@ -65,6 +65,14 @@ final class MozcEngineTests: XCTestCase {
         engine.setUserDictionary([UserDictionaryEntry(word: "Kanaria", reading: "かなりあ")])
         var word = ComposingText()
         word.insertAtCursorPosition("かなりあ", inputStyle: .direct)
-        XCTAssertTrue(engine.candidates(for: word, request: ConversionRequest()).contains { $0.text == "Kanaria" })
+        // Mozc loads the user dictionary on a thread of its own, so the word can take a moment to appear
+        var found = false
+        for _ in 0..<50 where !found {
+            found = engine.candidates(for: word, request: ConversionRequest()).contains { $0.text == "Kanaria" }
+            if !found {
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+        }
+        XCTAssertTrue(found)
     }
 }
