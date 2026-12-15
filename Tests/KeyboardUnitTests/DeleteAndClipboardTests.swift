@@ -25,11 +25,26 @@ final class DeleteLineTests: XCTestCase {
         XCTAssertEqual(proxy.before, "abc\n")
     }
 
-    func testDeleteToLineStartAtLineStartDoesNothing() async throws {
+    func testDeleteToLineStartAtLineStartDeletesOneNewline() async throws {
         proxy.reset(before: "abc\n", after: "def")
         state.deleteToLineStart()
         try await settle()
-        XCTAssertEqual(proxy.committed, "abc\ndef")
+        XCTAssertEqual(proxy.committed, "abcdef")
+        XCTAssertEqual(proxy.before, "abc")
+    }
+
+    func testDeleteToLineStartAtLineStartDeletesOnlyOneOfBlankLines() async throws {
+        proxy.reset(before: "abc\n\n", after: "def")
+        state.deleteToLineStart()
+        try await settle()
+        XCTAssertEqual(proxy.before, "abc\n")
+    }
+
+    func testDeleteToLineStartAtStartOfTextDoesNothing() async throws {
+        proxy.reset(before: "", after: "def")
+        state.deleteToLineStart()
+        try await settle()
+        XCTAssertEqual(proxy.committed, "def")
     }
 
     func testDeleteToLineStartKeepsTextAfterCursor() async throws {
