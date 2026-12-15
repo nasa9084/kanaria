@@ -824,7 +824,8 @@ final class KeyboardState: ObservableObject {
         }
     }
 
-    /// Delete from the cursor to the start of the line. While composing, delete all the text being composed
+    /// Delete from the cursor to the start of the line. While composing, delete all the text being composed.
+    /// If already at the start of the line, delete the previous newline like the normal delete key (as deleteToLineEnd does at the end)
     func deleteToLineStart() {
         playSound(.delete)
         resetCompletion()
@@ -832,6 +833,10 @@ final class KeyboardState: ObservableObject {
             showMarkedText("")
             proxy?.unmarkText()
             finishComposition()
+            return
+        }
+        if let proxy, let before = proxy.documentContextBeforeInput, before.last == "\n" {
+            proxy.deleteBackward()
             return
         }
         deleteBackwardToLineStart(remainingPasses: 20, previous: nil)
