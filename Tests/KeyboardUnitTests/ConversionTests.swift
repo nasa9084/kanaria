@@ -532,6 +532,8 @@ final class MozcConversionTests: KeyboardStateTestCase {
     }
 
     override func tearDown() async throws {
+        // The engine is switched only when not composing, so finish what was being typed first
+        state.commitAsIs()
         KeyboardSettings.conversionEngine = .azooKey
         state.reloadSettings()
         try await super.tearDown()
