@@ -351,7 +351,7 @@ final class CandidateStripContent: UIView {
         // and cause every later touch to be ignored, so prevent that (if the finger is already up, discard the record)
         if let current = trace, current.touch.phase == .ended || current.touch.phase == .cancelled
             || current.touch.view !== self {
-            KeyboardLog.add("候補の欄: 前のタッチの終わりが届いていなかったので、記録を捨てた")
+            KeyboardLog.add(.candidateBar, "候補の欄: 前のタッチの終わりが届いていなかったので、記録を捨てた")
             trace = nil
             pressed = nil
         }
@@ -429,7 +429,7 @@ final class CandidateStripContent: UIView {
         } else {
             target = "候補なし"
         }
-        KeyboardLog.add(
+        KeyboardLog.add(.candidateBar,
             "候補の欄のタッチ: \(target)（x\(Int(trace.startInStrip.x)), y\(Int(trace.startInStrip.y))）"
                 + " 移動\(Int(trace.maxMoved))pt \(Int(duration * 1000))ms 届くまで\(Int(trace.delay * 1000))ms"
                 + (listChanged ? " 途中で一覧が変わった" : "") + " → \(outcome)"

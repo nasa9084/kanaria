@@ -127,7 +127,7 @@ final class AzooKeyEngine: ConversionEngine {
         let corrected = correcting.requestCandidates(composing, options: correctingOptions).mainResults
         if usesZenzai, !zenzaiLogged {
             zenzaiLogged = true
-            KeyboardLog.add("Zenzai を使い始める")
+            KeyboardLog.add(.conversion, "Zenzai を使い始める")
         }
         let typed = exact.requestCandidates(composing, options: exactOptions).mainResults
         requestsInComposition += 1
@@ -145,7 +145,7 @@ final class AzooKeyEngine: ConversionEngine {
                 case .prediction:
                     skippedPredictions += 1
                 case .mismatch:
-                    KeyboardLog.add(Self.mismatchLog(
+                    KeyboardLog.add(.conversion, Self.mismatchLog(
                         ruby: ruby,
                         candidateCount: first.text.count,
                         origin: Self.origin(of: first),
