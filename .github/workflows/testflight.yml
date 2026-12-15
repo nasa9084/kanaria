@@ -100,6 +100,7 @@ jobs:
         if: steps.ready.outputs.ok == 'true'
         run: |
           .github/scripts/fetch-zenzai-model.sh
+          .github/scripts/fetch-mozc.sh
           xcodegen generate
           xcodebuild -project Kanaria.xcodeproj -scheme "$SCHEME" -resolvePackageDependencies
 

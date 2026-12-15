@@ -18,4 +18,6 @@ rm -rf "$tmp/xcodegen"
 unzip -q "$tmp/xcodegen.zip" -d "$tmp"
 # The Zenzai model is bundled as a resource, so fetch it before generating the project
 "$(dirname "$0")/fetch-zenzai-model.sh"
+# Mozc (a conversion engine to choose instead of azooKey) is linked into the keyboard, so fetch it too
+"$(dirname "$0")/fetch-mozc.sh"
 "$tmp/xcodegen/bin/xcodegen" generate
