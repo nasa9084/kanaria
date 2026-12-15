@@ -60,12 +60,18 @@ enum KeyboardLog {
 
         var isOptional: Bool { self != .general }
 
+        /// Whether it is written before the user changes the setting. The candidate bar's touches are on for now,
+        /// while taps on candidates that do not get chosen are being looked into
+        var isRecordedByDefault: Bool { self == .general || self == .candidateBar }
+
         fileprivate var defaultsKey: String { "keyboard.log.record.\(rawValue)" }
     }
 
     /// Whether lines of this kind are written. Detailed kinds are off until turned on in the app
     static func isRecording(_ category: Category) -> Bool {
-        !category.isOptional || AppGroup.defaults.bool(forKey: category.defaultsKey)
+        guard category.isOptional else { return true }
+        guard AppGroup.defaults.object(forKey: category.defaultsKey) != nil else { return category.isRecordedByDefault }
+        return AppGroup.defaults.bool(forKey: category.defaultsKey)
     }
 
     static func setRecording(_ category: Category, _ isOn: Bool) {

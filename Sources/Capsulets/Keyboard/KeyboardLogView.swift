@@ -92,7 +92,7 @@ struct KeyboardLogView: View {
             Section {
                 ForEach(KeyboardLog.Category.allCases.filter(\.isOptional)) { category in
                     Toggle(category.title, isOn: Binding(
-                        get: { recording[category] ?? false },
+                        get: { recording[category] ?? category.isRecordedByDefault },
                         set: { isOn in
                             recording[category] = isOn
                             KeyboardLog.setRecording(category, isOn)

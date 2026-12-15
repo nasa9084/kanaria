@@ -144,11 +144,18 @@ final class SharedKeyboardSettingsTests: XCTestCase {
             "App Group の場所が使えない（テスト用アプリの entitlements が効いていない）"
         )
         defer {
-            KeyboardLog.setRecording(.keyTouch, false)
+            AppGroup.defaults.removeObject(forKey: "keyboard.log.record.keyTouch")
             KeyboardLog.clear()
         }
         KeyboardLog.clear()
         XCTAssertTrue(KeyboardLog.isRecording(.general))
+        // Until changed, only the candidate bar's touches among the detailed kinds are written
+        for category in KeyboardLog.Category.allCases where category.isOptional {
+            AppGroup.defaults.removeObject(forKey: "keyboard.log.record.\(category.rawValue)")
+        }
+        XCTAssertTrue(KeyboardLog.isRecording(.candidateBar))
+        XCTAssertFalse(KeyboardLog.isRecording(.keyTouch))
+        XCTAssertFalse(KeyboardLog.isRecording(.conversion))
         KeyboardLog.setRecording(.keyTouch, false)
         KeyboardLog.add(.keyTouch, "書かれないタッチ")
         KeyboardLog.add("動作の行")
