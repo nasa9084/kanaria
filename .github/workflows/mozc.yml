@@ -1,7 +1,8 @@
 name: Mozc
 
 # Build Mozc for the keyboard (mozc/build.sh): KanariaMozc.xcframework and mozc.data, kept as an artifact.
-# Runs when the Mozc build changes, and by hand. The app does not use it yet (it is linked in a later step)
+# Runs when the Mozc build changes, and by hand. On main, the result is also published as a GitHub release
+# (tag mozc-<Mozc commit>-<hash of mozc/>), which the app build downloads (.github/scripts/fetch-mozc.sh, pinned in mozc/RELEASE)
 on:
   pull_request:
     paths:
@@ -69,3 +70,47 @@ jobs:
           name: mozc
           path: mozc/out
           retention-days: 30
+
+  # Publish the build from main as a release, so app builds can download it instead of building Mozc (about 20 minutes)
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: mozc
+          path: out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          commit=$(tr -d '[:space:]' < mozc/MOZC_COMMIT)
+          hash=$(find mozc -type f -not -path 'mozc/.work/*' -not -path 'mozc/out/*' -not -name README.md -not -name RELEASE | sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-8)
+          tag="mozc-${commit:0:7}-$hash"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag は公開済み"
+            exit 0
+          fi
+          (cd out && zip -qry ../KanariaMozc.xcframework.zip KanariaMozc.xcframework)
+          cp out/mozc.data mozc.data
+          gh release create "$tag" KanariaMozc.xcframework.zip mozc.data \
+            --target "$SHA" --prerelease \
+            --title "Mozc for Kanaria ($tag)" \
+            --notes "Mozc ${commit} をKanaria向けにビルドしたもの（mozc/build.sh）。アプリのビルドが取得する（.github/scripts/fetch-mozc.sh）。"
+          {
+            echo "- 公開: $tag"
+            echo '```'
+            echo "tag=$tag"
+            echo "xcframework_sha256=$(shasum -a 256 KanariaMozc.xcframework.zip | cut -d' ' -f1)"
+            echo "data_sha256=$(shasum -a 256 mozc.data | cut -d' ' -f1)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
