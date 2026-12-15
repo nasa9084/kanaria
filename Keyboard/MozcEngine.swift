@@ -30,7 +30,7 @@ final class MozcEngine: ConversionEngine {
         guard !reading.isEmpty else { return [] }
         let raw = kanaria_mozc_candidates(mozc, reading)
         defer { kanaria_mozc_free_candidates(raw) }
-        var results: [Self.Raw] = []
+        var results: [Raw] = []
         for index in 0..<Int(raw.count) {
             guard let item = raw.items?[index] else { break }
             results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key)))
