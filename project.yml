@@ -91,9 +91,15 @@ targets:
       - path: Resources/Zenzai
         optional: true
         buildPhase: resources
+      # Mozc's conversion data (.github/scripts/fetch-mozc.sh)
+      - path: Vendor/Mozc/mozc.data
+        buildPhase: resources
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
+      # Mozc, a conversion engine to choose instead of azooKey (a static library with a C interface; mozc/)
+      - framework: Vendor/Mozc/KanariaMozc.xcframework
+        embed: false
     info:
       path: Apps/KeyboardAppExtension/Info.plist
       properties:
@@ -134,9 +140,13 @@ targets:
       - path: Resources/Zenzai
         optional: true
         buildPhase: resources
+      - path: Vendor/Mozc/mozc.data
+        buildPhase: resources
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
+      - framework: Vendor/Mozc/KanariaMozc.xcframework
+        embed: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.KeyboardTestHost

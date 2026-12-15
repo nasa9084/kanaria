@@ -151,7 +151,7 @@ final class OpenSourceLicensesTests: XCTestCase {
 
     func testIncludesWhatTheAppShips() {
         let names = OpenSourceLicenses.components.map(\.name).joined(separator: "\n")
-        for name in ["AzooKeyKanaKanjiConverter", "llama.cpp", "zenz-v3-small", "marisa-trie", "Swift Collections"] {
+        for name in ["AzooKeyKanaKanjiConverter", "llama.cpp", "zenz-v3-small", "marisa-trie", "Swift Collections", "Mozc", "Protocol Buffers", "Abseil"] {
             XCTAssertTrue(names.contains(name), name)
         }
     }
