@@ -104,7 +104,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func tapBarItem(_ index: Int) {
-        KeyboardLog.add("候補を選択")
+        KeyboardLog.add(.candidateBar, "候補を選択")
         if isComposing {
             tapCandidate(index)
         } else {
@@ -999,7 +999,7 @@ final class KeyboardState: ObservableObject {
             } else if let same = candidates.first(where: { $0.text == tapped }) {
                 candidate = same
             } else {
-                KeyboardLog.add("候補のタップを無視（入力が変わって、その候補がなくなった）")
+                KeyboardLog.add(.candidateBar, "候補のタップを無視（入力が変わって、その候補がなくなった）")
                 return
             }
         }
