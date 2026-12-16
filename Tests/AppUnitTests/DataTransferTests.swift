@@ -33,6 +33,7 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
         KeyboardSettings.flickDistanceOverrides = [:]
         KeyboardSettings.qwertyFlickUppercase = false
+        KeyboardSettings.halfWidthKatakana = true
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
         SnippetStore.save([])
         UserDictionaryStore.save([])
@@ -63,6 +64,17 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.qwertyFlickUppercase = false
         read.apply()
         XCTAssertTrue(KeyboardSettings.qwertyFlickUppercase)
+    }
+
+    /// On by default, so only "off" goes in the file
+    func testHalfWidthKatakanaIsCarriedOnlyWhenOff() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.halfWidthKatakana)
+        KeyboardSettings.halfWidthKatakana = false
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.halfWidthKatakana, false)
+        KeyboardSettings.halfWidthKatakana = true
+        read.apply()
+        XCTAssertFalse(KeyboardSettings.halfWidthKatakana)
     }
 
     func testFlickSensitivityIsCarriedOnlyWhenChanged() throws {

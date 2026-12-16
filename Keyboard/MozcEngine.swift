@@ -86,12 +86,12 @@ final class MozcEngine: ConversionEngine {
     }
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
-        guard case let .mozc(id) = candidate.source else { return }
-        if learns {
-            _ = kanaria_mozc_commit(mozc, id)
-        } else {
+        // A candidate the keyboard added (half-width katakana) is not Mozc's: just clear Mozc's composition
+        guard case let .mozc(id) = candidate.source, learns else {
             kanaria_mozc_reset(mozc)
+            return
         }
+        _ = kanaria_mozc_commit(mozc, id)
     }
 
     func endComposition() {

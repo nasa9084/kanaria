@@ -14,6 +14,7 @@ struct KeyboardGuideView: View {
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+    @State private var halfWidthKatakana = KeyboardSettings.halfWidthKatakana
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -166,6 +167,15 @@ struct KeyboardGuideView: View {
                     }
                 }
                 Section {
+                    Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
+                        .accessibilityIdentifier("half-width-katakana")
+                } footer: {
+                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナ（ｲｲﾊﾅｼﾀﾞﾅｰ）を出します。先頭には出ません。")
+                }
+                .onChange(of: halfWidthKatakana) { _, isOn in
+                    KeyboardSettings.halfWidthKatakana = isOn
+                }
+                Section {
                     Button("データを書き出す", action: exportData)
                     Button("データを読み込む") { isImporting = true }
                     if let backupMessage {
@@ -263,6 +273,7 @@ struct KeyboardGuideView: View {
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+        halfWidthKatakana = KeyboardSettings.halfWidthKatakana
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         quickTapTime = KeyboardSettings.quickTapTime
