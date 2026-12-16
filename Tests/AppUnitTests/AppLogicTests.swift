@@ -136,6 +136,56 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         KeyboardLog.clear()
         XCTAssertTrue(KeyboardLog.load().isEmpty)
     }
+
+    /// Detailed kinds are written only while turned on, with a tag that the log screen reads back
+    func testKeyboardLogDetailedKinds() throws {
+        try XCTSkipIf(
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.id) == nil,
+            "App Group の場所が使えない（テスト用アプリの entitlements が効いていない）"
+        )
+        defer {
+            AppGroup.defaults.removeObject(forKey: "keyboard.log.record.keyTouch")
+            KeyboardLog.clear()
+        }
+        KeyboardLog.clear()
+        XCTAssertTrue(KeyboardLog.isRecording(.general))
+        // Until changed, only the candidate bar's touches among the detailed kinds are written
+        for category in KeyboardLog.Category.allCases where category.isOptional {
+            AppGroup.defaults.removeObject(forKey: "keyboard.log.record.\(category.rawValue)")
+        }
+        XCTAssertTrue(KeyboardLog.isRecording(.candidateBar))
+        XCTAssertFalse(KeyboardLog.isRecording(.keyTouch))
+        XCTAssertFalse(KeyboardLog.isRecording(.conversion))
+        KeyboardLog.setRecording(.keyTouch, false)
+        KeyboardLog.add(.keyTouch, "書かれないタッチ")
+        KeyboardLog.add("動作の行")
+        KeyboardLog.setRecording(.keyTouch, true)
+        KeyboardLog.add(.keyTouch, "⚠️ 書かれるタッチ")
+        KeyboardLog.flush()
+        let entries = KeyboardLog.load()
+        XCTAssertEqual(entries.map(\.category), [.keyTouch, .general])
+        XCTAssertTrue(entries[0].line.contains("] [タッチ] ⚠️ 書かれるタッチ"), entries[0].line)
+        XCTAssertTrue(entries[0].isWarning)
+        XCTAssertFalse(entries[1].isWarning)
+        // Only the chosen lines, oldest first
+        XCTAssertEqual(KeyboardLog.text(of: entries.filter { $0.category == .general }), entries[1].line + "\n")
+        XCTAssertEqual(KeyboardLog.text(of: []), "")
+        // Just written, so within the last minute
+        let date = try XCTUnwrap(entries[0].date())
+        XCTAssertLessThan(abs(date.timeIntervalSinceNow), 60)
+    }
+
+    /// The time at a line's head has no year; it is the year that does not put it in the future
+    func testKeyboardLogLineDateAcrossNewYear() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 0, minute: 5)))
+        let lastYear = try XCTUnwrap(KeyboardLog.date(ofLine: "12/31 23:58:00.000 [20MB] 閉じる", now: now))
+        XCTAssertEqual(calendar.component(.year, from: lastYear), 2026)
+        let thisYear = try XCTUnwrap(KeyboardLog.date(ofLine: "01/01 00:04:00.000 [20MB] 表示", now: now))
+        XCTAssertEqual(calendar.component(.year, from: thisYear), 2027)
+        XCTAssertNil(KeyboardLog.date(ofLine: "壊れた行", now: now))
+    }
 }
 
 /// The list behind the "オープンソースライセンス" screen
@@ -151,7 +201,7 @@ final class OpenSourceLicensesTests: XCTestCase {
 
     func testIncludesWhatTheAppShips() {
         let names = OpenSourceLicenses.components.map(\.name).joined(separator: "\n")
-        for name in ["AzooKeyKanaKanjiConverter", "llama.cpp", "zenz-v3-small", "marisa-trie", "Swift Collections"] {
+        for name in ["AzooKeyKanaKanjiConverter", "llama.cpp", "zenz-v3-small", "marisa-trie", "Swift Collections", "Mozc", "Protocol Buffers", "Abseil"] {
             XCTAssertTrue(names.contains(name), name)
         }
     }

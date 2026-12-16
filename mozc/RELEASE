@@ -1,0 +1,5 @@
+# The Mozc build the app uses: a release published by .github/workflows/mozc.yml (read by .github/scripts/fetch-mozc.sh).
+# After changing mozc/, take the new tag and SHA-256 values from the summary of the Mozc workflow run on main
+tag=mozc-51a65dd-ad774c56
+xcframework_sha256=3e61f41dd287a9ea3ca84a6f7a83325089999f9eb99722506801d879f6a208cb
+data_sha256=f6c07185a56daf304d9ac50f75f13e4465afb7d87ccbe091241d9dc2518e1b48

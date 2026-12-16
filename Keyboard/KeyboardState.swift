@@ -104,7 +104,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func tapBarItem(_ index: Int) {
-        KeyboardLog.add("候補を選択")
+        KeyboardLog.add(.candidateBar, "候補を選択")
         if isComposing {
             tapCandidate(index)
         } else {
@@ -132,6 +132,9 @@ final class KeyboardState: ObservableObject {
     /// `converterQueue`. Candidate requests run there asynchronously so that typing does not wait for conversion;
     /// everything else uses `converterQueue.sync` from the main thread
     private static var sharedConverter: (any ConversionEngine)?
+    /// Which engine `sharedConverter` is, and which one the settings ask for. Accessed only on `converterQueue`
+    private static var sharedConverterKind: KeyboardSettings.ConversionEngineKind?
+    private static var engineKind = KeyboardSettings.ConversionEngineKind.azooKey
     private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
     /// Whether candidate requests run on `converterQueue` without blocking the main thread.
     /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
@@ -156,18 +159,31 @@ final class KeyboardState: ObservableObject {
         }
         KeyboardLog.add("変換エンジンの準備を開始")
         let start = Date()
-        let converter = Self.makeEngine()
-        KeyboardLog.add("変換エンジンの準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
+        let (converter, kind) = Self.makeEngine(Self.engineKind)
+        KeyboardLog.add("変換エンジン（\(kind.rawValue)）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         converterStorage = converter
+        // The kind asked for (not the one used after a fallback), so the next appearance does not retry Mozc every time
+        Self.sharedConverterKind = Self.engineKind
         // A newly created conversion engine does not yet have the user dictionary
         Self.importedUserDictionary = nil
         syncUserDictionaryOnQueue()
         return converter
     }
 
-    /// Create the conversion engine (only azooKey for now)
-    private static func makeEngine() -> any ConversionEngine {
-        AzooKeyEngine(learningDirectory: learningDirectory)
+    /// Create the conversion engine chosen in the settings. If Mozc cannot start (no data in this build), azooKey is used
+    private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
+        if kind == .mozc {
+            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory) {
+                return (mozc, .mozc)
+            }
+            KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
+        }
+        return (AzooKeyEngine(learningDirectory: learningDirectory), .azooKey)
+    }
+
+    /// Where Mozc keeps what it learned and its user dictionary
+    static var mozcProfileDirectory: URL {
+        learningDirectory.appendingPathComponent("Mozc", isDirectory: true)
     }
 
     /// The number of KeyboardState instances currently alive. Incremented in init and decremented in deinit (so logs and tests can check that closed screens are not left behind)
@@ -207,6 +223,7 @@ final class KeyboardState: ObservableObject {
             converterStorage?.saveLearning()
             guard includingConverter else { return }
             converterStorage = nil
+            Self.sharedConverterKind = nil
             Self.importedUserDictionary = nil
             KeyboardLog.add("変換エンジンを解放（\(reason)）")
         }
@@ -245,6 +262,19 @@ final class KeyboardState: ObservableObject {
             qwertyWideAlignment = qwertyAlignment
         }
         let dictionary = UserDictionaryStore.load()
+        let engine = KeyboardSettings.conversionEngine
+        let composing = isComposing
+        Self.converterQueue.sync {
+            // A different engine was chosen: drop the current one (when not composing); the chosen one is made on the next input
+            Self.engineKind = engine
+            if let current = Self.sharedConverterKind, current != engine, !composing {
+                converterStorage?.saveLearning()
+                converterStorage = nil
+                Self.sharedConverterKind = nil
+                Self.importedUserDictionary = nil
+                KeyboardLog.add("変換エンジンを切り替える（\(current.rawValue) → \(engine.rawValue)）")
+            }
+        }
         Self.converterQueue.sync {
             Self.userDictionary = dictionary
             syncUserDictionaryOnQueue()
@@ -312,6 +342,10 @@ final class KeyboardState: ObservableObject {
         // Remove the files on the converter queue as well, so a learning write from the engine cannot run in between
         let removal = Self.converterQueue.sync { () -> Result<Int, Error> in
             converterStorage?.resetLearning()
+            // Mozc's learning is in its own folder. Remove it only when Mozc is not running (a running Mozc cleared it above)
+            if !(converterStorage is MozcEngine) {
+                try? FileManager.default.removeItem(at: Self.mozcProfileDirectory)
+            }
             return Result { try LearningReset.removeLearningFiles(in: Self.learningDirectory) }
         }
         do {
@@ -347,6 +381,8 @@ final class KeyboardState: ObservableObject {
 
     /// Play a typing sound. A keyboard extension can play it only when "Allow Full Access" is on
     func playSound(_ sound: KeySound) {
+        // Every key press passes here: pressing another key withdraws the paste confirmation
+        cancelClipboardConfirmation()
         guard controller?.hasFullAccess == true else { return }
         AudioServicesPlaySystemSound(sound.rawValue)
     }
@@ -399,12 +435,43 @@ final class KeyboardState: ObservableObject {
         }
     }
 
-    /// Enter the clipboard's text as if typed with the keys (it goes in even in fields that do not allow pasting)
+    /// Above this many characters, ask before entering the clipboard's text.
+    /// A long log left in the clipboard is tedious to delete when the button is pressed by mistake
+    static let clipboardConfirmationThreshold = 512
+
+    /// Text waiting for the user to confirm entering it (the candidate strip shows "入力する" and "やめる" meanwhile)
+    @Published private(set) var pendingClipboard: String?
+
+    /// Enter the clipboard's text as if typed with the keys (it goes in even in fields that do not allow pasting).
+    /// Text longer than clipboardConfirmationThreshold is held until confirmClipboard()
     func insertClipboard() {
         guard let text = UIPasteboard.general.string, !text.isEmpty else {
             refreshClipboard()
             return
         }
+        if text.count > Self.clipboardConfirmationThreshold {
+            playSound(.function)
+            pendingClipboard = text
+            KeyboardLog.add("クリップボード: \(text.count)文字あるので、入力する前に確かめる")
+            return
+        }
+        enterClipboardText(text)
+    }
+
+    /// Enter the text held by insertClipboard()
+    func confirmClipboard() {
+        guard let text = pendingClipboard else { return }
+        enterClipboardText(text)
+    }
+
+    /// Drop the text held by insertClipboard() without entering it
+    func cancelClipboardConfirmation() {
+        if pendingClipboard != nil {
+            pendingClipboard = nil
+        }
+    }
+
+    private func enterClipboardText(_ text: String) {
         playSound(.input)
         resetCompletion()
         commitAsIs()
@@ -824,7 +891,8 @@ final class KeyboardState: ObservableObject {
         }
     }
 
-    /// Delete from the cursor to the start of the line. While composing, delete all the text being composed
+    /// Delete from the cursor to the start of the line. While composing, delete all the text being composed.
+    /// If already at the start of the line, delete the previous newline like the normal delete key (as deleteToLineEnd does at the end)
     func deleteToLineStart() {
         playSound(.delete)
         resetCompletion()
@@ -832,6 +900,10 @@ final class KeyboardState: ObservableObject {
             showMarkedText("")
             proxy?.unmarkText()
             finishComposition()
+            return
+        }
+        if let proxy, let before = proxy.documentContextBeforeInput, before.last == "\n" {
+            proxy.deleteBackward()
             return
         }
         deleteBackwardToLineStart(remainingPasses: 20, previous: nil)
@@ -999,7 +1071,7 @@ final class KeyboardState: ObservableObject {
             } else if let same = candidates.first(where: { $0.text == tapped }) {
                 candidate = same
             } else {
-                KeyboardLog.add("候補のタップを無視（入力が変わって、その候補がなくなった）")
+                KeyboardLog.add(.candidateBar, "候補のタップを無視（入力が変わって、その候補がなくなった）")
                 return
             }
         }

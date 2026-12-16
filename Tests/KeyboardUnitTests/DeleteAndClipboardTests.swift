@@ -25,11 +25,26 @@ final class DeleteLineTests: XCTestCase {
         XCTAssertEqual(proxy.before, "abc\n")
     }
 
-    func testDeleteToLineStartAtLineStartDoesNothing() async throws {
+    func testDeleteToLineStartAtLineStartDeletesOneNewline() async throws {
         proxy.reset(before: "abc\n", after: "def")
         state.deleteToLineStart()
         try await settle()
-        XCTAssertEqual(proxy.committed, "abc\ndef")
+        XCTAssertEqual(proxy.committed, "abcdef")
+        XCTAssertEqual(proxy.before, "abc")
+    }
+
+    func testDeleteToLineStartAtLineStartDeletesOnlyOneOfBlankLines() async throws {
+        proxy.reset(before: "abc\n\n", after: "def")
+        state.deleteToLineStart()
+        try await settle()
+        XCTAssertEqual(proxy.before, "abc\n")
+    }
+
+    func testDeleteToLineStartAtStartOfTextDoesNothing() async throws {
+        proxy.reset(before: "", after: "def")
+        state.deleteToLineStart()
+        try await settle()
+        XCTAssertEqual(proxy.committed, "def")
     }
 
     func testDeleteToLineStartKeepsTextAfterCursor() async throws {
@@ -137,5 +152,47 @@ final class ClipboardTests: XCTestCase {
         UIPasteboard.general.string = "1行目\n2行目"
         state.insertClipboard()
         XCTAssertEqual(proxy.committed, "1行目\n2行目")
+    }
+
+    func testShortClipboardUpToThresholdGoesInWithoutAsking() {
+        let text = String(repeating: "あ", count: KeyboardState.clipboardConfirmationThreshold)
+        UIPasteboard.general.string = text
+        state.insertClipboard()
+        XCTAssertNil(state.pendingClipboard)
+        XCTAssertEqual(proxy.committed, text)
+    }
+
+    func testLongClipboardAsksBeforeEntering() {
+        let text = String(repeating: "ログ", count: 300)
+        UIPasteboard.general.string = text
+        state.insertClipboard()
+        XCTAssertEqual(state.pendingClipboard, text)
+        XCTAssertEqual(proxy.committed, "")
+
+        state.confirmClipboard()
+        XCTAssertNil(state.pendingClipboard)
+        XCTAssertEqual(proxy.committed, text)
+    }
+
+    func testLongClipboardCanBeCancelled() {
+        UIPasteboard.general.string = String(repeating: "x", count: 600)
+        state.insertClipboard()
+        state.cancelClipboardConfirmation()
+        XCTAssertNil(state.pendingClipboard)
+        state.confirmClipboard()
+        XCTAssertEqual(proxy.committed, "")
+    }
+
+    func testPressingAnotherKeyWithdrawsTheConfirmation() {
+        UIPasteboard.general.string = String(repeating: "x", count: 600)
+        state.insertClipboard()
+        state.inputKana("あ")
+        XCTAssertNil(state.pendingClipboard)
+        state.commitAsIs()
+        XCTAssertEqual(proxy.committed, "あ")
+    }
+
+    func testConfirmationMessageShowsTheLength() {
+        XCTAssertTrue(ClipboardConfirmation.message(characterCount: 1234).contains("1,234文字"))
     }
 }

@@ -230,13 +230,25 @@ struct CandidateBar: View {
     var body: some View {
         // When there are no candidates or completions, show a button to enter the clipboard's text
         let showsClipboard = state.barItems.isEmpty && !state.isComposing && state.canInsertClipboard
+        // Long clipboard text asks first (KeyboardState.insertClipboard)
+        let confirmation = state.pendingClipboard.map { ClipboardConfirmation.message(characterCount: $0.count) }
         CandidateStrip(
-            items: showsClipboard ? [] : state.barItems,
+            items: showsClipboard || confirmation != nil ? [] : state.barItems,
             showsClipboard: showsClipboard,
+            clipboardConfirmation: confirmation,
             accent: accent,
             onSelect: { state.tapBarItem($0) },
-            onClipboard: { state.insertClipboard() }
+            onClipboard: { state.insertClipboard() },
+            onConfirmClipboard: { state.confirmClipboard() },
+            onCancelClipboard: { state.cancelClipboardConfirmation() }
         )
+    }
+}
+
+/// The question shown in the candidate strip before entering long clipboard text
+enum ClipboardConfirmation {
+    static func message(characterCount: Int) -> String {
+        "\(characterCount.formatted())文字を入力しますか？"
     }
 }
 

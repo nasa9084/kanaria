@@ -5,3 +5,8 @@ Apps/KeyboardAppExtension/Info.plist
 build/
 # Zenzai model (downloaded by .github/scripts/fetch-zenzai-model.sh)
 Resources/Zenzai/
+# Mozc build (mozc/build.sh)
+/mozc/.work/
+/mozc/out/
+# Mozc build for the keyboard (downloaded by .github/scripts/fetch-mozc.sh)
+/Vendor/Mozc/

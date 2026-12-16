@@ -44,6 +44,13 @@ final class KeyboardViewController: UIInputViewController {
         ])
         host.didMove(toParent: self)
 
+        // Notices when iOS puts this keyboard's view back into a window without calling viewWillAppear
+        // (seen in split view on a foldable's inner display: the keyboard came back empty)
+        let watcher = WindowWatcherView()
+        watcher.isUserInteractionEnabled = false
+        watcher.onWindowChange = { [weak self] in self?.restoreContentIfShownWithoutAppearing(trigger: "画面への追加") }
+        view.addSubview(watcher)
+
         // Decide the height ourselves (so it is not stretched to iOS's default height)
         (view as? UIInputView)?.allowsSelfSizing = true
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardView.totalHeight)
@@ -203,6 +210,23 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         reapplyHeightIfIgnored()
+        restoreContentIfShownWithoutAppearing(trigger: "レイアウト")
+    }
+
+    /// The contents are emptied in viewDidDisappear. In split view iOS sometimes sends viewWillDisappear/viewDidDisappear
+    /// while the keyboard stays on screen (or shows it again without viewWillAppear), and the keyboard is then shown empty.
+    /// When the view is in a visible window but the contents are empty, put the keyboard back
+    private func restoreContentIfShownWithoutAppearing(trigger: String) {
+        guard !isShowingKeyboard, let state, let window = view.window, !window.isHidden,
+              view.bounds.height > 0, view.bounds.width > 0 else { return }
+        isShowingKeyboard = true
+        host?.rootView = AnyView(KeyboardView(state: state))
+        KeyboardLog.add("⚠️ 表示の通知なしで画面に出ていたので中身を戻した（\(trigger)、高さ \(Int(view.bounds.height))pt、この画面: \(Self.shortID(self))）")
+        KeyboardLog.keyboardShown()
+        state.reloadSettings()
+        let proxy = textDocumentProxy
+        state.prepare(for: proxy.keyboardType ?? .default)
+        state.prepareSyntax(for: proxy.textContentType??.rawValue)
     }
 
     /// When the keyboard comes back after the app showed a sheet with its own text field (a field without syntax keys),
@@ -233,11 +257,14 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardLog.add("閉じる")
         // If the keyboard closes while composing, commit as hiragana
         state?.commitAsIs()
+        state?.cancelClipboardConfirmation()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        KeyboardLog.add("閉じた（生きている数: \(KeyboardState.liveCount)）")
+        // In split view iOS has been seen to report closing while the keyboard stays on screen; record whether the view is still in a window
+        let stillInWindow = view.window.map { $0.isHidden ? "（画面には付いたまま、非表示）" : "（画面には付いたまま）" } ?? ""
+        KeyboardLog.add("閉じた（生きている数: \(KeyboardState.liveCount)）\(stillInWindow)")
         KeyTouchStats.flush()
         state?.releaseMemory(reason: "閉じた", includingConverter: false)
         // iOS may keep this screen after closing, so detach the SwiftUI contents
@@ -318,5 +345,17 @@ final class KeyboardViewController: UIInputViewController {
             Self.restartIfMemoryIsHigh()
         }
         KeyboardLog.sessionEnded(visibleCount: Self.visibleCount)
+    }
+}
+
+/// An invisible view that reports when it is put into (or taken out of) a window
+private final class WindowWatcherView: UIView {
+    var onWindowChange: (() -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        // After this pass, once the keyboard's view has its size in the new window
+        DispatchQueue.main.async { [weak self] in self?.onWindowChange?() }
     }
 }

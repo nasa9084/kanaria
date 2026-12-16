@@ -43,5 +43,7 @@ struct ConversionCandidate {
 
     enum Source {
         case azooKey(Candidate)
+        /// The id Mozc gave the candidate (valid until the next request)
+        case mozc(id: Int32)
     }
 }

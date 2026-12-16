@@ -570,3 +570,39 @@ final class SharedLearningTests: XCTestCase {
         return small[base] ?? base
     }
 }
+
+/// Mozc chosen in the settings (needs mozc.data, bundled by .github/scripts/fetch-mozc.sh)
+final class MozcConversionTests: KeyboardStateTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        KeyboardSettings.conversionEngine = .mozc
+        state.reloadSettings()
+    }
+
+    override func tearDown() async throws {
+        // The engine is switched only when not composing, so finish what was being typed first
+        state.commitAsIs()
+        KeyboardSettings.conversionEngine = .azooKey
+        state.reloadSettings()
+        try await super.tearDown()
+    }
+
+    func testConvertsWithMozc() {
+        type("かんじ")
+        let texts = state.candidates.prefix(8).map(\.text)
+        XCTAssertTrue(state.candidates.contains { $0.text == "漢字" }, "\(texts)")
+        XCTAssertNotEqual(state.candidates.first?.text, "かんじ", "\(texts)")
+    }
+
+    func testCommitsAndContinuesWithTheRest() {
+        type("かんじ")
+        state.space()
+        state.moveCursor(-1)
+        XCTAssertEqual(state.targetText, "かん")
+        XCTAssertFalse(state.candidates.isEmpty)
+        state.enter()
+        // The candidate covers かん only, so じ is still being typed
+        XCTAssertTrue(state.isComposing, "確定: \(proxy.committed)")
+    }
+}

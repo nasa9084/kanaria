@@ -1,0 +1,38 @@
+# Copied into the Mozc source tree as src/kanaria by mozc/build.sh (not built inside the Kanaria repository)
+load("@build_bazel_rules_apple//apple:apple.bzl", "apple_static_xcframework")
+load("//:build_defs.bzl", "mozc_cc_binary", "mozc_cc_library")
+
+mozc_cc_library(
+    name = "kanaria_mozc",
+    srcs = ["kanaria_mozc.cc"],
+    hdrs = ["kanaria_mozc.h"],
+    deps = [
+        "//base:file_util",
+        "//base:system_util",
+        "//base:util",
+        "//ios:ios_engine",
+        "//protocol:candidate_window_cc_proto",
+        "//protocol:commands_cc_proto",
+        "//protocol:config_cc_proto",
+    ],
+)
+
+# Run on the build machine (macOS) to check the C interface with the real mozc.data
+mozc_cc_binary(
+    name = "kanaria_mozc_smoke",
+    srcs = ["kanaria_mozc_smoke.cc"],
+    deps = [":kanaria_mozc"],
+)
+
+# For the keyboard: a static library with Mozc and everything it uses (protobuf, abseil), and the C header only
+apple_static_xcframework(
+    name = "KanariaMozc",
+    bundle_name = "KanariaMozc",
+    ios = {
+        "device": ["arm64"],
+        "simulator": ["arm64", "x86_64"],
+    },
+    minimum_os_versions = {"ios": "17.0"},
+    public_hdrs = ["kanaria_mozc.h"],
+    deps = [":kanaria_mozc"],
+)
