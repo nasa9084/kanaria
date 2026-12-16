@@ -31,6 +31,18 @@ int main(int argc, char **argv) {
     }
     kanaria_mozc_free_candidates(candidates);
   }
+  // Every candidate with its key, attributes and note, to see where candidates of a reading with other dakuten come from
+  for (const char *reading : {"てすと", "てす"}) {
+    KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
+    std::printf("%s: all %d candidates\n", reading, candidates.count);
+    for (int i = 0; i < candidates.count; ++i) {
+      const KanariaMozcCandidate &item = candidates.items[i];
+      std::printf("  %d. %s (%s) attributes=%#x description=%s\n", item.id, item.value, item.key, item.attributes,
+                  item.description);
+    }
+    kanaria_mozc_free_candidates(candidates);
+    kanaria_mozc_reset(mozc);
+  }
   if (!kanaria_mozc_set_user_dictionary(mozc, "かなりあ\tKanaria\t名詞\n")) {
     std::fprintf(stderr, "user dictionary failed\n");
     ++failures;
