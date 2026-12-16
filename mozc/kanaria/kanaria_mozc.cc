@@ -42,9 +42,6 @@ KanariaMozc *kanaria_mozc_create(const char *data_path, const char *profile_dire
   mozc->engine = std::make_unique<mozc::ios::IosEngine>(data_path);
   mozc::config::Config config;
   mozc::ios::IosEngine::FillMobileConfig(&config);
-  // The mobile config also matches readings that differ by dakuten, handakuten or small kana (てすと also gives デズ),
-  // for 12-key keyboards whose users skip those marks. Kanaria's users type them, so only the reading as typed is converted.
-  config.set_use_kana_modifier_insensitive_conversion(false);
   if (!mozc->engine->SetConfig(config, &mozc->command) ||
       !mozc->engine->SetMobileRequest("12KEYS", &mozc->command) ||
       !mozc->engine->CreateSession(&mozc->command)) {
