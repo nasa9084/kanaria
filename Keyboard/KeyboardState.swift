@@ -280,6 +280,7 @@ final class KeyboardState: ObservableObject {
             syncUserDictionaryOnQueue()
         }
         resetLearningIfRequested()
+        offersHalfWidthKatakana = KeyboardSettings.halfWidthKatakana
         let zenzai = KeyboardSettings.zenzaiEnabled
         if zenzai != usesZenzai {
             usesZenzai = zenzai
@@ -291,6 +292,8 @@ final class KeyboardState: ObservableObject {
 
     /// Whether Zenzai is turned on in the app (read each time the keyboard appears)
     private var usesZenzai = false
+    /// Whether half-width katakana is offered among the candidates (read each time the keyboard appears)
+    private var offersHalfWidthKatakana = KeyboardSettings.halfWidthKatakana
 
     // MARK: - User dictionary
 
@@ -1215,10 +1218,14 @@ final class KeyboardState: ObservableObject {
         requestedGeneration += 1
         let generation = requestedGeneration
         candidateRequests.request(generation)
+        let halfWidth = offersHalfWidthKatakana
         let work = { [weak self] in
             guard let self, self.candidateRequests.isLatest(generation) else { return }
             let start = Date()
-            let results = self.converter.candidates(for: target, request: request)
+            var results = self.converter.candidates(for: target, request: request)
+            if halfWidth {
+                results = HalfWidthKatakana.adding(to: results, reading: target.convertTarget)
+            }
             let elapsed = Date().timeIntervalSince(start)
             if elapsed > 0.3 {
                 KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(target.convertTarget.count)文字）")

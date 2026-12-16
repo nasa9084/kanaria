@@ -112,6 +112,14 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
     }
 
+    private static let halfWidthKatakanaKey = "halfWidthKatakana"
+
+    /// Offer half-width katakana among the conversion candidates, after the full-width katakana (on unless turned off)
+    static var halfWidthKatakana: Bool {
+        get { storage.defaults.object(forKey: storage.key(halfWidthKatakanaKey)) as? Bool ?? true }
+        set { storage.defaults.set(newValue, forKey: storage.key(halfWidthKatakanaKey)) }
+    }
+
     private static let qwertyNumberRowKey = "qwertyNumberRow"
 
     /// Show a row of digits (1–0) above the QWERTY letters. The keyboard grows by one row (off unless turned on)
