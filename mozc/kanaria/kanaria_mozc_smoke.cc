@@ -35,6 +35,22 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "user dictionary failed\n");
     ++failures;
   }
+  // Readings that differ only by dakuten, handakuten or small kana are not converted (てすと must not give デズ)
+  {
+    const std::string_view reading = "てすと";
+    KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading.data());
+    for (int i = 0; i < candidates.count; ++i) {
+      const std::string_view key = candidates.items[i].key;
+      if (!reading.starts_with(key) && !key.starts_with(reading)) {
+        std::fprintf(stderr, "candidate %s for %s has the key %s\n", candidates.items[i].value, reading.data(),
+                     candidates.items[i].key);
+        ++failures;
+      }
+    }
+    std::printf("%s: %d candidates, keys checked\n", reading.data(), candidates.count);
+    kanaria_mozc_free_candidates(candidates);
+    kanaria_mozc_reset(mozc);
+  }
   KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, "かなりあ");
   bool found = false;
   for (int i = 0; i < candidates.count; ++i) {
