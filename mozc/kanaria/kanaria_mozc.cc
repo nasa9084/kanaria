@@ -85,6 +85,10 @@ KanariaMozcCandidates kanaria_mozc_candidates(KanariaMozc *mozc, const char *rea
     item.value = CopyString(word.value());
     item.key = CopyString(key);
     item.key_length = static_cast<int32_t>(mozc::Util::CharsLen(key));
+    for (const int attribute : word.attributes()) {
+      item.attributes |= 1u << attribute;
+    }
+    item.description = CopyString(word.annotation().description());
   }
   return result;
 }
@@ -93,6 +97,7 @@ void kanaria_mozc_free_candidates(KanariaMozcCandidates candidates) {
   for (int32_t i = 0; i < candidates.count; ++i) {
     std::free(candidates.items[i].value);
     std::free(candidates.items[i].key);
+    std::free(candidates.items[i].description);
   }
   std::free(candidates.items);
 }
