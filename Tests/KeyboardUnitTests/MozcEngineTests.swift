@@ -40,24 +40,6 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), [1, 3])
     }
 
-    func testKanaSpellingAnotherReadingIsDropped() {
-        // てすと also finds でず/てず (dakuten insensitive): their kana spellings go, words in kanji stay
-        let result = MozcEngine.arrange(
-            [raw(1, "テスト", "てすと"), raw(2, "てすと", "てすと"), raw(3, "デズ", "でず"), raw(4, "テズ", "てず"),
-             raw(5, "出ず", "でず"), raw(6, "ﾃﾞｽﾞ", "でず"), raw(7, "テ", "て"), raw(8, "テストー", "てすとー")],
-            reading: "てすと", prediction: true
-        )
-        XCTAssertEqual(result.map(\.value), ["テスト", "てすと", "出ず", "テ", "テストー"])
-    }
-
-    func testKanaPredictionMustStartWithTheReading() {
-        let result = MozcEngine.arrange(
-            [raw(1, "テスト", "てすと"), raw(2, "デスク", "ですく"), raw(3, "テスター", "てすたー")],
-            reading: "てす", prediction: true
-        )
-        XCTAssertEqual(result.map(\.value), ["テスト", "テスター"])
-    }
-
     func testUserDictionaryTSV() {
         let entries = [
             UserDictionaryEntry(word: "Kanaria", reading: "かなりあ"),

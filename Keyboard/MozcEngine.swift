@@ -61,9 +61,6 @@ final class MozcEngine: ConversionEngine {
     /// - A candidate whose key is longer than the reading is a prediction: dropped when predictions are off, otherwise it covers the whole reading
     /// - Some candidates cover the whole reading but have a shorter key (私の名前は中野です has the key わたしのなまえはなかの).
     ///   If the value ends with the rest of the reading, it covers the whole reading (otherwise the rest would be converted again)
-    /// - Mozc also matches readings that differ by dakuten, handakuten or small kana (てすと also finds でず), and then lists
-    ///   that other reading in kana as well (デズ, テズ). A candidate written only in kana must spell the reading as typed
-    ///   (a prediction: start with it); words in kanji found this way stay
     /// - The same text keeps its first place
     static func arrange(_ candidates: [Raw], reading: String, prediction: Bool) -> [Arranged] {
         let length = reading.count
@@ -71,18 +68,13 @@ final class MozcEngine: ConversionEngine {
         var seen = Set<String>()
         for candidate in candidates where !candidate.value.isEmpty {
             var covered = candidate.key.count
-            let predicted = covered > length
-            if predicted {
+            if covered > length {
                 guard prediction else { continue }
                 covered = length
             } else if covered < length, candidate.value.hasSuffix(String(reading.dropFirst(covered))) {
                 covered = length
             }
             if covered == 0 { continue }
-            if let kana = kanaReading(of: candidate.value) {
-                let typed = String(reading.prefix(covered))
-                guard predicted ? kana.hasPrefix(typed) : kana == typed else { continue }
-            }
             if seen.insert(candidate.value).inserted {
                 result.append(Arranged(id: candidate.id, value: candidate.value, covered: covered))
             }
@@ -93,20 +85,13 @@ final class MozcEngine: ConversionEngine {
         return result
     }
 
-    /// The text as hiragana if it is written only in kana (hiragana, katakana, half-width katakana and ー), otherwise nil
-    static func kanaReading(of text: String) -> String? {
-        let reading = UserDictionary.normalizedReading(text)
-        guard !reading.isEmpty, reading.unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter) else { return nil }
-        return reading
-    }
-
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
-        guard case let .mozc(id) = candidate.source else { return }
-        if learns {
-            _ = kanaria_mozc_commit(mozc, id)
-        } else {
+        // A candidate the keyboard added (half-width katakana) is not Mozc's: just clear Mozc's composition
+        guard case let .mozc(id) = candidate.source, learns else {
             kanaria_mozc_reset(mozc)
+            return
         }
+        _ = kanaria_mozc_commit(mozc, id)
     }
 
     func endComposition() {
