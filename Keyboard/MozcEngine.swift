@@ -56,7 +56,7 @@ final class MozcEngine: ConversionEngine {
     }
 
     /// Mozc's candidates in the form the keyboard uses:
-    /// - Mozc puts the reading itself first. The keyboard commits the reading with the confirm key, so it goes after the first conversion
+    /// - Mozc puts the reading itself first. The keyboard commits the reading with the confirm key, so it goes last
     /// - The key can differ from the reading by dakuten and small kana (がん for かんじ): it covers as many characters as the key has
     /// - A candidate whose key is longer than the reading is a prediction: dropped when predictions are off, otherwise it covers the whole reading
     /// - Some candidates cover the whole reading but have a shorter key (私の名前は中野です has the key わたしのなまえはなかの).
@@ -79,8 +79,9 @@ final class MozcEngine: ConversionEngine {
                 result.append(Arranged(id: candidate.id, value: candidate.value, covered: covered))
             }
         }
-        if result.count > 1, result[0].value == reading {
-            result.swapAt(0, 1)
+        // The reading itself goes last: the confirm key already commits it as typed, so near the front it only takes a place
+        if let index = result.firstIndex(where: { $0.value == reading && $0.covered == length }), result.count > 1 {
+            result.append(result.remove(at: index))
         }
         return result
     }
