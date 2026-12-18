@@ -240,6 +240,33 @@ final class ExternalTextChangeTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.committed, "う")
     }
 
+    /// The app emptied the field without iOS telling the keyboard (seen in a chat app's input field):
+    /// the next key starts over instead of putting the old composing text back
+    func testFieldClearedWithoutNoticeIsNoticedAtTheNextKey() {
+        type("あい")
+        proxy.clearByHostApp()
+        state.inputKana("う")
+        XCTAssertEqual(proxy.marked, "う")
+        XCTAssertEqual(proxy.committed, "")
+    }
+
+    func testDeleteAfterFieldClearedWithoutNoticePutsNothingBack() {
+        type("あい")
+        proxy.clearByHostApp()
+        state.delete()
+        XCTAssertFalse(state.isComposing)
+        XCTAssertEqual(proxy.marked, "")
+        XCTAssertEqual(proxy.committed, "")
+    }
+
+    func testModifierAfterFieldClearedWithoutNoticePutsNothingBack() {
+        type("あい")
+        proxy.clearByHostApp()
+        state.modifyLastCharacter()
+        XCTAssertFalse(state.isComposing)
+        XCTAssertEqual(proxy.marked, "")
+    }
+
     func testChangeWithTextStillInFieldKeepsComposition() {
         proxy.reset(before: "前")
         type("あい")
