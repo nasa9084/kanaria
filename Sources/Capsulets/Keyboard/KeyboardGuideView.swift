@@ -7,6 +7,7 @@ struct KeyboardGuideView: View {
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
     @State private var quickTapTime = KeyboardSettings.quickTapTime
     @State private var accentColor = KeyboardSettings.accentColor
+    @State private var keyStyle = KeyboardSettings.keyStyle
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     @State private var conversionEngine = KeyboardSettings.conversionEngine
@@ -62,6 +63,14 @@ struct KeyboardGuideView: View {
                 }
                 .onChange(of: accentColor) { _, color in
                     KeyboardSettings.accentColor = color
+                }
+                Section {
+                    KeyStylePicker(selection: $keyStyle, accentHex: accentColor)
+                } footer: {
+                    Text("タイルは、キーの間をあけずに細い線で区切ります。フリックとQWERTYの両方で変わり、キーボードの高さは変わりません。次にキーボードを出したときから変わります。")
+                }
+                .onChange(of: keyStyle) { _, style in
+                    KeyboardSettings.keyStyle = style
                 }
                 Section {
                     WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
@@ -268,6 +277,7 @@ struct KeyboardGuideView: View {
         backup.apply()
         // Make the screen's selection match the re-saved setting too (this only saves the same value again via onChange)
         accentColor = KeyboardSettings.accentColor
+        keyStyle = KeyboardSettings.keyStyle
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow

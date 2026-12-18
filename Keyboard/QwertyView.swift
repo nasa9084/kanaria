@@ -6,7 +6,8 @@ struct QwertyKeys: View {
     /// Width of the area where keys are laid out
     let width: CGFloat
 
-    private var spacing: CGFloat { KeyboardView.spacing }
+    private var metrics: KeyMetrics { state.keyMetrics }
+    private var spacing: CGFloat { metrics.spacing }
     /// On a wide screen with the keyboard stretched, lay the keys out like a full-size keyboard
     /// (delete at the right of the top row, return at the right of the second row, shift on both sides)
     private var isWide: Bool { width > KeyboardView.wideThreshold }
@@ -177,8 +178,8 @@ struct QwertyKeys: View {
     private var globeKey: some View {
         GlobeKey(
             menu: state.snippetMenu,
-            keyboardWidth: width + KeyboardView.padding * 2,
-            menuMinX: KeyboardView.padding + (bottomSideWidth + spacing) * 2,
+            keyboardWidth: width + metrics.padding * 2,
+            menuMinX: metrics.padding + (bottomSideWidth + spacing) * 2,
             onTap: { state.toggleLayout() },
             onMenuOpen: { state.playSound(.function) },
             onSelect: { state.insertSnippet($0) }
@@ -203,7 +204,7 @@ struct QwertyKeys: View {
 
     private var arrowKeys: some View {
         // Close up the gap between the two arrows so they look like one unit
-        HStack(spacing: 1) {
+        HStack(spacing: metrics.arrowSpacing) {
             FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
             FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
         }

@@ -309,8 +309,45 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         KeyboardSettings.wideAlignment = .center
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
+        KeyboardSettings.keyStyle = .standard
         SnippetStore.save([])
         try await super.tearDown()
+    }
+
+    func testReloadSettingsPicksUpKeyStyle() {
+        XCTAssertEqual(state.keyMetrics, .standard)
+        let height = state.keyboardHeight
+        KeyboardSettings.keyStyle = .tile
+        state.reloadSettings()
+        XCTAssertEqual(state.keyStyle, .tile)
+        XCTAssertEqual(state.keyMetrics, .tile)
+        // The keyboard keeps its height; the keys grow into the smaller gaps
+        XCTAssertEqual(state.keyboardHeight, height)
+    }
+
+    func testKeyMetrics() {
+        XCTAssertEqual(KeyMetrics.standard.spacing, KeyboardView.spacing)
+        XCTAssertEqual(KeyMetrics.standard.padding, KeyboardView.padding)
+        // Tile: no gaps; two half lines make the 1pt line between keys
+        XCTAssertEqual(KeyMetrics.tile.spacing, 0)
+        XCTAssertEqual(KeyMetrics.tile.lineWidth * 2, 1)
+        XCTAssertEqual(KeyMetrics.tile.cornerRadius, 0)
+        XCTAssertFalse(KeyMetrics.tile.showsShadow)
+        XCTAssertEqual(KeyMetrics.standard.keyWidth(in: 100, count: 5), (100 - 24) / 5)
+        XCTAssertEqual(KeyMetrics.tile.keyWidth(in: 100, count: 5), 20)
+        XCTAssertEqual(KeyMetrics.standard.arrowSpacing, 1)
+        XCTAssertEqual(KeyMetrics.tile.arrowSpacing, 0)
+    }
+
+    /// The flick display extends onto the neighboring key, which is one key and one gap away in the chosen look
+    func testFlickBubbleCellLandsOnNeighborKey() {
+        let frame = CGRect(x: 100, y: 100, width: 60, height: 50)
+        let preview = { (direction: Int) in FlickPreview(frame: frame, direction: direction, text: "") }
+        XCTAssertEqual(FlickBubble.targetCell(preview(1), spacing: 6).minX, 34)
+        XCTAssertEqual(FlickBubble.targetCell(preview(3), spacing: 0).minX, 160)
+        XCTAssertEqual(FlickBubble.targetCell(preview(4), spacing: 0).minY, 150)
+        XCTAssertEqual(FlickBubble.targetCell(preview(2), spacing: 6).minY, 44)
+        XCTAssertEqual(FlickBubble.targetCell(preview(0), spacing: 0), frame)
     }
 
     func testReloadSettingsPicksUpAccentAndAlignment() {

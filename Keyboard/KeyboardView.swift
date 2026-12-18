@@ -9,8 +9,10 @@ struct KeyboardView: View {
 
     static let candidateBarHeight: CGFloat = 34
     static let keyHeight: CGFloat = 50
-    static let spacing: CGFloat = 6
-    static let padding: CGFloat = 4
+    /// The gap and margin the height is measured with (the standard look's). The keyboard is the same height in every look;
+    /// the keys themselves use the chosen look's sizes (KeyMetrics)
+    static let spacing = KeyMetrics.standard.spacing
+    static let padding = KeyMetrics.standard.padding
     /// The height without the syntax row
     static let totalHeight: CGFloat = candidateBarHeight + keyHeight * 4 + spacing * 3 + padding * 2
     /// The syntax keys' row (Markdown and others), between the candidates and the keys. The keyboard grows by this much
@@ -61,7 +63,11 @@ struct KeyboardView: View {
                 .allowsHitTesting(false)
         }
         .environment(\.keyboardAccent, state.accent)
+        .environment(\.keyMetrics, metrics)
     }
+
+    /// The sizes of the keys for the chosen look
+    private var metrics: KeyMetrics { state.keyMetrics }
 
     /// Conversion candidates and keys
     ///
@@ -74,7 +80,7 @@ struct KeyboardView: View {
                 .frame(height: Self.candidateBarHeight)
                 // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
                 .overlay(alignment: .bottom) {
-                    Divider().padding(.horizontal, Self.padding).allowsHitTesting(false)
+                    Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
                 }
             if state.showsSyntaxRow {
                 SyntaxRow(state: state)
@@ -83,25 +89,25 @@ struct KeyboardView: View {
             GeometryReader { geometry in
                 switch state.layout {
                 case .flick:
-                    let unit = (geometry.size.width - Self.spacing * 4) / 5
-                    HStack(alignment: .top, spacing: Self.spacing) {
-                        leftColumn(keyboardWidth: geometry.size.width + Self.padding * 2, unit: unit)
+                    let unit = metrics.keyWidth(in: geometry.size.width, count: 5)
+                    HStack(alignment: .top, spacing: metrics.spacing) {
+                        leftColumn(keyboardWidth: geometry.size.width + metrics.padding * 2, unit: unit)
                             .frame(width: unit)
-                        centerKeys.frame(width: unit * 3 + Self.spacing * 2)
+                        centerKeys.frame(width: unit * 3 + metrics.spacing * 2)
                         rightColumn.frame(width: unit)
                     }
                 case .qwerty:
                     QwertyKeys(state: state, width: geometry.size.width)
                 }
             }
-            .padding(Self.padding)
+            .padding(metrics.padding)
         }
     }
 
     // MARK: - Left column (tab switch, cursor, keyboard switch and snippets)
 
     private func leftColumn(keyboardWidth: CGFloat, unit: CGFloat) -> some View {
-        VStack(spacing: Self.spacing) {
+        VStack(spacing: metrics.spacing) {
             FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
             FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
             // Show the name of the tab it switches to when pressed
@@ -109,7 +115,7 @@ struct KeyboardView: View {
             GlobeKey(
                 menu: state.snippetMenu,
                 keyboardWidth: keyboardWidth,
-                menuMinX: Self.padding + unit + Self.spacing,
+                menuMinX: metrics.padding + unit + metrics.spacing,
                 onTap: { state.toggleLayout() },
                 onMenuOpen: { state.playSound(.function) },
                 onSelect: { state.insertSnippet($0) }
@@ -120,13 +126,13 @@ struct KeyboardView: View {
     // MARK: - Center 3 columns (flick keys)
 
     private var centerKeys: some View {
-        VStack(spacing: Self.spacing) {
+        VStack(spacing: metrics.spacing) {
             switch state.tab {
             case .kana:
                 ForEach(0..<3, id: \.self) { row in
                     keyRow(KanaTable.kanaRows[row]) { state.inputKana($0) }
                 }
-                HStack(spacing: Self.spacing) {
+                HStack(spacing: metrics.spacing) {
                     TapKey(label: "゛゜小") { state.modifyLastCharacter() }
                     FlickKey(labels: KanaTable.wa, page: .kana, flick: state.flick) { state.inputKana($0) }
                     FlickKey(labels: KanaTable.punctuation, title: "、。?!", page: .kana, flick: state.flick) {
@@ -141,7 +147,7 @@ struct KeyboardView: View {
                     }
                     keyRow(keys, showsAllLabels: true) { state.inputFlickEnglish($0) }
                 }
-                HStack(spacing: Self.spacing) {
+                HStack(spacing: metrics.spacing) {
                     PressKey(
                         color: KeyColor.normal, pressedColor: KeyColor.pressed,
                         identifier: "shift", accessibilityLabel: "シフト",
@@ -158,7 +164,7 @@ struct KeyboardView: View {
                 ForEach(0..<3, id: \.self) { row in
                     keyRow(KanaTable.numberRows[row], showsFlickHints: true) { state.inputDirect($0) }
                 }
-                HStack(spacing: Self.spacing) {
+                HStack(spacing: metrics.spacing) {
                     FlickKey(labels: KanaTable.brackets, title: "()[]", page: .number, flick: state.flick) { state.inputDirect($0) }
                     FlickKey(labels: KanaTable.zero, showsFlickHints: true, page: .number, flick: state.flick) {
                         state.inputDirect($0)
@@ -191,7 +197,7 @@ struct KeyboardView: View {
         _ keys: [[String]], showsAllLabels: Bool = false, showsFlickHints: Bool = false,
         action: @escaping (String) -> Void
     ) -> some View {
-        HStack(spacing: Self.spacing) {
+        HStack(spacing: metrics.spacing) {
             ForEach(keys, id: \.self) { labels in
                 FlickKey(
                     labels: labels, title: showsAllLabels ? labels.joined() : nil,
@@ -204,7 +210,7 @@ struct KeyboardView: View {
     // MARK: - Right column (delete, cursor, space, return)
 
     private var rightColumn: some View {
-        VStack(spacing: Self.spacing) {
+        VStack(spacing: metrics.spacing) {
             DeleteKey(
                 flick: state.flick,
                 onDelete: { state.delete() },
@@ -281,6 +287,8 @@ enum KeyColor {
     static let pressed = dynamic(
         light: UIColor(red: 0.62, green: 0.66, blue: 0.72, alpha: 1), dark: UIColor(white: 0.72, alpha: 1)
     )
+    /// The lines between keys in the tile look. Translucent, so it reads on both character and function keys
+    static let tileLine = dynamic(light: UIColor(white: 0, alpha: 0.2), dark: UIColor(white: 0, alpha: 0.55))
     /// The function key being pressed (it brightens, as in standard iOS)
     static let functionPressed = dynamic(light: UIColor(white: 1, alpha: 1), dark: UIColor(white: 0.45, alpha: 1))
 
@@ -289,15 +297,22 @@ enum KeyColor {
     }
 }
 
-/// The key's appearance (a rounded-corner plate and the shadow below)
+/// The key's appearance: a plate in the chosen look (KeyMetrics). Standard: rounded corners and the shadow below.
+/// Tile: square, with a line along its edges
 struct KeyFace<Content: View>: View {
     let color: Color
     @ViewBuilder let content: Content
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6)
+        RoundedRectangle(cornerRadius: metrics.cornerRadius)
             .fill(color)
-            .shadow(color: .black.opacity(0.3), radius: 0, x: 0, y: 1)
+            .shadow(color: .black.opacity(metrics.showsShadow ? 0.3 : 0), radius: 0, x: 0, y: 1)
+            .overlay {
+                if metrics.lineWidth > 0 {
+                    Rectangle().strokeBorder(KeyColor.tileLine, lineWidth: metrics.lineWidth)
+                }
+            }
             .overlay { content }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -468,13 +483,14 @@ struct FlickKey: View {
 struct FlickBubble: View {
     @ObservedObject var model: FlickModel
     @Environment(\.keyboardAccent) private var accent
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let preview = model.preview {
-                let cell = targetCell(preview)
+                let cell = Self.targetCell(preview, spacing: metrics.spacing)
                 let shape = preview.frame.union(cell)
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: metrics.cornerRadius)
                     .fill(accent)
                     .shadow(color: .black.opacity(0.3), radius: 2, x: 0, y: 1)
                     .frame(width: shape.width, height: shape.height)
@@ -488,11 +504,12 @@ struct FlickBubble: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// The cell that shows the character to be entered (adjacent in the flicked direction; the key itself if center)
-    private func targetCell(_ preview: FlickPreview) -> CGRect {
+    /// The cell that shows the character to be entered (adjacent in the flicked direction; the key itself if center).
+    /// spacing is the gap between keys in the chosen look, so the cell lands on the neighboring key
+    static func targetCell(_ preview: FlickPreview, spacing: CGFloat) -> CGRect {
         let frame = preview.frame
-        let stepX = frame.width + KeyboardView.spacing
-        let stepY = frame.height + KeyboardView.spacing
+        let stepX = frame.width + spacing
+        let stepY = frame.height + spacing
         var cell: CGRect
         switch preview.direction {
         case 1: cell = frame.offsetBy(dx: -stepX, dy: 0)
