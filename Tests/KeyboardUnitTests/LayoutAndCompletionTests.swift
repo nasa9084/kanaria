@@ -168,6 +168,26 @@ final class EnglishCompletionTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.before, "\(completion).")
     }
 
+    /// The cursor was moved by tapping in the text field: the completion must not delete the text there
+    func testTappingCompletionAfterTheCursorMovedChangesNothing() {
+        typeQwerty("hel")
+        XCTAssertFalse(state.barItems.isEmpty)
+        proxy.reset(before: "abc def", after: " hel")
+        state.tapBarItem(0)
+        XCTAssertEqual(proxy.before, "abc def")
+        XCTAssertEqual(proxy.after, " hel")
+        XCTAssertTrue(state.barItems.isEmpty)
+    }
+
+    func testPunctuationAfterTheCursorMovedKeepsTheTextBefore() {
+        typeQwerty("hel")
+        guard state.barItems.first != nil else { return XCTFail("補完が出ない") }
+        state.tapBarItem(0)
+        proxy.reset(before: "abc")
+        state.inputQwerty(".")
+        XCTAssertEqual(proxy.before, "abc.")
+    }
+
     func testCompletionsFollowCapitalization() {
         state.toggleShift()
         typeQwerty("hel")
@@ -209,6 +229,17 @@ final class EmojiNameTests: KeyboardStateTestCase {
         }
         state.tapBarItem(index)
         XCTAssertEqual(proxy.before, "ok 🤔")
+        XCTAssertTrue(state.barItems.isEmpty)
+    }
+
+    func testTappingEmojiAfterTheCursorMovedChangesNothing() {
+        typeDirect(":thi")
+        guard let index = state.barItems.firstIndex(where: { $0.hasPrefix("🤔") }) else {
+            return XCTFail("「:thi」で 🤔 が出ない")
+        }
+        proxy.reset(before: "abc def")
+        state.tapBarItem(index)
+        XCTAssertEqual(proxy.before, "abc def")
         XCTAssertTrue(state.barItems.isEmpty)
     }
 
