@@ -717,7 +717,7 @@ final class KeyboardState: ObservableObject {
         let text = shift == .off ? key : key.uppercased()
         let word = englishWord
         // If punctuation is typed right after a space inserted by completion, remove the space (do not produce "word .")
-        if didInsertSpaceAfterCompletion, ".,?!:;".contains(key) {
+        if didInsertSpaceAfterCompletion, ".,?!:;".contains(key), textBeforeCursorEnds(with: " ") {
             proxy?.deleteBackward()
         }
         inputDirect(text)
@@ -737,6 +737,10 @@ final class KeyboardState: ObservableObject {
         guard completions.indices.contains(index) else { return }
         playSound(.function)
         if emojiMatches.indices.contains(index), let query = emojiQuery {
+            guard textBeforeCursorEnds(with: ":" + query) else {
+                dropStaleCompletion()
+                return
+            }
             // Replace ":name" with the emoji
             let emoji = emojiMatches[index].emoji
             for _ in 0..<(query.count + 1) {
@@ -747,6 +751,10 @@ final class KeyboardState: ObservableObject {
             resetCompletion()
             return
         }
+        guard textBeforeCursorEnds(with: englishWord) else {
+            dropStaleCompletion()
+            return
+        }
         let completion = completions[index]
         for _ in 0..<englishWord.count {
             proxy?.deleteBackward()
@@ -754,6 +762,25 @@ final class KeyboardState: ObservableObject {
         proxy?.insertText(completion + " ")
         resetCompletion()
         didInsertSpaceAfterCompletion = true
+    }
+
+    /// Whether the text just before the cursor is still what the keyboard typed there.
+    /// The word being typed is counted from the keys, so it goes stale when the cursor is moved by tapping in the text
+    /// field (or the app rewrites the text): replacing it then would delete other text. Compared case-insensitively,
+    /// since a field may capitalize what was typed. When iOS gives no text at all, it cannot be checked and is trusted
+    private func textBeforeCursorEnds(with suffix: String) -> Bool {
+        guard let before = proxy?.documentContextBeforeInput else { return true }
+        return before.lowercased().hasSuffix(suffix.lowercased())
+    }
+
+    /// The completions on screen no longer match the text before the cursor: drop them without touching the text,
+    /// and read the word at the cursor again
+    private func dropStaleCompletion() {
+        KeyboardLog.add("補完のタップを無視（カーソルの前の文字が、打った文字と違う）")
+        resetCompletion()
+        if layout == .qwerty, tab == .english {
+            reloadEnglishWord()
+        }
     }
 
     private func resetCompletion(keepsEmojiQuery: Bool = false) {

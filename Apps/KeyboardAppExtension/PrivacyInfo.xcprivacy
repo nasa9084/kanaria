@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
 <plist version="1.0">
-<!-- Privacy manifest (keyboard extension). CA92.1: UserDefaults read only by the extension (flick / QWERTY, recently used emoji). 1C8F.1: UserDefaults in the same App Group as the app (snippets, settings, log state) -->
+<!-- Privacy manifest (keyboard extension). CA92.1: UserDefaults read only by the extension (flick / QWERTY, recently used emoji). 1C8F.1: UserDefaults in the same App Group as the app (snippets, settings, log state). 35F9.1: system uptime (ProcessInfo.systemUptime), only to measure how long a key or a candidate was pressed -->
 <dict>
 	<!-- No tracking. No networking code is included either -->
 	<key>NSPrivacyTracking</key>
@@ -20,6 +20,14 @@
 			<array>
 				<string>CA92.1</string>
 				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
 			</array>
 		</dict>
 	</array>
