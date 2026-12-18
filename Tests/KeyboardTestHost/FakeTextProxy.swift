@@ -20,6 +20,7 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         self.before = before
         self.after = after
         marked = ""
+        markedCaret = nil
         selection = ""
     }
 
@@ -29,12 +30,26 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         before = ""
         after = ""
         marked = ""
+        markedCaret = nil
     }
 
     // MARK: - UITextDocumentProxy
 
-    var documentContextBeforeInput: String? { hidesContextDuringCompletion ? "" : before + marked }
-    var documentContextAfterInput: String? { hidesContextDuringCompletion ? "" : after }
+    /// The cursor inside the composing text after the user tapped there (characters of the composing text before it).
+    /// nil: the cursor is at the end of the composing text
+    private(set) var markedCaret: Int?
+
+    /// The user taps inside the composing text: the field keeps the composing text and moves its cursor there
+    func tapInMarkedText(at position: Int) {
+        markedCaret = min(max(position, 0), marked.count)
+    }
+
+    var documentContextBeforeInput: String? {
+        hidesContextDuringCompletion ? "" : before + String(marked.prefix(markedCaret ?? marked.count))
+    }
+    var documentContextAfterInput: String? {
+        hidesContextDuringCompletion ? "" : String(marked.dropFirst(markedCaret ?? marked.count)) + after
+    }
     /// Selected text (it sits right after the cursor, and entering text replaces it, as in a text field)
     var selection = ""
     var selectedText: String? { selection.isEmpty ? nil : selection }
@@ -59,11 +74,13 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
 
     func setMarkedText(_ markedText: String, selectedRange: NSRange) {
         marked = markedText
+        markedCaret = nil
     }
 
     func unmarkText() {
         before += marked
         marked = ""
+        markedCaret = nil
     }
 
     // MARK: - UIKeyInput
@@ -73,12 +90,14 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
     /// If there is composing text, replace it (same as an iOS text field)
     func insertText(_ text: String) {
         marked = ""
+        markedCaret = nil
         selection = ""
         before += text
     }
 
     func deleteBackward() {
         if !marked.isEmpty {
+            markedCaret = nil
             marked.removeLast()
         } else if !before.isEmpty {
             before.removeLast()

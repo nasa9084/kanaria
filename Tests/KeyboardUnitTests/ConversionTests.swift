@@ -267,6 +267,65 @@ final class ExternalTextChangeTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.marked, "")
     }
 
+    /// Tapping inside the composing text moves the field's cursor there: the next character goes to that place
+    func testTapInsideComposingTextMovesTheCursorThere() {
+        proxy.reset(before: "前", after: "後")
+        type("こんにちは")
+        proxy.tapInMarkedText(at: 2)
+        state.handleExternalTextChange()
+        state.inputKana("こ")
+        XCTAssertEqual(proxy.marked, "こんこにちは")
+        XCTAssertEqual(state.targetText, "こんこ")
+        XCTAssertEqual(proxy.committed, "前後")
+    }
+
+    /// The same when iOS did not tell the keyboard about the tap: the key notices
+    func testTapInsideComposingTextIsNoticedAtTheNextKey() {
+        type("こんにちは")
+        proxy.tapInMarkedText(at: 2)
+        state.inputKana("こ")
+        XCTAssertEqual(proxy.marked, "こんこにちは")
+    }
+
+    func testDeleteAfterTapInsideComposingTextDeletesBeforeTheCursor() {
+        type("こんにちは")
+        proxy.tapInMarkedText(at: 2)
+        state.handleExternalTextChange()
+        state.delete()
+        XCTAssertEqual(proxy.marked, "こにちは")
+    }
+
+    func testCursorAtTheEndOfComposingTextChangesNothing() {
+        proxy.reset(before: "ここ", after: "ここ")
+        type("ここ")
+        state.handleExternalTextChange()
+        state.inputKana("に")
+        XCTAssertEqual(proxy.marked, "ここに")
+    }
+
+    /// After the cursor keys shrank the range, a change in the field does not move the cursor back
+    func testRangeShrunkWithTheCursorKeysStaysAfterAChange() {
+        type("こんにちは")
+        state.moveCursor(-2)
+        state.handleExternalTextChange()
+        XCTAssertEqual(state.targetText, "こんに")
+    }
+
+    func testTappedPosition() {
+        XCTAssertEqual(ComposingCursor.tappedPosition(in: "こんにちは", before: "前こん", after: "にちは後", current: 5), 2)
+        // The field agrees with us
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前こんにちは", after: "後", current: 5))
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前こん", after: "にちは後", current: 2))
+        // The text around the cursor is not the composing text
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前", after: "後", current: 5))
+        // The start and the end are left alone
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前", after: "こんにちは後", current: 5))
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "こんにちは", after: "", current: 3))
+        // Repeated characters: our own place also fits, so nothing moves
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "ここ", before: "ここ", after: "こ", current: 2))
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "あ", before: "", after: "あ", current: 1))
+    }
+
     func testChangeWithTextStillInFieldKeepsComposition() {
         proxy.reset(before: "前")
         type("あい")
