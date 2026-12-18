@@ -72,6 +72,22 @@ int main(int argc, char **argv) {
       kanaria_mozc_reset(mozc);
     }
   }
+  // The reading is taken as typed: repeating a character is not a multi-tap toggle ("、、" is not "。",
+  // "かかく" is not "きく")
+  for (const char *reading : {"、、、", "かかく", "ああ"}) {
+    KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
+    bool kept = false;
+    for (int i = 0; i < candidates.count; ++i) {
+      kept = kept || std::string_view(candidates.items[i].key) == reading;
+    }
+    std::printf("%s: %s (first %s)\n", reading, kept ? "kept" : "NOT kept",
+                candidates.count > 0 ? candidates.items[0].value : "-");
+    if (!kept) {
+      ++failures;
+    }
+    kanaria_mozc_free_candidates(candidates);
+    kanaria_mozc_reset(mozc);
+  }
   if (!kanaria_mozc_set_user_dictionary(mozc, "かなりあ\tKanaria\t名詞\n")) {
     std::fprintf(stderr, "user dictionary failed\n");
     ++failures;
