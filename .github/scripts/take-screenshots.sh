@@ -3,7 +3,8 @@
 # test host, the app's screens in Kanaria.
 # Argument: which iPhone, as a regular expression on the simulator's name ("Pro$" for the medium display,
 # the set App Store Connect requires, "Pro Max$" for the large display).
-# Output: build/screenshots/*.png (named after the attachments, e.g. 01-flick.png)
+# Output: build/screenshots/*.png (named after the attachments, e.g. 01-flick.png), and the keyboard in the other
+# key looks for checking them (not for the App Store) in build/key-styles/*.png (e.g. tile-flick.png)
 set -euo pipefail
 
 DEVICE_PATTERN="${1:?Pass a pattern for the simulator name, such as "Pro Max$"}"
@@ -53,14 +54,15 @@ xcodebuild test-without-building "${destination[@]}" -retry-tests-on-failure -te
   -resultBundlePath build/screenshots.xcresult 2>&1 \
   | grep -E "Test (Case|Suite)|error|XCTAssert" || true
 
-rm -rf build/attachments build/screenshots
-mkdir -p build/screenshots
+rm -rf build/attachments build/screenshots build/key-styles
+mkdir -p build/screenshots build/key-styles
 xcrun xcresulttool export attachments --path build/screenshots.xcresult --output-path build/attachments
 jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/attachments/manifest.json \
   | while IFS=$'\t' read -r file name; do
       base="${name%%_*}"
       base="${base%.png}"
       if [[ "$base" =~ ^[0-9][0-9]-[a-z-]+$ ]]; then cp "build/attachments/$file" "build/screenshots/$base.png"; fi
+      if [[ "$base" =~ ^[a-z]+-(flick|qwerty)$ ]]; then cp "build/attachments/$file" "build/key-styles/$base.png"; fi
     done
 for f in build/screenshots/*.png; do
   echo "$f: $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/ { printf "%s ", $2 }')"

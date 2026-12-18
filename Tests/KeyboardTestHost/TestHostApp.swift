@@ -27,6 +27,8 @@ enum TestSettings {
         defaults.set(recents, forKey: "keyboard.recentEmoji")
 
         KeyboardSettings.accentColor = environment["ACCENT"] ?? KeyboardSettings.defaultAccentColor
+        // KEY_STYLE: standard / tile (how the keys look)
+        KeyboardSettings.keyStyle = environment["KEY_STYLE"].flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) ?? .standard
         KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
         // QWERTY_WIDE_ALIGNMENT: the QWERTY keyboard's position. Follows WIDE_ALIGNMENT if absent
         KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))

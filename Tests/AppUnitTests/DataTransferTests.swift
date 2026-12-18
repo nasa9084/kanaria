@@ -35,8 +35,28 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.qwertyFlickUppercase = false
         KeyboardSettings.halfWidthKatakana = true
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
+        KeyboardSettings.keyStyle = .standard
         SnippetStore.save([])
         UserDictionaryStore.save([])
+    }
+
+    func testKeyStyleIsCarriedOnlyWhenNotStandard() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.keyStyle)
+        KeyboardSettings.keyStyle = .tile
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.keyStyle, "tile")
+        KeyboardSettings.keyStyle = .standard
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.keyStyle, .tile)
+    }
+
+    func testUnknownKeyStyleIsDropped() throws {
+        var settings = KeyboardBackup.Settings(accentColor: nil, wideAlignment: nil, deleteFlickDistance: nil)
+        settings.keyStyle = "glass"
+        let read = try decode(backup(settings: settings))
+        XCTAssertNil(read.settings.keyStyle)
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.keyStyle, .standard)
     }
 
     func testQuickTapTimeIsCarriedOnlyWhenSet() throws {

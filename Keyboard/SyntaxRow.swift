@@ -4,9 +4,10 @@ import SwiftUI
 /// Shown only when the text field asks for a syntax profile (SyntaxProfile.swift). Each key is a flick key
 struct SyntaxRow: View {
     @ObservedObject var state: KeyboardState
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
-        HStack(spacing: KeyboardView.spacing) {
+        HStack(spacing: metrics.spacing) {
             ForEach(state.syntaxKeys) { key in
                 FlickKey(
                     labels: key.labels,
@@ -20,7 +21,7 @@ struct SyntaxRow: View {
                 }
             }
         }
-        .padding(.horizontal, KeyboardView.padding)
-        .padding(.top, KeyboardView.padding)
+        .padding(.horizontal, metrics.padding)
+        .padding(.top, metrics.padding)
     }
 }
