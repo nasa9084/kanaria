@@ -75,4 +75,29 @@ final class MozcEngineTests: XCTestCase {
         }
         XCTAssertTrue(found)
     }
+
+    /// A conversion committed as a whole comes first the next time (ending the composition must not undo what Mozc learned)
+    func testCommittedConversionComesFirstNextTime() throws {
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
+        var composing = ComposingText()
+        composing.insertAtCursorPosition("かんじ", inputStyle: .direct)
+        let before = engine.candidates(for: composing, request: ConversionRequest())
+        let chosen = try XCTUnwrap(
+            before.dropFirst(2).first { candidate in
+                guard case .surfaceCount(3) = candidate.composingCount, case .mozc = candidate.source else {
+                    return false
+                }
+                return candidate.text != "かんじ"
+            },
+            "\(before.prefix(8).map(\.text))"
+        )
+        engine.commit(chosen, learns: true)
+        engine.endComposition()
+
+        let after = engine.candidates(for: composing, request: ConversionRequest())
+        XCTAssertEqual(after.first?.text, chosen.text, "\(after.prefix(8).map(\.text))")
+    }
 }
