@@ -74,14 +74,17 @@ int main(int argc, char **argv) {
   }
   // The reading is taken as typed: repeating a character is not a multi-tap toggle ("、、" is not "。",
   // "かかく" is not "きく")
-  for (const char *reading : {"、、、", "かかく", "ああ"}) {
+  for (const char *reading : {"、、", "、、、", "かかく", "ああ"}) {
     KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
     bool kept = false;
     for (int i = 0; i < candidates.count; ++i) {
       kept = kept || std::string_view(candidates.items[i].key) == reading;
     }
-    std::printf("%s: %s (first %s)\n", reading, kept ? "kept" : "NOT kept",
-                candidates.count > 0 ? candidates.items[0].value : "-");
+    std::printf("%s: %s, %d candidates\n", reading, kept ? "kept" : "NOT kept", candidates.count);
+    for (int i = 0; i < candidates.count && i < 12; ++i) {
+      std::printf("  %d. %s (%s, %d)\n", candidates.items[i].id, candidates.items[i].value,
+                  candidates.items[i].key, candidates.items[i].key_length);
+    }
     if (!kept) {
       ++failures;
     }
