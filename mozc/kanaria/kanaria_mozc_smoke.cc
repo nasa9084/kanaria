@@ -1,6 +1,7 @@
 // Checks the C interface on the build machine: converts a few readings with mozc.data and prints the candidates.
 // Usage: kanaria_mozc_smoke <mozc.data> <profile directory>
 #include <cstdio>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 
@@ -72,25 +73,41 @@ int main(int argc, char **argv) {
       kanaria_mozc_reset(mozc);
     }
   }
-  // The reading is taken as typed: repeating a character is not a multi-tap toggle ("、、" is not "。",
-  // "かかく" is not "きく")
-  for (const char *reading : {"、、", "、、、", "かかく", "ああ"}) {
-    KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
-    bool kept = false;
-    for (int i = 0; i < candidates.count; ++i) {
-      kept = kept || std::string_view(candidates.items[i].key) == reading;
+  // The reading is taken as typed, not through the multi-tap toggle table, where a repeated character moves on to
+  // the next one on its key ("、、" → "。", "、、、" → "？", "かかく" → "きく", "ああ" → "い"). Mozc still reports
+  // the typed reading as the key, so look at the values
+  struct Case {
+    const char *reading;
+    const char *value;
+    bool expected;
+  };
+  const auto check = [&](const char *label, std::initializer_list<Case> cases) {
+    for (const Case &c : cases) {
+      KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, c.reading);
+      bool found = false;
+      for (int i = 0; i < candidates.count; ++i) {
+        found = found || std::string_view(candidates.items[i].value) == c.value;
+      }
+      std::printf("%s: %s %s %s\n", label, c.reading, found ? "has" : "does not have", c.value);
+      for (int i = 0; i < candidates.count && i < 5; ++i) {
+        std::printf("  %d. %s\n", candidates.items[i].id, candidates.items[i].value);
+      }
+      if (found != c.expected) {
+        std::fprintf(stderr, "%s: unexpected for %s\n", label, c.reading);
+        ++failures;
+      }
+      kanaria_mozc_free_candidates(candidates);
+      kanaria_mozc_reset(mozc);
     }
-    std::printf("%s: %s, %d candidates\n", reading, kept ? "kept" : "NOT kept", candidates.count);
-    for (int i = 0; i < candidates.count && i < 12; ++i) {
-      std::printf("  %d. %s (%s, %d)\n", candidates.items[i].id, candidates.items[i].value,
-                  candidates.items[i].key, candidates.items[i].key_length);
-    }
-    if (!kept) {
-      ++failures;
-    }
-    kanaria_mozc_free_candidates(candidates);
-    kanaria_mozc_reset(mozc);
+  };
+  check("as typed", {{"、、", "。", false}, {"、、、", "？", false}, {"かかく", "価格", true}, {"ああ", "い", false}});
+  if (!kanaria_mozc_set_toggle_table(mozc, true)) {
+    std::fprintf(stderr, "toggle table: could not turn it on\n");
+    ++failures;
   }
+  check("toggle table", {{"、、", "。", true}, {"かかく", "菊", true}});
+  kanaria_mozc_set_toggle_table(mozc, false);
+  check("toggle table off again", {{"かかく", "価格", true}});
   if (!kanaria_mozc_set_user_dictionary(mozc, "かなりあ\tKanaria\t名詞\n")) {
     std::fprintf(stderr, "user dictionary failed\n");
     ++failures;
