@@ -396,6 +396,7 @@ final class KeyboardState: ObservableObject {
     func inputKana(_ text: String) {
         playSound(.input)
         resetCompletion()
+        dropCompositionIfFieldWasEmptied()
         composing.insertAtCursorPosition(text, inputStyle: .direct)
         refresh()
     }
@@ -881,6 +882,7 @@ final class KeyboardState: ObservableObject {
     /// Cycle the previous character in the order "small → dakuten → handakuten"
     func modifyLastCharacter() {
         playSound(.input)
+        dropCompositionIfFieldWasEmptied()
         guard isComposing,
               let last = composing.convertTargetBeforeCursor.last,
               let next = KanaTable.nextVariant(of: last)
@@ -892,6 +894,7 @@ final class KeyboardState: ObservableObject {
 
     func delete() {
         playSound(.delete)
+        dropCompositionIfFieldWasEmptied()
         guard isComposing else {
             proxy?.deleteBackward()
             didInsertSpaceAfterCompletion = false
@@ -1144,6 +1147,17 @@ final class KeyboardState: ObservableObject {
                     KeyboardLog.add("入力欄の変化: \(again.summary) → 見直しても空ではないので、入力中の文字を残した")
                 }
             }
+        }
+    }
+
+    /// Before a key changes the composing text: if the app emptied the field and iOS did not tell us
+    /// (or the field still looked non-empty when it did), discard the composing text now.
+    /// Otherwise the next key would put the old composing text back into the field together with the new character
+    private func dropCompositionIfFieldWasEmptied() {
+        guard isComposing else { return }
+        let observation = observeField()
+        if ExternalTextChange.decide(observation) == .discard {
+            discardComposition(observation, note: "（キーを押したときに気づいた）")
         }
     }
 
