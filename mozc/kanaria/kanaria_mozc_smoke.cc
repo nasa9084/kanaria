@@ -1,6 +1,7 @@
 // Checks the C interface on the build machine: converts a few readings with mozc.data and prints the candidates.
 // Usage: kanaria_mozc_smoke <mozc.data> <profile directory>
 #include <cstdio>
+#include <string>
 #include <string_view>
 
 #include "kanaria/kanaria_mozc.h"
@@ -30,6 +31,46 @@ int main(int argc, char **argv) {
       ++failures;
     }
     kanaria_mozc_free_candidates(candidates);
+  }
+  // Learning: a committed candidate that was not first comes first the next time, also after kanaria_mozc_reset
+  // (the keyboard calls it when a composition ends)
+  {
+    const char *reading = "かんじ";
+    KanariaMozcCandidates before = kanaria_mozc_candidates(mozc, reading);
+    // Not one of the first two (the reading itself and what comes first without learning), and one that covers
+    // the whole reading (3 characters)
+    int chosen = -1;
+    for (int i = 2; i < before.count && chosen < 0; ++i) {
+      if (before.items[i].key_length == 3 && std::string_view(before.items[i].value) != reading) {
+        chosen = i;
+      }
+    }
+    std::string value;
+    if (chosen < 0 || !kanaria_mozc_commit(mozc, before.items[chosen].id)) {
+      std::fprintf(stderr, "learning: could not commit a candidate\n");
+      ++failures;
+    } else {
+      value = before.items[chosen].value;
+    }
+    kanaria_mozc_free_candidates(before);
+    kanaria_mozc_reset(mozc);
+    if (!value.empty()) {
+      KanariaMozcCandidates after = kanaria_mozc_candidates(mozc, reading);
+      int place = -1;
+      for (int i = 0; i < after.count; ++i) {
+        if (value == after.items[i].value) {
+          place = i;
+          break;
+        }
+      }
+      std::printf("learning: %s was %d, now %d\n", value.c_str(), chosen, place);
+      if (place < 0 || place >= chosen) {
+        std::fprintf(stderr, "learning: the committed candidate did not move up\n");
+        ++failures;
+      }
+      kanaria_mozc_free_candidates(after);
+      kanaria_mozc_reset(mozc);
+    }
   }
   if (!kanaria_mozc_set_user_dictionary(mozc, "かなりあ\tKanaria\t名詞\n")) {
     std::fprintf(stderr, "user dictionary failed\n");

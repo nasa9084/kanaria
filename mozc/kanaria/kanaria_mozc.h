@@ -41,7 +41,8 @@ void kanaria_mozc_free_candidates(KanariaMozcCandidates candidates);
 // Commit the candidate with this id from the last kanaria_mozc_candidates (Mozc learns it),
 // then forget the composition.
 bool kanaria_mozc_commit(KanariaMozc *mozc, int32_t id);
-// Forget the composition without committing anything.
+// Forget the composition without committing anything. Does nothing when there is none
+// (after a commit it must not undo what Mozc learned from that commit).
 void kanaria_mozc_reset(KanariaMozc *mozc);
 
 // Replace the user dictionary. Lines of "reading<TAB>word<TAB>part of speech" (an empty string deletes it).
