@@ -1127,6 +1127,9 @@ final class KeyboardState: ObservableObject {
     /// discard the composing text. If we did not, the already-sent text would be entered again the next time something is typed
     func handleExternalTextChange() {
         refreshClipboard()
+        #if DEBUG
+        probeField("textDidChange")
+        #endif
         guard isComposing else { return }
         let observation = observeField()
         switch ExternalTextChange.decide(observation) {
@@ -1155,6 +1158,9 @@ final class KeyboardState: ObservableObject {
     /// Otherwise the next key would put the old composing text back into the field together with the new character
     private func reconcileCompositionWithField() {
         guard isComposing else { return }
+        #if DEBUG
+        probeField("キー")
+        #endif
         let observation = observeField()
         if ExternalTextChange.decide(observation) == .discard {
             discardComposition(observation, note: "（キーを押したときに気づいた）")
@@ -1207,6 +1213,25 @@ final class KeyboardState: ObservableObject {
                 + "カーソルの前が入力中の先頭\(head)文字と、後が末尾\(tail)文字と一致（\(difference)）"
         )
     }
+
+    #if DEBUG
+    /// Debug builds only (the E2E tests read these lines): what iOS reports about the field at this moment, lengths only
+    func probeField(_ when: String) {
+        guard isComposing else { return }
+        let before = proxy?.documentContextBeforeInput
+        let after = proxy?.documentContextAfterInput
+        let selected = proxy?.selectedText
+        func length(_ text: String?) -> String { text.map { String($0.count) } ?? "nil" }
+        let target = composing.convertTarget
+        KeyboardLog.add(
+            .conversion,
+            "PROBE \(when): 前\(length(before))・後\(length(after))・選択\(length(selected))、hasText \(proxy?.hasText ?? false)、"
+                + "入力中\(target.count)（カーソル\(composing.convertTargetBeforeCursor.count)）、"
+                + "前が入力中の全部で終わる \((before ?? "").hasSuffix(target))、前が入力中を含む \((before ?? "").contains(target))、"
+                + "後が入力中を含む \((after ?? "").contains(target))、選択が入力中と同じ \(selected == target)"
+        )
+    }
+    #endif
 
     private func observeField() -> ExternalTextChange.Observation {
         ExternalTextChange.Observation(

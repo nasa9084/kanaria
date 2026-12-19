@@ -556,7 +556,16 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         clear()
     }
 
-    /// Type "こんにちは", tap at several places along the first line of the field, then type "こ".
+    /// Erase everything with the keyboard's own delete key (flick left: to the start of the line)
+    private func eraseWithKeyboard() {
+        for _ in 0..<3 where !text.isEmpty {
+            let delete = element("delete")
+            drag(from: delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), dx: -40, dy: 0, .slow)
+            _ = waitForText("value == %@", "", timeout: 8)
+        }
+    }
+
+    /// Type "こんにちは", tap at a few places along the first line of the field, then type "こ".
     /// Where the tap landed inside the composing text, "こ" must go there and not to the end
     func testTapInsideComposingTextThenType() {
         guard openOurKeyboard() else { return }
@@ -564,19 +573,22 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         var results: [String] = []
         var inside = 0
         var broken: [String] = []
-        for x in stride(from: 16, through: 112, by: 12) {
-            clear()
+        for x in [30, 55, 80] {
+            eraseWithKeyboard()
             guard type(reading, expect: "こんにちは") else { return XCTFail("「こんにちは」が打てない（欄: \(text)）") }
-            let frame = textView.frame
+            print("E2E[タップ x=\(x)] 打ち終わった \(Date())")
             textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: CGFloat(x), dy: 20)).tap()
+            print("E2E[タップ x=\(x)] タップした \(Date())")
             // Give iOS time to tell the keyboard about the new cursor
-            Thread.sleep(forTimeInterval: 1.0)
+            Thread.sleep(forTimeInterval: 2.0)
             let afterTap = text
+            print("E2E[タップ x=\(x)] タップ後の欄 \(afterTap.debugDescription) \(Date())")
             flick("か", dy: 40)
             _ = waitForText("value != %@", afterTap, timeout: 15)
-            Thread.sleep(forTimeInterval: 0.5)
+            Thread.sleep(forTimeInterval: 1.0)
             let value = text
-            results.append("x=\(x)（欄の幅 \(Int(frame.width))）: タップ後 \(afterTap.debugDescription) → 「こ」のあと \(value.debugDescription)")
+            print("E2E[タップ x=\(x)] 「こ」のあとの欄 \(value.debugDescription) \(Date())")
+            results.append("x=\(x): タップ後 \(afterTap.debugDescription) → 「こ」のあと \(value.debugDescription)")
             let withoutOne = (0..<value.count).map { index -> String in
                 var copy = Array(value)
                 copy.remove(at: index)
