@@ -589,36 +589,35 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         return (afterTap, afterKey)
     }
 
-    /// A plain UITextView keeps the composing text when tapped and moves its cursor into it:
-    /// "こ" must go where the cursor is, not to the end
-    func testTapInsideComposingTextInPlainTextView() {
+    // What these tests found on the iOS 27.2 simulator (2026-12-19), in a plain UITextView and in SwiftUI's TextEditor alike:
+    // a tap inside the composing text moves the field's selection there, and about 10ms later iOS removes the whole
+    // composing text from the field. The keyboard gets no textDidChange / selectionDidChange for it, and its proxy keeps
+    // saying what it said before (no text before or after the cursor, hasText true). So the keyboard cannot follow the tap.
+    // The next key puts the composing text back with the new character at the end: nothing typed is lost.
+    // The tests keep that last part true, and print what happened so a change in iOS shows up in the log.
+
+    func testTapInsideComposingTextInPlainTextViewLosesNothing() {
         app.terminate()
         app.launchArguments += ["-KanariaPlainTextView"]
         app.launch()
         guard openOurKeyboard() else { return }
         var results: [String] = []
-        var inside = 0
-        for x in [30, 55, 80] {
+        for x in [30, 80] {
             guard let result = tapThenType(x: x, "UITextView") else { return }
             results.append("x=\(x): タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
-            if result.afterKey.count == 6, result.afterKey != "こんにちはこ", result.afterKey != "ここんにちは" {
-                inside += 1
-            }
+            XCTAssertEqual(result.afterKey.count, 6, "「こんにちは」と「こ」の6文字にならない（x=\(x)、欄: \(result.afterKey)）")
+            XCTAssertEqual(result.afterKey.filter { $0 == "こ" }.count, 2, "欄: \(result.afterKey)")
         }
         print("E2E[入力中の文字の中のタップ・UITextView]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
-        XCTAssertGreaterThan(inside, 0, "どの位置をタップしても「こ」が途中に入らない:\n" + results.joined(separator: "\n"))
     }
 
-    /// SwiftUI's TextEditor (the test-typing field as shipped): record what happens to the composing text on a tap
-    func testTapInsideComposingTextInTextEditor() {
+    /// SwiftUI's TextEditor (the test-typing field as shipped)
+    func testTapInsideComposingTextInTextEditorLosesNothing() {
         guard openOurKeyboard() else { return }
-        var results: [String] = []
-        for x in [55] {
-            guard let result = tapThenType(x: x, "TextEditor") else { return }
-            results.append("x=\(x): タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
-        }
-        attachScreen("text-editor-after-key")
-        print("E2E[入力中の文字の中のタップ・TextEditor]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
+        guard let result = tapThenType(x: 55, "TextEditor") else { return }
+        print("E2E[入力中の文字の中のタップ・TextEditor]\nE2E   x=55: タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
+        XCTAssertEqual(result.afterKey.count, 6, "「こんにちは」と「こ」の6文字にならない（欄: \(result.afterKey)）")
+        XCTAssertEqual(result.afterKey.filter { $0 == "こ" }.count, 2, "欄: \(result.afterKey)")
     }
 }
 
