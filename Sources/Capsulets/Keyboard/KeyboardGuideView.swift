@@ -34,8 +34,20 @@ struct KeyboardGuideView: View {
             Form {
                 KeyboardSetupSection(isKeyboardAdded: isKeyboardAdded)
                 Section("試し打ち") {
+                    #if DEBUG
+                    if FieldProbe.usesPlainTextView {
+                        // E2E tests: a plain UITextView (keeps the composing text when tapped, unlike TextEditor)
+                        PlainProbeTextView(text: $text)
+                            .frame(minHeight: 140)
+                    } else {
+                        TextEditor(text: $text)
+                            .frame(minHeight: 140)
+                            .onChange(of: text) { _, new in FieldProbe.log("TextEditor: 文字が変わった（\(new.count)文字）") }
+                    }
+                    #else
                     TextEditor(text: $text)
                         .frame(minHeight: 140)
+                    #endif
                     Button("消去", role: .destructive) { text = "" }
                         .disabled(text.isEmpty)
                 }
@@ -307,3 +319,66 @@ private struct AboutButton: ViewModifier {
             }
     }
 }
+
+#if DEBUG
+/// For the E2E tests of the real keyboard extension: what the text field itself sees (lengths and ranges only),
+/// written to the system log next to the keyboard's lines. Launch with `-KanariaPlainTextView` for a plain UITextView
+enum FieldProbe {
+    static var usesPlainTextView: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaPlainTextView") }
+
+    static func log(_ message: String) {
+        KeyboardLog.add(.conversion, "FIELD \(message)")
+    }
+}
+
+struct PlainProbeTextView: UIViewRepresentable {
+    @Binding var text: String
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.font = .preferredFont(forTextStyle: .body)
+        view.backgroundColor = .clear
+        view.delegate = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        // Only the "消去" button changes the text from outside. Never touch the view while it has composing text
+        if text.isEmpty, !view.text.isEmpty, view.markedTextRange == nil {
+            view.text = ""
+        }
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        let parent: PlainProbeTextView
+
+        init(_ parent: PlainProbeTextView) {
+            self.parent = parent
+        }
+
+        private func describe(_ view: UITextView) -> String {
+            var marked = "なし"
+            if let range = view.markedTextRange {
+                let start = view.offset(from: view.beginningOfDocument, to: range.start)
+                let end = view.offset(from: view.beginningOfDocument, to: range.end)
+                marked = "\(start)..<\(end)"
+            }
+            let selected = view.selectedRange
+            return "全体\((view.text as NSString).length)、入力中の範囲 \(marked)、選択 \(selected.location)..<\(selected.location + selected.length)"
+        }
+
+        func textViewDidChange(_ view: UITextView) {
+            FieldProbe.log("UITextView: 文字が変わった（\(describe(view))）")
+            if view.markedTextRange == nil {
+                parent.text = view.text
+            }
+        }
+
+        func textViewDidChangeSelection(_ view: UITextView) {
+            FieldProbe.log("UITextView: 選択が変わった（\(describe(view))）")
+        }
+    }
+}
+#endif

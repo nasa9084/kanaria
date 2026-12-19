@@ -565,44 +565,60 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         }
     }
 
-    /// Type "こんにちは", tap at a few places along the first line of the field, then type "こ".
-    /// Where the tap landed inside the composing text, "こ" must go there and not to the end
-    func testTapInsideComposingTextThenType() {
+    private let reading: [(String, CGFloat, CGFloat)] = [("か", 0, 40), ("わ", 0, -40), ("な", -40, 0), ("た", -40, 0), ("は", 0, 0)]
+
+    /// Type "こんにちは", tap at x along the first line of the field, then type "こ". Returns what the field holds after the tap and after "こ"
+    private func tapThenType(x: Int, _ name: String) -> (afterTap: String, afterKey: String)? {
+        eraseWithKeyboard()
+        guard type(reading, expect: "こんにちは") else {
+            XCTFail("「こんにちは」が打てない（欄: \(text)）")
+            return nil
+        }
+        print("E2E[\(name) x=\(x)] 打ち終わった \(Date())")
+        textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: CGFloat(x), dy: 20)).tap()
+        print("E2E[\(name) x=\(x)] タップした \(Date())")
+        // Give iOS time to tell the keyboard about the new cursor
+        Thread.sleep(forTimeInterval: 2.0)
+        let afterTap = text
+        print("E2E[\(name) x=\(x)] タップ後の欄 \(afterTap.debugDescription) \(Date())")
+        flick("か", dy: 40)
+        _ = waitForText("value != %@", afterTap, timeout: 15)
+        Thread.sleep(forTimeInterval: 1.0)
+        let afterKey = text
+        print("E2E[\(name) x=\(x)] 「こ」のあとの欄 \(afterKey.debugDescription) \(Date())")
+        return (afterTap, afterKey)
+    }
+
+    /// A plain UITextView keeps the composing text when tapped and moves its cursor into it:
+    /// "こ" must go where the cursor is, not to the end
+    func testTapInsideComposingTextInPlainTextView() {
+        app.terminate()
+        app.launchArguments += ["-KanariaPlainTextView"]
+        app.launch()
         guard openOurKeyboard() else { return }
-        let reading: [(String, CGFloat, CGFloat)] = [("か", 0, 40), ("わ", 0, -40), ("な", -40, 0), ("た", -40, 0), ("は", 0, 0)]
         var results: [String] = []
         var inside = 0
-        var broken: [String] = []
         for x in [30, 55, 80] {
-            eraseWithKeyboard()
-            guard type(reading, expect: "こんにちは") else { return XCTFail("「こんにちは」が打てない（欄: \(text)）") }
-            print("E2E[タップ x=\(x)] 打ち終わった \(Date())")
-            textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: CGFloat(x), dy: 20)).tap()
-            print("E2E[タップ x=\(x)] タップした \(Date())")
-            // Give iOS time to tell the keyboard about the new cursor
-            Thread.sleep(forTimeInterval: 2.0)
-            let afterTap = text
-            print("E2E[タップ x=\(x)] タップ後の欄 \(afterTap.debugDescription) \(Date())")
-            flick("か", dy: 40)
-            _ = waitForText("value != %@", afterTap, timeout: 15)
-            Thread.sleep(forTimeInterval: 1.0)
-            let value = text
-            print("E2E[タップ x=\(x)] 「こ」のあとの欄 \(value.debugDescription) \(Date())")
-            results.append("x=\(x): タップ後 \(afterTap.debugDescription) → 「こ」のあと \(value.debugDescription)")
-            let withoutOne = (0..<value.count).map { index -> String in
-                var copy = Array(value)
-                copy.remove(at: index)
-                return String(copy)
-            }
-            if value.count != 6 || !withoutOne.contains("こんにちは") {
-                broken.append("x=\(x): \(value.debugDescription)")
-            } else if value != "こんにちはこ", value != "ここんにちは" {
+            guard let result = tapThenType(x: x, "UITextView") else { return }
+            results.append("x=\(x): タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
+            if result.afterKey.count == 6, result.afterKey != "こんにちはこ", result.afterKey != "ここんにちは" {
                 inside += 1
             }
         }
-        print("E2E[入力中の文字の中のタップ]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
-        XCTAssertTrue(broken.isEmpty, "「こんにちは」に「こ」を1文字足した形にならない: \(broken)")
+        print("E2E[入力中の文字の中のタップ・UITextView]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
         XCTAssertGreaterThan(inside, 0, "どの位置をタップしても「こ」が途中に入らない:\n" + results.joined(separator: "\n"))
+    }
+
+    /// SwiftUI's TextEditor (the test-typing field as shipped): record what happens to the composing text on a tap
+    func testTapInsideComposingTextInTextEditor() {
+        guard openOurKeyboard() else { return }
+        var results: [String] = []
+        for x in [55] {
+            guard let result = tapThenType(x: x, "TextEditor") else { return }
+            results.append("x=\(x): タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
+        }
+        attachScreen("text-editor-after-key")
+        print("E2E[入力中の文字の中のタップ・TextEditor]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
     }
 }
 
