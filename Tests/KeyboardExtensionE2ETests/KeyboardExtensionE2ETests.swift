@@ -546,6 +546,81 @@ final class KeyboardExtensionFlickE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
+/// Tapping inside the composing text (suite extension-e2e-cursor): the next character goes where the field's cursor is
+final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
+    /// Even when only this class is run, do the extension's first launch here
+    func test0WarmUpKeyboard() {
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
+        flick("あ")
+        XCTAssertTrue(waitForText("value == %@", "あ", timeout: 30), "最初の 1 文字が入らない（欄: \(text)）")
+        clear()
+    }
+
+    /// Erase everything with the keyboard's own delete key (flick left: to the start of the line)
+    private func eraseWithKeyboard() {
+        for _ in 0..<3 where !text.isEmpty {
+            let delete = element("delete")
+            drag(from: delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), dx: -40, dy: 0, .slow)
+            _ = waitForText("value == %@", "", timeout: 8)
+        }
+    }
+
+    private let reading: [(String, CGFloat, CGFloat)] = [("か", 0, 40), ("わ", 0, -40), ("な", -40, 0), ("た", -40, 0), ("は", 0, 0)]
+
+    /// Type "こんにちは", tap at x along the first line of the field, then type "こ". Returns what the field holds after the tap and after "こ"
+    private func tapThenType(x: Int, _ name: String) -> (afterTap: String, afterKey: String)? {
+        eraseWithKeyboard()
+        guard type(reading, expect: "こんにちは") else {
+            XCTFail("「こんにちは」が打てない（欄: \(text)）")
+            return nil
+        }
+        print("E2E[\(name) x=\(x)] 打ち終わった \(Date())")
+        textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: CGFloat(x), dy: 20)).tap()
+        print("E2E[\(name) x=\(x)] タップした \(Date())")
+        // Give iOS time to tell the keyboard about the new cursor
+        Thread.sleep(forTimeInterval: 2.0)
+        let afterTap = text
+        print("E2E[\(name) x=\(x)] タップ後の欄 \(afterTap.debugDescription) \(Date())")
+        flick("か", dy: 40)
+        _ = waitForText("value != %@", afterTap, timeout: 15)
+        Thread.sleep(forTimeInterval: 1.0)
+        let afterKey = text
+        print("E2E[\(name) x=\(x)] 「こ」のあとの欄 \(afterKey.debugDescription) \(Date())")
+        return (afterTap, afterKey)
+    }
+
+    // What these tests found on the iOS 27.2 simulator (2026-12-19), in a plain UITextView and in SwiftUI's TextEditor alike:
+    // a tap inside the composing text moves the field's selection there, and about 10ms later iOS removes the whole
+    // composing text from the field. The keyboard gets no textDidChange / selectionDidChange for it, and its proxy keeps
+    // saying what it said before (no text before or after the cursor, hasText true). So the keyboard cannot follow the tap.
+    // The next key puts the composing text back with the new character at the end: nothing typed is lost.
+    // The tests keep that last part true, and print what happened so a change in iOS shows up in the log.
+
+    func testTapInsideComposingTextInPlainTextViewLosesNothing() {
+        app.terminate()
+        app.launchArguments += ["-KanariaPlainTextView"]
+        app.launch()
+        guard openOurKeyboard() else { return }
+        var results: [String] = []
+        for x in [30, 80] {
+            guard let result = tapThenType(x: x, "UITextView") else { return }
+            results.append("x=\(x): タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
+            XCTAssertEqual(result.afterKey.count, 6, "「こんにちは」と「こ」の6文字にならない（x=\(x)、欄: \(result.afterKey)）")
+            XCTAssertEqual(result.afterKey.filter { $0 == "こ" }.count, 2, "欄: \(result.afterKey)")
+        }
+        print("E2E[入力中の文字の中のタップ・UITextView]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
+    }
+
+    /// SwiftUI's TextEditor (the test-typing field as shipped)
+    func testTapInsideComposingTextInTextEditorLosesNothing() {
+        guard openOurKeyboard() else { return }
+        guard let result = tapThenType(x: 55, "TextEditor") else { return }
+        print("E2E[入力中の文字の中のタップ・TextEditor]\nE2E   x=55: タップ後 \(result.afterTap.debugDescription) → 「こ」のあと \(result.afterKey.debugDescription)")
+        XCTAssertEqual(result.afterKey.count, 6, "「こんにちは」と「こ」の6文字にならない（欄: \(result.afterKey)）")
+        XCTAssertEqual(result.afterKey.filter { $0 == "こ" }.count, 2, "欄: \(result.afterKey)")
+    }
+}
+
 /// User dictionary test (suite extension-e2e-dictionary).
 /// Register a word in the app's "Register words" (the only keyboard usable in the simulator is Kanaria's, so
 /// the text field is also typed with this keyboard), then type the reading in the test-typing field and check that the registered word appears as a candidate

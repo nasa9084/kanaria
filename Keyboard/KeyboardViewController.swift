@@ -195,6 +195,18 @@ final class KeyboardViewController: UIInputViewController {
         state?.prepareSyntax(for: textDocumentProxy.textContentType??.rawValue)
     }
 
+    #if DEBUG
+    override func selectionDidChange(_ textInput: (any UITextInput)?) {
+        super.selectionDidChange(textInput)
+        state?.probeField("selectionDidChange")
+    }
+
+    override func textWillChange(_ textInput: (any UITextInput)?) {
+        super.textWillChange(textInput)
+        state?.probeField("textWillChange")
+    }
+    #endif
+
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         // On devices without a home button iOS shows the globe key below, so we do not show our own.
