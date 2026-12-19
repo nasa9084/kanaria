@@ -1167,17 +1167,45 @@ final class KeyboardState: ObservableObject {
     /// move ours to the same place, so the next character goes where the cursor is shown (not to the end).
     /// From there it behaves like the cursor keys: the part before the cursor is the range to convert
     private func followCursorInComposingText() {
-        guard isComposing, selectedCandidate == nil, (proxy?.selectedText ?? "").isEmpty else { return }
+        guard isComposing else { return }
         let current = composing.convertTargetBeforeCursor.count
+        let before = proxy?.documentContextBeforeInput ?? ""
+        let after = proxy?.documentContextAfterInput ?? ""
+        let selected = proxy?.selectedText ?? ""
+        noteFieldAroundComposingText(before: before, after: after, selected: selected, current: current)
+        guard selectedCandidate == nil, selected.isEmpty else { return }
         guard let position = ComposingCursor.tappedPosition(
-            in: composing.convertTarget,
-            before: proxy?.documentContextBeforeInput ?? "",
-            after: proxy?.documentContextAfterInput ?? "",
-            current: current
+            in: composing.convertTarget, before: before, after: after, current: current
         ) else { return }
         guard composing.moveCursorFromCursorPosition(count: position - current) != 0 else { return }
         KeyboardLog.add("入力中の文字の中をタップされたので、カーソルを合わせた（\(current)文字目 → \(position)文字目）")
         refresh()
+    }
+
+    /// The last way the field differed from our composing text that was written to the log (nil: it agreed)
+    private var notedFieldDifference: String?
+
+    /// Write to the log how the text around the field's cursor lines up with the composing text, when it is not
+    /// "everything before the cursor, nothing selected" (lengths only, never the text). Only when the way it differs
+    /// changes, so ordinary typing adds no lines
+    private func noteFieldAroundComposingText(before: String, after: String, selected: String, current: Int) {
+        let characters = Array(composing.convertTarget)
+        let count = characters.count
+        let head = (0...count).last { before.hasSuffix(String(characters[..<$0])) || $0 == 0 } ?? 0
+        let tail = (0...count).last { after.hasPrefix(String(characters[(count - $0)...])) || $0 == 0 } ?? 0
+        let selectedInside = !selected.isEmpty && composing.convertTarget.contains(selected)
+        if head == count, selected.isEmpty, current == count {
+            notedFieldDifference = nil
+            return
+        }
+        func kind(_ length: Int) -> String { length == 0 ? "なし" : (length == count ? "全部" : "一部") }
+        let difference = "前\(kind(head))・後\(kind(tail))・選択\(selected.isEmpty ? "なし" : (selectedInside ? "入力中の文字の一部" : "ほかの文字"))・カーソル\(current == count ? "末尾" : "途中")"
+        guard difference != notedFieldDifference else { return }
+        notedFieldDifference = difference
+        KeyboardLog.add(
+            "入力中の文字と入力欄: 入力中\(count)文字（カーソル\(current)文字目）、入力欄は前\(before.count)・後\(after.count)・選択\(selected.count)文字。"
+                + "カーソルの前が入力中の先頭\(head)文字と、後が末尾\(tail)文字と一致（\(difference)）"
+        )
     }
 
     private func observeField() -> ExternalTextChange.Observation {

@@ -546,6 +546,54 @@ final class KeyboardExtensionFlickE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
+/// Tapping inside the composing text (suite extension-e2e-cursor): the next character goes where the field's cursor is
+final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
+    /// Even when only this class is run, do the extension's first launch here
+    func test0WarmUpKeyboard() {
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
+        flick("あ")
+        XCTAssertTrue(waitForText("value == %@", "あ", timeout: 30), "最初の 1 文字が入らない（欄: \(text)）")
+        clear()
+    }
+
+    /// Type "こんにちは", tap at several places along the first line of the field, then type "こ".
+    /// Where the tap landed inside the composing text, "こ" must go there and not to the end
+    func testTapInsideComposingTextThenType() {
+        guard openOurKeyboard() else { return }
+        let reading: [(String, CGFloat, CGFloat)] = [("か", 0, 40), ("わ", 0, -40), ("な", -40, 0), ("た", -40, 0), ("は", 0, 0)]
+        var results: [String] = []
+        var inside = 0
+        var broken: [String] = []
+        for x in stride(from: 16, through: 112, by: 12) {
+            clear()
+            guard type(reading, expect: "こんにちは") else { return XCTFail("「こんにちは」が打てない（欄: \(text)）") }
+            let frame = textView.frame
+            textView.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: CGFloat(x), dy: 20)).tap()
+            // Give iOS time to tell the keyboard about the new cursor
+            Thread.sleep(forTimeInterval: 1.0)
+            let afterTap = text
+            flick("か", dy: 40)
+            _ = waitForText("value != %@", afterTap, timeout: 15)
+            Thread.sleep(forTimeInterval: 0.5)
+            let value = text
+            results.append("x=\(x)（欄の幅 \(Int(frame.width))）: タップ後 \(afterTap.debugDescription) → 「こ」のあと \(value.debugDescription)")
+            let withoutOne = (0..<value.count).map { index -> String in
+                var copy = Array(value)
+                copy.remove(at: index)
+                return String(copy)
+            }
+            if value.count != 6 || !withoutOne.contains("こんにちは") {
+                broken.append("x=\(x): \(value.debugDescription)")
+            } else if value != "こんにちはこ", value != "ここんにちは" {
+                inside += 1
+            }
+        }
+        print("E2E[入力中の文字の中のタップ]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
+        XCTAssertTrue(broken.isEmpty, "「こんにちは」に「こ」を1文字足した形にならない: \(broken)")
+        XCTAssertGreaterThan(inside, 0, "どの位置をタップしても「こ」が途中に入らない:\n" + results.joined(separator: "\n"))
+    }
+}
+
 /// User dictionary test (suite extension-e2e-dictionary).
 /// Register a word in the app's "Register words" (the only keyboard usable in the simulator is Kanaria's, so
 /// the text field is also typed with this keyboard), then type the reading in the test-typing field and check that the registered word appears as a candidate
