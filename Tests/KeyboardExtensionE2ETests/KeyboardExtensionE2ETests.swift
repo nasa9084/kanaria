@@ -111,7 +111,12 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
         if button.exists, button.isEnabled {
             button.tap()
         }
-        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '' OR value == nil"), object: textView)], timeout: 5)
+        let cleared = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '' OR value == nil"), object: textView)], timeout: 5)
+        if cleared != .completed {
+            // The next check would then fail on the leftover text, so say why here
+            print("E2E[消去] 欄が空にならない（ボタン \(button.exists ? "\(button.frame)" : "なし")、欄 \(text.debugDescription)）")
+            attachScreen("not-cleared")
+        }
     }
 
     func flick(_ key: String, dx: CGFloat = 0, dy: CGFloat = 0) {

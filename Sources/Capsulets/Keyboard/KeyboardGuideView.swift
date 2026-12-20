@@ -34,7 +34,7 @@ struct KeyboardGuideView: View {
         NavigationStack {
             Form {
                 KeyboardSetupSection(isKeyboardAdded: isKeyboardAdded)
-                Section("試し打ち") {
+                Section {
                     #if DEBUG
                     if FieldProbe.usesPlainTextView {
                         // E2E tests: a plain UITextView (keeps the composing text when tapped, unlike TextEditor)
@@ -49,8 +49,14 @@ struct KeyboardGuideView: View {
                     TextEditor(text: $text)
                         .frame(minHeight: 140)
                     #endif
-                    Button("消去", role: .destructive) { text = "" }
-                        .disabled(text.isEmpty)
+                } header: {
+                    // The clear button sits above the field: below it, the keyboard covers it while typing
+                    HStack {
+                        Text("試し打ち")
+                        Spacer()
+                        Button("消去", role: .destructive) { text = "" }
+                            .disabled(text.isEmpty)
+                    }
                 }
                 Section {
                     NavigationLink("定型文") {
