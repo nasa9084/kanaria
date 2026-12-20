@@ -7,6 +7,7 @@
 #   ui          keyboard-ui and app-ui
 #   app-launch  launch check of Kanaria itself (KeyboardAppUITests). Built with a separate scheme, KeyboardAppTests
 #   extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary  only the tappable part of extension-e2e / the flick test up to the neighboring key / the user dictionary test
+#   extension-e2e-cursor  taps inside the composing text
 #   extension-e2e-lexicon  probe: register words in the simulator's user dictionary (and contacts), then log what the keyboard gets
 #               from requestSupplementaryLexicon, with Full Access off and on (the lines go to the job summary)
 #   extension-e2e uses the real keyboard extension in Kanaria's text field (scheme ExtensionE2E). Enable the keyboard in the simulator settings before running
@@ -19,7 +20,7 @@ for name in "$@"; do
   case "$name" in
     ui) suites+=(keyboard-ui app-ui) ;;
     all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e) ;;
-    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-lexicon) suites+=("$name") ;;
+    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-lexicon) suites+=("$name") ;;
     *) echo "知らないスイート: $name" >&2; exit 2 ;;
   esac
 done
@@ -39,6 +40,7 @@ only_testing() {
     extension-e2e-touch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionE2ETests" ;;
     extension-e2e-flick) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionFlickE2ETests" ;;
     extension-e2e-dictionary) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionUserDictionaryE2ETests" ;;
+    extension-e2e-cursor) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCursorE2ETests" ;;
     extension-e2e-lexicon-seed) echo "-only-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests" ;;
     extension-e2e-lexicon) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests" ;;
     extension-e2e-lexicon-full-access) echo "-only-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests" ;;

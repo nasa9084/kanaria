@@ -173,7 +173,7 @@ final class KeyboardState: ObservableObject {
     /// Create the conversion engine chosen in the settings. If Mozc cannot start (no data in this build), azooKey is used
     private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
         if kind == .mozc {
-            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory) {
+            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory, usesToggleTable: KeyboardSettings.mozcToggleTable) {
                 return (mozc, .mozc)
             }
             KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
@@ -273,6 +273,13 @@ final class KeyboardState: ObservableObject {
                 Self.sharedConverterKind = nil
                 Self.importedUserDictionary = nil
                 KeyboardLog.add("変換エンジンを切り替える（\(current.rawValue) → \(engine.rawValue)）")
+            }
+        }
+        let toggleTable = KeyboardSettings.mozcToggleTable
+        Self.converterQueue.sync {
+            // Mozc's toggle table setting applies from the next reading (it does not need a new engine)
+            if !composing, let mozc = converterStorage as? MozcEngine {
+                mozc.usesToggleTable = toggleTable
             }
         }
         Self.converterQueue.sync {
@@ -396,6 +403,7 @@ final class KeyboardState: ObservableObject {
     func inputKana(_ text: String) {
         playSound(.input)
         resetCompletion()
+        reconcileCompositionWithField()
         composing.insertAtCursorPosition(text, inputStyle: .direct)
         refresh()
     }
@@ -717,7 +725,7 @@ final class KeyboardState: ObservableObject {
         let text = shift == .off ? key : key.uppercased()
         let word = englishWord
         // If punctuation is typed right after a space inserted by completion, remove the space (do not produce "word .")
-        if didInsertSpaceAfterCompletion, ".,?!:;".contains(key) {
+        if didInsertSpaceAfterCompletion, ".,?!:;".contains(key), textBeforeCursorEnds(with: " ") {
             proxy?.deleteBackward()
         }
         inputDirect(text)
@@ -737,6 +745,10 @@ final class KeyboardState: ObservableObject {
         guard completions.indices.contains(index) else { return }
         playSound(.function)
         if emojiMatches.indices.contains(index), let query = emojiQuery {
+            guard textBeforeCursorEnds(with: ":" + query) else {
+                dropStaleCompletion()
+                return
+            }
             // Replace ":name" with the emoji
             let emoji = emojiMatches[index].emoji
             for _ in 0..<(query.count + 1) {
@@ -747,6 +759,10 @@ final class KeyboardState: ObservableObject {
             resetCompletion()
             return
         }
+        guard textBeforeCursorEnds(with: englishWord) else {
+            dropStaleCompletion()
+            return
+        }
         let completion = completions[index]
         for _ in 0..<englishWord.count {
             proxy?.deleteBackward()
@@ -754,6 +770,25 @@ final class KeyboardState: ObservableObject {
         proxy?.insertText(completion + " ")
         resetCompletion()
         didInsertSpaceAfterCompletion = true
+    }
+
+    /// Whether the text just before the cursor is still what the keyboard typed there.
+    /// The word being typed is counted from the keys, so it goes stale when the cursor is moved by tapping in the text
+    /// field (or the app rewrites the text): replacing it then would delete other text. Compared case-insensitively,
+    /// since a field may capitalize what was typed. When iOS gives no text at all, it cannot be checked and is trusted
+    private func textBeforeCursorEnds(with suffix: String) -> Bool {
+        guard let before = proxy?.documentContextBeforeInput else { return true }
+        return before.lowercased().hasSuffix(suffix.lowercased())
+    }
+
+    /// The completions on screen no longer match the text before the cursor: drop them without touching the text,
+    /// and read the word at the cursor again
+    private func dropStaleCompletion() {
+        KeyboardLog.add("補完のタップを無視（カーソルの前の文字が、打った文字と違う）")
+        resetCompletion()
+        if layout == .qwerty, tab == .english {
+            reloadEnglishWord()
+        }
     }
 
     private func resetCompletion(keepsEmojiQuery: Bool = false) {
@@ -854,6 +889,7 @@ final class KeyboardState: ObservableObject {
     /// Cycle the previous character in the order "small → dakuten → handakuten"
     func modifyLastCharacter() {
         playSound(.input)
+        reconcileCompositionWithField()
         guard isComposing,
               let last = composing.convertTargetBeforeCursor.last,
               let next = KanaTable.nextVariant(of: last)
@@ -865,6 +901,7 @@ final class KeyboardState: ObservableObject {
 
     func delete() {
         playSound(.delete)
+        reconcileCompositionWithField()
         guard isComposing else {
             proxy?.deleteBackward()
             didInsertSpaceAfterCompletion = false
@@ -1097,11 +1134,14 @@ final class KeyboardState: ObservableObject {
     /// discard the composing text. If we did not, the already-sent text would be entered again the next time something is typed
     func handleExternalTextChange() {
         refreshClipboard()
+        #if DEBUG
+        probeField("textDidChange")
+        #endif
         guard isComposing else { return }
         let observation = observeField()
         switch ExternalTextChange.decide(observation) {
         case .keep:
-            return
+            followCursorInComposingText()
         case .discard:
             discardComposition(observation, note: "")
         case .recheck:
@@ -1119,6 +1159,86 @@ final class KeyboardState: ObservableObject {
             }
         }
     }
+
+    /// Before a key changes the composing text: if the app emptied the field and iOS did not tell us
+    /// (or the field still looked non-empty when it did), discard the composing text now.
+    /// Otherwise the next key would put the old composing text back into the field together with the new character
+    private func reconcileCompositionWithField() {
+        guard isComposing else { return }
+        #if DEBUG
+        probeField("キー")
+        #endif
+        let observation = observeField()
+        if ExternalTextChange.decide(observation) == .discard {
+            discardComposition(observation, note: "（キーを押したときに気づいた）")
+        } else {
+            followCursorInComposingText()
+        }
+    }
+
+    /// When the user tapped inside the composing text, the field's cursor is there but ours is not:
+    /// move ours to the same place, so the next character goes where the cursor is shown (not to the end).
+    /// From there it behaves like the cursor keys: the part before the cursor is the range to convert
+    private func followCursorInComposingText() {
+        guard isComposing else { return }
+        let current = composing.convertTargetBeforeCursor.count
+        let before = proxy?.documentContextBeforeInput ?? ""
+        let after = proxy?.documentContextAfterInput ?? ""
+        let selected = proxy?.selectedText ?? ""
+        noteFieldAroundComposingText(before: before, after: after, selected: selected, current: current)
+        guard selectedCandidate == nil, selected.isEmpty else { return }
+        guard let position = ComposingCursor.tappedPosition(
+            in: composing.convertTarget, before: before, after: after, current: current
+        ) else { return }
+        guard composing.moveCursorFromCursorPosition(count: position - current) != 0 else { return }
+        KeyboardLog.add("入力中の文字の中をタップされたので、カーソルを合わせた（\(current)文字目 → \(position)文字目）")
+        refresh()
+    }
+
+    /// The last way the field differed from our composing text that was written to the log (nil: it agreed)
+    private var notedFieldDifference: String?
+
+    /// Write to the log how the text around the field's cursor lines up with the composing text, when it is not
+    /// "everything before the cursor, nothing selected" (lengths only, never the text). Only when the way it differs
+    /// changes, so ordinary typing adds no lines
+    private func noteFieldAroundComposingText(before: String, after: String, selected: String, current: Int) {
+        let characters = Array(composing.convertTarget)
+        let count = characters.count
+        let head = (0...count).last { before.hasSuffix(String(characters[..<$0])) || $0 == 0 } ?? 0
+        let tail = (0...count).last { after.hasPrefix(String(characters[(count - $0)...])) || $0 == 0 } ?? 0
+        let selectedInside = !selected.isEmpty && composing.convertTarget.contains(selected)
+        if head == count, selected.isEmpty, current == count {
+            notedFieldDifference = nil
+            return
+        }
+        func kind(_ length: Int) -> String { length == 0 ? "なし" : (length == count ? "全部" : "一部") }
+        let difference = "前\(kind(head))・後\(kind(tail))・選択\(selected.isEmpty ? "なし" : (selectedInside ? "入力中の文字の一部" : "ほかの文字"))・カーソル\(current == count ? "末尾" : "途中")"
+        guard difference != notedFieldDifference else { return }
+        notedFieldDifference = difference
+        KeyboardLog.add(
+            "入力中の文字と入力欄: 入力中\(count)文字（カーソル\(current)文字目）、入力欄は前\(before.count)・後\(after.count)・選択\(selected.count)文字。"
+                + "カーソルの前が入力中の先頭\(head)文字と、後が末尾\(tail)文字と一致（\(difference)）"
+        )
+    }
+
+    #if DEBUG
+    /// Debug builds only (the E2E tests read these lines): what iOS reports about the field at this moment, lengths only
+    func probeField(_ when: String) {
+        guard isComposing else { return }
+        let before = proxy?.documentContextBeforeInput
+        let after = proxy?.documentContextAfterInput
+        let selected = proxy?.selectedText
+        func length(_ text: String?) -> String { text.map { String($0.count) } ?? "nil" }
+        let target = composing.convertTarget
+        KeyboardLog.add(
+            .conversion,
+            "PROBE \(when): 前\(length(before))・後\(length(after))・選択\(length(selected))、hasText \(proxy?.hasText ?? false)、"
+                + "入力中\(target.count)（カーソル\(composing.convertTargetBeforeCursor.count)）、"
+                + "前が入力中の全部で終わる \((before ?? "").hasSuffix(target))、前が入力中を含む \((before ?? "").contains(target))、"
+                + "後が入力中を含む \((after ?? "").contains(target))、選択が入力中と同じ \(selected == target)"
+        )
+    }
+    #endif
 
     private func observeField() -> ExternalTextChange.Observation {
         ExternalTextChange.Observation(
@@ -1308,6 +1428,30 @@ enum ExternalTextChange {
         // If there is selected text (such as a part added by completion), it is not empty
         guard observation.selectedLength == 0, !observation.hasText else { return .recheck }
         return .discard
+    }
+}
+
+/// Where the field's cursor sits inside the composing text (independent of the screen, so it can be unit tested)
+enum ComposingCursor {
+    /// The number of characters of `text` before the field's cursor, when the cursor is strictly inside the composing
+    /// text and not where ours (`current`) already is. nil when the field agrees with us, or when it is not clear:
+    /// the text around the cursor does not line up with the composing text, or lines up in more than one place
+    static func tappedPosition(in text: String, before: String, after: String, current: Int) -> Int? {
+        let characters = Array(text)
+        guard characters.count > 1 else { return nil }
+        var inside: [Int] = []
+        for position in 0...characters.count {
+            let head = String(characters[..<position])
+            let tail = String(characters[position...])
+            guard head.isEmpty || before.hasSuffix(head), tail.isEmpty || after.hasPrefix(tail) else { continue }
+            if position == current {
+                return nil
+            }
+            if position > 0, position < characters.count {
+                inside.append(position)
+            }
+        }
+        return inside.count == 1 ? inside[0] : nil
     }
 }
 
