@@ -75,4 +75,52 @@ final class MozcEngineTests: XCTestCase {
         }
         XCTAssertTrue(found)
     }
+
+    /// A conversion committed as a whole comes first the next time (ending the composition must not undo what Mozc learned)
+    func testCommittedConversionComesFirstNextTime() throws {
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
+        var composing = ComposingText()
+        composing.insertAtCursorPosition("かんじ", inputStyle: .direct)
+        let before = engine.candidates(for: composing, request: ConversionRequest())
+        let chosen = try XCTUnwrap(
+            before.dropFirst(2).first { candidate in
+                guard case .surfaceCount(3) = candidate.composingCount, case .mozc = candidate.source else {
+                    return false
+                }
+                return candidate.text != "かんじ"
+            },
+            "\(before.prefix(8).map(\.text))"
+        )
+        engine.commit(chosen, learns: true)
+        engine.endComposition()
+
+        let after = engine.candidates(for: composing, request: ConversionRequest())
+        XCTAssertEqual(after.first?.text, chosen.text, "\(after.prefix(8).map(\.text))")
+    }
+
+    /// Repeated characters are converted as typed, unless Mozc's toggle table is turned on ("、、" → "。", "かかく" → "菊")
+    func testToggleTableIsOffUnlessTurnedOn() throws {
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
+        func texts(_ reading: String) -> [String] {
+            var composing = ComposingText()
+            composing.insertAtCursorPosition(reading, inputStyle: .direct)
+            defer { engine.endComposition() }
+            return engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+        }
+        XCTAssertFalse(texts("、、").contains("。"), "\(texts("、、").prefix(8))")
+        XCTAssertTrue(texts("かかく").contains("価格"), "\(texts("かかく").prefix(8))")
+
+        engine.usesToggleTable = true
+        XCTAssertTrue(texts("、、").contains("。"), "\(texts("、、").prefix(8))")
+        XCTAssertTrue(texts("かかく").contains("菊"), "\(texts("かかく").prefix(8))")
+
+        engine.usesToggleTable = false
+        XCTAssertTrue(texts("かかく").contains("価格"), "\(texts("かかく").prefix(8))")
+    }
 }

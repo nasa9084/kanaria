@@ -218,6 +218,25 @@ final class AzooKeyEngine: ConversionEngine {
         return origins.isEmpty ? "辞書" : origins.sorted().joined(separator: "・")
     }
 
+    /// The reading (katakana) of a candidate, joined from its words (for tests)
+    static func reading(of candidate: ConversionCandidate) -> String {
+        guard case let .azooKey(candidate) = candidate.source else { return "" }
+        return candidate.data.map(\.ruby).joined()
+    }
+
+    /// Whether a candidate has a word from learning (for tests)
+    static func isLearned(_ candidate: ConversionCandidate) -> Bool {
+        guard case let .azooKey(candidate) = candidate.source else { return false }
+        return candidate.data.contains { $0.metadata.contains(.isLearned) }
+    }
+
+    /// Candidates for kana typed into a new composing text (for tests)
+    func candidates(typing kana: String, request: ConversionRequest) -> [ConversionCandidate] {
+        var composing = ComposingText()
+        composing.insertAtCursorPosition(kana, inputStyle: .direct)
+        return candidates(for: composing, request: request)
+    }
+
     /// Whether a candidate's reading (katakana, from the dictionary) is the typed kana or the start of it
     /// (a candidate may convert only the first part). False for an empty reading
     static func reading(_ ruby: String, fits typed: String) -> Bool {
@@ -258,6 +277,11 @@ final class AzooKeyEngine: ConversionEngine {
 
     func saveLearning() {
         correcting.commitUpdateLearningData()
+        // The exact converter reads the same learning files, but it keeps the index (LOUDS) of the learned words that it
+        // read first, while it reads the words themselves from the file each time. After the correcting converter has
+        // rewritten the files, that old index points at other words, so learned words with unrelated readings came up
+        // (それだと → できたっぽい). Its own save writes nothing (it only reads learning) and makes it read the index again
+        exactStorage?.commitUpdateLearningData()
     }
 
     func resetLearning() {

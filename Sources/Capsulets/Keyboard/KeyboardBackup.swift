@@ -28,6 +28,8 @@ struct KeyboardBackup: Codable, Equatable {
         var flickDistanceOverrides: [String: Double]? = nil
         /// The time (ms) within which letting go counts as a tap (QuickTap; older files do not have it)
         var quickTapTime: Double? = nil
+        /// Half-width katakana candidates, only when turned off (older files do not have it)
+        var halfWidthKatakana: Bool? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -68,7 +70,8 @@ struct KeyboardBackup: Codable, Equatable {
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
                 flickDistance: KeyboardSettings.flickDistance == FlickSensitivity.defaultDistance ? nil : KeyboardSettings.flickDistance,
                 flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides,
-                quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime
+                quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime,
+                halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -184,6 +187,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let uppercase = settings.qwertyFlickUppercase {
             KeyboardSettings.qwertyFlickUppercase = uppercase
+        }
+        if let halfWidth = settings.halfWidthKatakana {
+            KeyboardSettings.halfWidthKatakana = halfWidth
         }
     }
 }

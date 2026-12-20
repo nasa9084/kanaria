@@ -240,6 +240,92 @@ final class ExternalTextChangeTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.committed, "う")
     }
 
+    /// The app emptied the field without iOS telling the keyboard (seen in a chat app's input field):
+    /// the next key starts over instead of putting the old composing text back
+    func testFieldClearedWithoutNoticeIsNoticedAtTheNextKey() {
+        type("あい")
+        proxy.clearByHostApp()
+        state.inputKana("う")
+        XCTAssertEqual(proxy.marked, "う")
+        XCTAssertEqual(proxy.committed, "")
+    }
+
+    func testDeleteAfterFieldClearedWithoutNoticePutsNothingBack() {
+        type("あい")
+        proxy.clearByHostApp()
+        state.delete()
+        XCTAssertFalse(state.isComposing)
+        XCTAssertEqual(proxy.marked, "")
+        XCTAssertEqual(proxy.committed, "")
+    }
+
+    func testModifierAfterFieldClearedWithoutNoticePutsNothingBack() {
+        type("あい")
+        proxy.clearByHostApp()
+        state.modifyLastCharacter()
+        XCTAssertFalse(state.isComposing)
+        XCTAssertEqual(proxy.marked, "")
+    }
+
+    /// Tapping inside the composing text moves the field's cursor there: the next character goes to that place
+    func testTapInsideComposingTextMovesTheCursorThere() {
+        proxy.reset(before: "前", after: "後")
+        type("こんにちは")
+        proxy.tapInMarkedText(at: 2)
+        state.handleExternalTextChange()
+        state.inputKana("こ")
+        XCTAssertEqual(proxy.marked, "こんこにちは")
+        XCTAssertEqual(state.targetText, "こんこ")
+        XCTAssertEqual(proxy.committed, "前後")
+    }
+
+    /// The same when iOS did not tell the keyboard about the tap: the key notices
+    func testTapInsideComposingTextIsNoticedAtTheNextKey() {
+        type("こんにちは")
+        proxy.tapInMarkedText(at: 2)
+        state.inputKana("こ")
+        XCTAssertEqual(proxy.marked, "こんこにちは")
+    }
+
+    func testDeleteAfterTapInsideComposingTextDeletesBeforeTheCursor() {
+        type("こんにちは")
+        proxy.tapInMarkedText(at: 2)
+        state.handleExternalTextChange()
+        state.delete()
+        XCTAssertEqual(proxy.marked, "こにちは")
+    }
+
+    func testCursorAtTheEndOfComposingTextChangesNothing() {
+        proxy.reset(before: "ここ", after: "ここ")
+        type("ここ")
+        state.handleExternalTextChange()
+        state.inputKana("に")
+        XCTAssertEqual(proxy.marked, "ここに")
+    }
+
+    /// After the cursor keys shrank the range, a change in the field does not move the cursor back
+    func testRangeShrunkWithTheCursorKeysStaysAfterAChange() {
+        type("こんにちは")
+        state.moveCursor(-2)
+        state.handleExternalTextChange()
+        XCTAssertEqual(state.targetText, "こんに")
+    }
+
+    func testTappedPosition() {
+        XCTAssertEqual(ComposingCursor.tappedPosition(in: "こんにちは", before: "前こん", after: "にちは後", current: 5), 2)
+        // The field agrees with us
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前こんにちは", after: "後", current: 5))
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前こん", after: "にちは後", current: 2))
+        // The text around the cursor is not the composing text
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前", after: "後", current: 5))
+        // The start and the end are left alone
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "前", after: "こんにちは後", current: 5))
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "こんにちは", before: "こんにちは", after: "", current: 3))
+        // Repeated characters: our own place also fits, so nothing moves
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "ここ", before: "ここ", after: "こ", current: 2))
+        XCTAssertNil(ComposingCursor.tappedPosition(in: "あ", before: "", after: "あ", current: 1))
+    }
+
     func testChangeWithTextStillInFieldKeepsComposition() {
         proxy.reset(before: "前")
         type("あい")
@@ -519,6 +605,55 @@ final class ZenzaiReadingGuardTests: XCTestCase {
         for text in ["どういう", "ドウイウ", "出来", "デキタ"] {
             XCTAssertFalse(line.contains(text), line)
         }
+    }
+}
+
+/// The two converters share the learning files: the typo-correcting one writes them, the other only reads them.
+/// The reading one must not keep the index of the files it read first (it pointed at other words after a save: それだと → できたっぽい)
+final class SharedLearningTests: XCTestCase {
+    func testLearnedCandidatesKeepTheirReadingsAfterLearningIsSaved() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("shared-learning-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let request = ConversionRequest(prediction: true, zenzai: false, leftContext: "")
+
+        func learn(_ readings: [String], with engine: AzooKeyEngine) {
+            for kana in readings {
+                if let first = engine.candidates(typing: kana, request: request).first {
+                    engine.commit(first, learns: true)
+                }
+                engine.endComposition()
+            }
+        }
+
+        // Learned in an earlier session (another process), so the files exist when the keyboard starts
+        learn(["できたっぽい", "へんなかんじ", "じかんだった", "あしたのかいぎ", "それってどう"], with: AzooKeyEngine(learningDirectory: directory))
+
+        let engine = AzooKeyEngine(learningDirectory: directory)
+        // Both converters read the learning now
+        _ = engine.candidates(typing: "それ", request: request)
+        engine.endComposition()
+        // New words are learned and saved
+        learn(["かいぎのしりょう", "しりょうをおくる", "りょうかいです", "ありがとうございます", "よろしくおねがいします", "きのうかったほん", "でんしゃがおくれてる"], with: engine)
+
+        for kana in ["それだと", "かい", "きょうはいいてんき", "どういう", "へんな", "あした"] {
+            for count in 1...kana.count {
+                let typed = String(kana.prefix(count))
+                for candidate in engine.candidates(typing: typed, request: request) where AzooKeyEngine.isLearned(candidate) {
+                    let reading = AzooKeyEngine.reading(of: candidate)
+                    XCTAssertEqual(Self.folded(reading.first), Self.folded(typed.first), "\(typed) → \(candidate.text)（\(reading)）")
+                }
+                engine.endComposition()
+            }
+        }
+    }
+
+    /// The first kana without dakuten and as a large kana (typo correction reads た as だ and つ as っ)
+    private static func folded(_ character: Character?) -> String {
+        guard let character else { return "" }
+        let katakana = String(character).applyingTransform(.hiraganaToKatakana, reverse: false) ?? String(character)
+        let base = String(katakana.decomposedStringWithCanonicalMapping.unicodeScalars.filter { $0 != "\u{3099}" && $0 != "\u{309A}" })
+        let small: [String: String] = ["ァ": "ア", "ィ": "イ", "ゥ": "ウ", "ェ": "エ", "ォ": "オ", "ッ": "ツ", "ャ": "ヤ", "ュ": "ユ", "ョ": "ヨ", "ヮ": "ワ"]
+        return small[base] ?? base
     }
 }
 

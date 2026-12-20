@@ -48,7 +48,7 @@
 
 ## App Store に出すときのメモ
 
-- プライバシーマニフェストはアプリと拡張機能それぞれにある（`Apps/*/PrivacyInfo.xcprivacy`。追跡なし・収集なし。理由が要る API は UserDefaults だけ）。通信するコードはなく、データは端末の中だけなので、「App のプライバシー」は「データの収集なし」で答えられる
+- プライバシーマニフェストはアプリと拡張機能それぞれにある（`Apps/*/PrivacyInfo.xcprivacy`。追跡なし・収集なし。理由が要る API は UserDefaults と、拡張機能だけが使う起動からの経過時間（キーや候補を押していた時間を測る））。通信するコードはなく、データは端末の中だけなので、「App のプライバシー」は「データの収集なし」で答えられる
 - 輸出規制は `ITSAppUsesNonExemptEncryption = NO` を付けてある
 - [App Review Guidelines 4.4.1](https://developer.apple.com/app-store/review/guidelines/)（キーボード拡張）: 次のキーボードへ切り替えられること（iOS が地球儀を出さない端末では、地球儀キーが フリック → QWERTY → 次のキーボード）、フルアクセスなしでも動くこと（フルアクセスが要るのはクリップボードの入力・キー音・ログ・学習リセット完了の印だけ）
 - 審査メモには、キーボードの入れ方と、フルアクセスで何をするかを書く。アプリの設定画面の先頭（`KeyboardSetupView`）にも同じ説明がある
