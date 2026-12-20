@@ -47,7 +47,7 @@ final class MozcEngine: ConversionEngine {
         var results: [Raw] = []
         for index in 0..<Int(raw.count) {
             guard let item = raw.items?[index] else { break }
-            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key)))
+            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
         }
         return Self.arrange(results, reading: reading, prediction: request.prediction).map {
             ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id))
@@ -60,6 +60,11 @@ final class MozcEngine: ConversionEngine {
         var value: String
         /// The part of the reading it covers (hiragana)
         var key: String
+        /// Mozc's CandidateAttribute values as bits (kanaria_mozc.h)
+        var attributes: UInt32 = 0
+
+        /// Found by Mozc's typing correction (a reading with other dakuten, handakuten or small kana: です for てす)
+        var isTypingCorrection: Bool { attributes & (1 << 4) != 0 }
     }
 
     /// A candidate with how many characters of the reading it covers
@@ -75,12 +80,19 @@ final class MozcEngine: ConversionEngine {
     /// - A candidate whose key is longer than the reading is a prediction: dropped when predictions are off, otherwise it covers the whole reading
     /// - Some candidates cover the whole reading but have a shorter key (私の名前は中野です has the key わたしのなまえはなかの).
     ///   If the value ends with the rest of the reading, it covers the whole reading (otherwise the rest would be converted again)
+    /// - Typing correction also lists the corrected reading in kana, even when it is no word (てすと gives デズ and テズ
+    ///   for でず and てず). A corrected candidate written only in kana stays only if the corrected reading itself (in
+    ///   hiragana) is also a corrected candidate (です and デス for てす stay). Corrected words in kanji (出津) stay
     /// - The same text keeps its first place
     static func arrange(_ candidates: [Raw], reading: String, prediction: Bool) -> [Arranged] {
         let length = reading.count
         var result: [Arranged] = []
         var seen = Set<String>()
+        let correctedWords = Set(candidates.filter { $0.isTypingCorrection && $0.value == $0.key }.map(\.key))
         for candidate in candidates where !candidate.value.isEmpty {
+            if candidate.isTypingCorrection, !correctedWords.contains(candidate.key), isKana(candidate.value) {
+                continue
+            }
             var covered = candidate.key.count
             if covered > length {
                 guard prediction else { continue }
@@ -98,6 +110,11 @@ final class MozcEngine: ConversionEngine {
             result.append(result.remove(at: index))
         }
         return result
+    }
+
+    /// Written only in kana (hiragana, katakana, half-width katakana and ー)
+    static func isKana(_ text: String) -> Bool {
+        UserDictionary.normalizedReading(text).unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter)
     }
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {

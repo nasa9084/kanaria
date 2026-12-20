@@ -40,6 +40,22 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), [1, 3])
     }
 
+    func testTypingCorrectionKeepsOnlyKanaOfCorrectedWords() {
+        // てすと as Mozc gives it (typing correction marked 0x10): でず and てず are no words in kana, です is
+        let corrected: UInt32 = 1 << 4
+        let candidates = [
+            raw(0, "テスト", "てすと"), raw(1, "てすと", "てすと"),
+            MozcEngine.Raw(id: 5, value: "です", key: "です", attributes: corrected),
+            MozcEngine.Raw(id: 6, value: "デス", key: "です", attributes: corrected),
+            MozcEngine.Raw(id: 9, value: "デズ", key: "でず", attributes: corrected),
+            MozcEngine.Raw(id: 10, value: "テズ", key: "てず", attributes: corrected),
+            MozcEngine.Raw(id: 11, value: "出津", key: "でず", attributes: corrected),
+            raw(8, "テス", "てす"), raw(12, "手", "て"),
+        ]
+        let result = MozcEngine.arrange(candidates, reading: "てすと", prediction: true)
+        XCTAssertEqual(result.map(\.value), ["テスト", "です", "デス", "出津", "テス", "手", "てすと"])
+    }
+
     func testUserDictionaryTSV() {
         let entries = [
             UserDictionaryEntry(word: "Kanaria", reading: "かなりあ"),
