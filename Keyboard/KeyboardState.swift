@@ -173,7 +173,7 @@ final class KeyboardState: ObservableObject {
     /// Create the conversion engine chosen in the settings. If Mozc cannot start (no data in this build), azooKey is used
     private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
         if kind == .mozc {
-            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory) {
+            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory, usesToggleTable: KeyboardSettings.mozcToggleTable) {
                 return (mozc, .mozc)
             }
             KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
@@ -273,6 +273,13 @@ final class KeyboardState: ObservableObject {
                 Self.sharedConverterKind = nil
                 Self.importedUserDictionary = nil
                 KeyboardLog.add("変換エンジンを切り替える（\(current.rawValue) → \(engine.rawValue)）")
+            }
+        }
+        let toggleTable = KeyboardSettings.mozcToggleTable
+        Self.converterQueue.sync {
+            // Mozc's toggle table setting applies from the next reading (it does not need a new engine)
+            if !composing, let mozc = converterStorage as? MozcEngine {
+                mozc.usesToggleTable = toggleTable
             }
         }
         Self.converterQueue.sync {
