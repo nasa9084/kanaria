@@ -138,6 +138,15 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
     }
 
+    private static let mozcToggleTableKey = "mozcToggleTable"
+
+    /// With Mozc, read the typed text through Mozc's multi-tap toggle table, where a repeated character moves on to the
+    /// next one on its key ("、、" → "。", "ああ" → "い"). The keyboard itself has no multi-tap input (off unless turned on)
+    static var mozcToggleTable: Bool {
+        get { storage.defaults.bool(forKey: storage.key(mozcToggleTableKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(mozcToggleTableKey)) }
+    }
+
     private static let halfWidthKatakanaKey = "halfWidthKatakana"
 
     /// Offer half-width katakana among the conversion candidates, after the full-width katakana (on unless turned off)

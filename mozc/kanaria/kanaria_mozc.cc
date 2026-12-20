@@ -24,6 +24,11 @@ struct KanariaMozc {
 
 namespace {
 
+// Mozc's keyboard layouts (IosEngine): 12KEYS reads the reading through the multi-tap toggle table
+// (toggle_flick-hiragana_intuitive.tsv), where a repeated character moves on to the next one on its key
+// ("、、" is "。", "かかく" is "きく"). 12KEYS_FLICKONLY uses the flick table, which keeps the reading as typed
+const char *LayoutName(bool toggle_table) { return toggle_table ? "12KEYS" : "12KEYS_FLICKONLY"; }
+
 char *CopyString(const std::string &text) {
   char *copy = static_cast<char *>(std::malloc(text.size() + 1));
   std::memcpy(copy, text.data(), text.size());
@@ -47,7 +52,7 @@ KanariaMozc *kanaria_mozc_create(const char *data_path, const char *profile_dire
   mozc::config::Config config;
   mozc::ios::IosEngine::FillMobileConfig(&config);
   if (!mozc->engine->SetConfig(config, &mozc->command) ||
-      !mozc->engine->SetMobileRequest("12KEYS", &mozc->command) ||
+      !mozc->engine->SetMobileRequest(LayoutName(false), &mozc->command) ||
       !mozc->engine->CreateSession(&mozc->command)) {
     return nullptr;
   }
@@ -125,6 +130,15 @@ void kanaria_mozc_reset(KanariaMozc *mozc) {
   mozc::commands::SessionCommand session_command;
   session_command.set_type(mozc::commands::SessionCommand::REVERT);
   mozc->engine->SendSessionCommand(session_command, &mozc->command);
+}
+
+bool kanaria_mozc_set_toggle_table(KanariaMozc *mozc, bool toggle_table) {
+  if (mozc == nullptr) {
+    return false;
+  }
+  // The new table applies to the next composition (the session handler gives it to the open session)
+  kanaria_mozc_reset(mozc);
+  return mozc->engine->SetMobileRequest(LayoutName(toggle_table), &mozc->command);
 }
 
 bool kanaria_mozc_set_user_dictionary(KanariaMozc *mozc, const char *tsv) {
