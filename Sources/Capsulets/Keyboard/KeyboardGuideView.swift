@@ -10,6 +10,7 @@ struct KeyboardGuideView: View {
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
     @State private var conversionEngine = KeyboardSettings.conversionEngine
+    @State private var mozcToggleTable = KeyboardSettings.mozcToggleTable
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
@@ -176,6 +177,18 @@ struct KeyboardGuideView: View {
                     }
                     .onChange(of: zenzaiEnabled) { _, isOn in
                         KeyboardSettings.zenzaiEnabled = isOn
+                    }
+                }
+                // The toggle table is Mozc's
+                if conversionEngine == .mozc {
+                    Section {
+                        Toggle("トグル入力の変換表を使う", isOn: $mozcToggleTable)
+                            .accessibilityIdentifier("mozc-toggle-table")
+                    } footer: {
+                        Text("オンにすると、Mozcが打った文字をトグル入力（同じキーを続けて押すと次の文字に進む）の表に通してから変換します。「、、」は「。」、「、、、」は「？」、「ああ」は「い」として変換され、「かかく」から「価格」は出なくなります。キーボードの打ち方は変わりません。")
+                    }
+                    .onChange(of: mozcToggleTable) { _, isOn in
+                        KeyboardSettings.mozcToggleTable = isOn
                     }
                 }
                 Section {

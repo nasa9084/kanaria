@@ -13,12 +13,26 @@ final class MozcEngine: ConversionEngine {
 
     private let mozc: OpaquePointer
 
+    /// Whether the reading goes through Mozc's multi-tap toggle table ("、、" → "。", "ああ" → "い"; KeyboardSettings.mozcToggleTable).
+    /// Off: the reading is converted as typed
+    var usesToggleTable: Bool {
+        didSet {
+            if usesToggleTable != oldValue {
+                kanaria_mozc_set_toggle_table(mozc, usesToggleTable)
+            }
+        }
+    }
+
     /// nil when the data is missing or Mozc could not start
-    init?(profileDirectory: URL) {
+    init?(profileDirectory: URL, usesToggleTable: Bool = false) {
         guard let data = Self.dataURL else { return nil }
         try? FileManager.default.createDirectory(at: profileDirectory, withIntermediateDirectories: true)
         guard let mozc = kanaria_mozc_create(data.path, profileDirectory.path) else { return nil }
         self.mozc = mozc
+        self.usesToggleTable = usesToggleTable
+        if usesToggleTable {
+            kanaria_mozc_set_toggle_table(mozc, true)
+        }
     }
 
     deinit {
