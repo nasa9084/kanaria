@@ -7,13 +7,13 @@ final class MozcEngineTests: XCTestCase {
         MozcEngine.Raw(id: id, value: value, key: key)
     }
 
-    func testReadingItselfGoesAfterTheFirstConversion() {
+    func testReadingItselfGoesLast() {
         let result = MozcEngine.arrange(
-            [raw(0, "かんじ", "かんじ"), raw(1, "感じ", "かんじ"), raw(4, "漢字", "かんじ")],
+            [raw(0, "かんじ", "かんじ"), raw(1, "感じ", "かんじ"), raw(4, "漢字", "かんじ"), raw(5, "かん", "かん")],
             reading: "かんじ", prediction: true
         )
-        XCTAssertEqual(result.map(\.value), ["感じ", "かんじ", "漢字"])
-        XCTAssertEqual(result.map(\.covered), [3, 3, 3])
+        XCTAssertEqual(result.map(\.value), ["感じ", "漢字", "かん", "かんじ"])
+        XCTAssertEqual(result.map(\.covered), [3, 3, 2, 3])
     }
 
     func testShorterKeyCoversOnlyItsPart() {

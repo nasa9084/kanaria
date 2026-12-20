@@ -678,7 +678,8 @@ final class MozcConversionTests: KeyboardStateTestCase {
         type("かんじ")
         let texts = state.candidates.prefix(8).map(\.text)
         XCTAssertTrue(state.candidates.contains { $0.text == "漢字" }, "\(texts)")
-        XCTAssertNotEqual(state.candidates.first?.text, "かんじ", "\(texts)")
+        // The reading itself is not near the front (the confirm key commits it as typed)
+        XCTAssertFalse(state.candidates.prefix(3).contains { $0.text == "かんじ" }, "\(texts)")
     }
 
     func testCommitsAndContinuesWithTheRest() {
