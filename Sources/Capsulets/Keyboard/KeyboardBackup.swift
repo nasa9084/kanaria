@@ -30,6 +30,8 @@ struct KeyboardBackup: Codable, Equatable {
         var quickTapTime: Double? = nil
         /// Half-width katakana candidates, only when turned off (older files do not have it)
         var halfWidthKatakana: Bool? = nil
+        /// How the keys look, only when not standard (older files do not have it)
+        var keyStyle: String? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -71,7 +73,8 @@ struct KeyboardBackup: Codable, Equatable {
                 flickDistance: KeyboardSettings.flickDistance == FlickSensitivity.defaultDistance ? nil : KeyboardSettings.flickDistance,
                 flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides,
                 quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime,
-                halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false
+                halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
+                keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -109,6 +112,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let alignment = backup.settings.qwertyWideAlignment, KeyboardSettings.WideAlignment(rawValue: alignment) == nil {
             backup.settings.qwertyWideAlignment = nil
+        }
+        if let style = backup.settings.keyStyle, KeyboardSettings.KeyStyle(rawValue: style) == nil {
+            backup.settings.keyStyle = nil
         }
         if let distance = backup.settings.deleteFlickDistance,
            !FlickSensitivity.isValid(distance, for: FlickSensitivity.deleteKeyID) {
@@ -190,6 +196,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let halfWidth = settings.halfWidthKatakana {
             KeyboardSettings.halfWidthKatakana = halfWidth
+        }
+        if let style = settings.keyStyle.flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) {
+            KeyboardSettings.keyStyle = style
         }
     }
 }

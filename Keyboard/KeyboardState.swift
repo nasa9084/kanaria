@@ -64,6 +64,10 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var isComposing = false
     /// Flick display, candidate selection, and confirm key colors (read from the app's settings)
     @Published private(set) var accent = Color(hex: KeyboardSettings.accentColor)
+    /// How the keys look (read from the app's settings)
+    @Published private(set) var keyStyle = KeyboardSettings.keyStyle
+    /// The keys' sizes for that look
+    var keyMetrics: KeyMetrics { KeyMetrics(style: keyStyle) }
     /// Where to place the keyboard on wide screens, for each layout
     @Published private(set) var flickWideAlignment = KeyboardSettings.wideAlignment
     @Published private(set) var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
@@ -241,6 +245,9 @@ final class KeyboardState: ObservableObject {
         let color = Color(hex: KeyboardSettings.accentColor)
         if color != accent {
             accent = color
+        }
+        if KeyboardSettings.keyStyle != keyStyle {
+            keyStyle = KeyboardSettings.keyStyle
         }
         if KeyboardSettings.qwertyNumberRow != qwertyNumberRow {
             let height = keyboardHeight

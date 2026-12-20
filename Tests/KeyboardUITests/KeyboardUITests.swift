@@ -605,3 +605,50 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         XCTAssertEqual(area.maxX - right, 4 * scale, accuracy: 2, description)
     }
 }
+
+/// How the keys look (standard / tile): the gaps between keys, and that typing works the same (suite ui)
+final class KeyboardKeyStyleUITests: KeyboardUITestCase {
+    private func gaps(_ left: String, _ right: String, _ below: String) -> (x: CGFloat, y: CGFloat, description: String) {
+        let (a, b, c) = (element(left).frame, element(right).frame, element(below).frame)
+        return (b.minX - a.maxX, c.minY - a.maxY, "\(left) \(a)、\(right) \(b)、\(below) \(c)")
+    }
+
+    func testStandardKeysHaveGaps() {
+        launch()
+        let (x, y, description) = gaps("flick-あ", "flick-か", "flick-た")
+        XCTAssertEqual(x, 6, accuracy: 1, description)
+        XCTAssertEqual(y, 6, accuracy: 1, description)
+    }
+
+    func testTileKeysTouchAndReachTheEdges() {
+        launch(settings: ["KEY_STYLE": "tile"])
+        let (x, y, description) = gaps("flick-あ", "flick-か", "flick-た")
+        XCTAssertEqual(x, 0, accuracy: 1, description)
+        XCTAssertEqual(y, 0, accuracy: 1, description)
+        // Between a function key and a character key too
+        XCTAssertEqual(element("flick-あ").frame.minX - element("dismiss").frame.maxX, 0, accuracy: 1)
+        // No margin at the keyboard's sides
+        let area = element("keyboard-area").frame
+        XCTAssertEqual(element("dismiss").frame.minX, area.minX, accuracy: 1, "\(area)")
+        XCTAssertEqual(element("delete").frame.maxX, area.maxX, accuracy: 1, "\(area)")
+    }
+
+    func testTileTypesAndFlicks() {
+        launch(settings: ["KEY_STYLE": "tile"])
+        tapKey("あ")
+        flick("flick-か", dx: -40)
+        // A flick down from the top row lands in the cell below without a gap, and still types the key's own character
+        flick("flick-さ", dy: 40)
+        waitForMarked("あきそ")
+    }
+
+    func testTileQwertyKeysTouch() {
+        launch(settings: ["KEY_STYLE": "tile", "LAYOUT": "qwerty"], waitFor: "key-q")
+        let (x, y, description) = gaps("key-q", "key-w", "key-a")
+        XCTAssertEqual(x, 0, accuracy: 1, description)
+        XCTAssertEqual(y, 0, accuracy: 1, description)
+        element("key-h").tap()
+        element("key-i").tap()
+        waitForCommitted("hi|")
+    }
+}

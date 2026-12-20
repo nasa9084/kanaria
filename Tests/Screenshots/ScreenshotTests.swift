@@ -16,30 +16,10 @@ final class ScreenshotTests: XCTestCase {
         // keyboard). In the simulator, the real keyboard's candidate bar comes out blurred; on a device it is sharp
         let host = XCUIApplication(bundleIdentifier: "tech.web-apps.kanaria.tests.KeyboardTestHost")
 
-        // 1. Flick: a reading being typed, with its candidates
-        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": "flick", "TEXT_BEFORE": "明日の天気は晴れ。\n"]
-        host.launch()
-        XCTAssertTrue(element("flick-あ", in: host).waitForExistence(timeout: 60), "テスト用アプリのキーボードが出ない")
-        // あした (あ, さ to the left = し, た)
-        flick("あ", in: host)
-        flick("さ", dx: -40, in: host)
-        flick("た", in: host)
-        XCTAssertTrue(element("candidate-1", in: host).waitForExistence(timeout: 30), "変換の候補が出ない")
-        sleep(2)
-        snapshot("01-flick")
-
-        // 2. QWERTY: the rest of a word being typed is offered
-        host.terminate()
-        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": "qwerty", "TEXT_BEFORE": "See you tomorrow. "]
-        host.launch()
-        XCTAssertTrue(element("key-h", in: host).waitForExistence(timeout: 60), "QWERTY のキーボードが出ない")
-        for key in ["h", "e", "l"] {
-            element("key-\(key)", in: host).tap()
-        }
-        XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "単語の続きの候補が出ない")
-        sleep(2)
-        snapshot("02-qwerty")
-        host.terminate()
+        takeKeyboardScreenshots(host: host, style: "standard")
+        // The same two screens in the tile look, to check how the keys look in each style. Not App Store screenshots:
+        // the workflow puts them in their own artifact (named without a number)
+        takeKeyboardScreenshots(host: host, style: "tile")
 
         // 3. Snippets registered in the app
         app.launch()
@@ -58,6 +38,34 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["定型文"].firstMatch.waitForExistence(timeout: 30))
         sleep(1)
         snapshot("04-settings")
+    }
+
+    /// The two keyboard screens (flick, QWERTY) with the keys in the given look (KEY_STYLE: standard / tile)
+    private func takeKeyboardScreenshots(host: XCUIApplication, style: String) {
+        // 1. Flick: a reading being typed, with its candidates
+        host.launchEnvironment = ["SCREENSHOT": "1", "KEY_STYLE": style, "LAYOUT": "flick", "TEXT_BEFORE": "明日の天気は晴れ。\n"]
+        host.launch()
+        XCTAssertTrue(element("flick-あ", in: host).waitForExistence(timeout: 60), "テスト用アプリのキーボードが出ない")
+        // あした (あ, さ to the left = し, た)
+        flick("あ", in: host)
+        flick("さ", dx: -40, in: host)
+        flick("た", in: host)
+        XCTAssertTrue(element("candidate-1", in: host).waitForExistence(timeout: 30), "変換の候補が出ない")
+        sleep(2)
+        snapshot(style == "standard" ? "01-flick" : "\(style)-flick")
+
+        // 2. QWERTY: the rest of a word being typed is offered
+        host.terminate()
+        host.launchEnvironment = ["SCREENSHOT": "1", "KEY_STYLE": style, "LAYOUT": "qwerty", "TEXT_BEFORE": "See you tomorrow. "]
+        host.launch()
+        XCTAssertTrue(element("key-h", in: host).waitForExistence(timeout: 60), "QWERTY のキーボードが出ない")
+        for key in ["h", "e", "l"] {
+            element("key-\(key)", in: host).tap()
+        }
+        XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "単語の続きの候補が出ない")
+        sleep(2)
+        snapshot(style == "standard" ? "02-qwerty" : "\(style)-qwerty")
+        host.terminate()
     }
 
     private func element(_ identifier: String, in target: XCUIApplication? = nil) -> XCUIElement {

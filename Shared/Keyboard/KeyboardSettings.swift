@@ -79,6 +79,32 @@ enum KeyboardSettings {
         set { storage.set(newValue, accentColorKey) }
     }
 
+    // MARK: - Key style
+
+    private static let keyStyleKey = "keyStyle"
+
+    /// How the keys look. The keyboard's height is the same in every style
+    enum KeyStyle: String, CaseIterable, Identifiable {
+        /// Rounded keys with gaps and a shadow, as in standard iOS
+        case standard
+        /// Keys packed edge to edge with thin lines between them, no rounded corners and no shadow
+        case tile
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .standard: "標準"
+            case .tile: "タイル"
+            }
+        }
+    }
+
+    static var keyStyle: KeyStyle {
+        get { storage.string(keyStyleKey).flatMap(KeyStyle.init(rawValue:)) ?? .standard }
+        set { storage.set(newValue.rawValue, keyStyleKey) }
+    }
+
     private static let zenzaiEnabledKey = "zenzaiEnabled"
 
     /// Use Zenzai (neural kana-kanji conversion; experimental, off unless turned on)
