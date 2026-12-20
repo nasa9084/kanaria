@@ -22,6 +22,11 @@ typedef struct {
   char *key;
   // Length of key in Unicode scalars
   int32_t key_length;
+  // Mozc's CandidateAttribute values as bits (1 << attribute): USER_DICTIONARY 1, USER_HISTORY 2,
+  // SPELLING_CORRECTION 3, TYPING_CORRECTION 4, DELETABLE 5
+  uint32_t attributes;
+  // Mozc's note on the candidate (UTF-8, may be empty), e.g. the character form
+  char *description;
 } KanariaMozcCandidate;
 
 typedef struct {

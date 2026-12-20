@@ -33,6 +33,18 @@ int main(int argc, char **argv) {
     }
     kanaria_mozc_free_candidates(candidates);
   }
+  // Every candidate with its key, attributes and note, to see where candidates of a reading with other dakuten come from
+  for (const char *reading : {"てすと", "てす"}) {
+    KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
+    std::printf("%s: all %d candidates\n", reading, candidates.count);
+    for (int i = 0; i < candidates.count; ++i) {
+      const KanariaMozcCandidate &item = candidates.items[i];
+      std::printf("  %d. %s (%s) attributes=%#x description=%s\n", item.id, item.value, item.key, item.attributes,
+                  item.description);
+    }
+    kanaria_mozc_free_candidates(candidates);
+    kanaria_mozc_reset(mozc);
+  }
   // Learning: a committed candidate that was not first comes first the next time, also after kanaria_mozc_reset
   // (the keyboard calls it when a composition ends)
   {
