@@ -16,6 +16,42 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(result.map(\.covered), [3, 3, 2, 3])
     }
 
+    /// Mozc lists the reading first also when it is the best conversion. Then the next conversion of the whole reading is
+    /// only the same kana in katakana or with a half-width mark, and the reading stays first (not ドレクライ？ for どれくらい？)
+    func testReadingStaysFirstWhenMozcHasNoOtherConversion() {
+        let question = MozcEngine.arrange(
+            [raw(0, "どれくらい？", "どれくらい？"), raw(2, "どれくらい?", "どれくらい？"), raw(3, "どれ", "どれ"),
+             raw(4, "どれくらい", "どれ"), raw(5, "ドレクライ？", "どれくらい？")],
+            reading: "どれくらい？", prediction: true
+        )
+        XCTAssertEqual(question.first?.value, "どれくらい？")
+        let plain = MozcEngine.arrange(
+            [raw(0, "どれくらい", "どれくらい"), raw(3, "どれぐらい", "どれ"), raw(4, "どれ", "どれ"), raw(5, "ドレクライ", "どれくらい")],
+            reading: "どれくらい", prediction: true
+        )
+        XCTAssertEqual(plain.first?.value, "どれくらい")
+        // With a conversion in kanji, the reading goes last as before
+        let kanji = MozcEngine.arrange(
+            [raw(0, "ほんとう？", "ほんとう？"), raw(1, "本当？", "ほんとう？"), raw(3, "ほんとう?", "ほんとう？")],
+            reading: "ほんとう？", prediction: true
+        )
+        XCTAssertEqual(kanji.map(\.value), ["本当？", "ほんとう?", "ほんとう？"])
+    }
+
+    /// Only partial conversions besides the reading: the reading stays first
+    func testReadingStaysFirstWithOnlyPartialConversions() {
+        let result = MozcEngine.arrange([raw(0, "どれくらい", "どれくらい"), raw(4, "どれ", "どれ")], reading: "どれくらい", prediction: true)
+        XCTAssertEqual(result.map(\.value), ["どれくらい", "どれ"])
+    }
+
+    func testSpellingOfTheReading() {
+        XCTAssertTrue(MozcEngine.isSpelling("ドレクライ？", of: "どれくらい？"))
+        XCTAssertTrue(MozcEngine.isSpelling("どれくらい?", of: "どれくらい？"))
+        XCTAssertTrue(MozcEngine.isSpelling("ﾄﾞﾚｸﾗｲ", of: "どれくらい"))
+        XCTAssertFalse(MozcEngine.isSpelling("どれぐらい", of: "どれくらい"))
+        XCTAssertFalse(MozcEngine.isSpelling("本当？", of: "ほんとう？"))
+    }
+
     func testShorterKeyCoversOnlyItsPart() {
         let result = MozcEngine.arrange([raw(6, "がん", "がん"), raw(9, "かん", "かん")], reading: "かんじ", prediction: true)
         XCTAssertEqual(result.map(\.covered), [2, 2])
@@ -90,24 +126,6 @@ final class MozcEngineTests: XCTestCase {
             }
         }
         XCTAssertTrue(found)
-    }
-
-    /// TEMPORARY: what Mozc gives for a few readings (to see where ドレクライ？ comes from)
-    func testDumpRawCandidates() throws {
-        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
-        var lines: [String] = []
-        for reading in ["どれくらい", "どれくらい？", "どれくらい！", "なにそれ？", "いくら？", "ほんとう？", "かんじ", "ありがとう"] {
-            let raw = engine.rawCandidates(reading)
-            lines.append("\(reading): " + raw.prefix(12).map { "\($0.id):\($0.value)[\($0.key)]a\($0.attributes)" }.joined(separator: ", "))
-            var composing = ComposingText()
-            composing.insertAtCursorPosition(reading, inputStyle: .direct)
-            lines.append("  arranged: " + engine.candidates(for: composing, request: ConversionRequest()).prefix(8).map(\.text).joined(separator: ", "))
-            engine.endComposition()
-        }
-        XCTFail("DUMP\n" + lines.joined(separator: "\n"))
     }
 
     /// A conversion committed as a whole comes first the next time (ending the composition must not undo what Mozc learned)

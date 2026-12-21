@@ -178,11 +178,21 @@ final class MozcEngine: ConversionEngine {
                 result.append(Arranged(id: candidate.id, value: candidate.value, covered: covered))
             }
         }
-        // The reading itself goes last: the confirm key already commits it as typed, so near the front it only takes a place
-        if let index = result.firstIndex(where: { $0.value == reading && $0.covered == length }), result.count > 1 {
+        // The reading itself goes last: the confirm key already commits it as typed, so near the front it only takes a place.
+        // Mozc always lists it first, also when it is Mozc's best conversion (どれくらい, どれくらい？): then Mozc's next
+        // conversion of the whole reading is only the same kana in katakana or with a half-width mark (ドレクライ？,
+        // どれくらい?), and the reading stays first
+        if let index = result.firstIndex(where: { $0.value == reading && $0.covered == length }),
+           let best = result.first(where: { $0.value != reading && $0.covered == length }),
+           !isSpelling(best.value, of: reading) {
             result.append(result.remove(at: index))
         }
         return result
+    }
+
+    /// The reading written another way only: in katakana or half-width katakana, or with half-width marks (ドレクライ, どれくらい? for どれくらい？)
+    static func isSpelling(_ text: String, of reading: String) -> Bool {
+        UserDictionary.normalizedReading(text) == UserDictionary.normalizedReading(reading)
     }
 
     /// Written only in kana (hiragana, katakana, half-width katakana and ー)

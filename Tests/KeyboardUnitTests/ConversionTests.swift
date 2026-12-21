@@ -682,6 +682,23 @@ final class MozcConversionTests: KeyboardStateTestCase {
         XCTAssertFalse(state.candidates.prefix(3).contains { $0.text == "かんじ" }, "\(texts)")
     }
 
+    /// A word written in hiragana comes first, also with a question mark (not ドレクライ？), with Zenzai too
+    func testHiraganaWordComesFirst() {
+        // Loading the Zenzai model and running it on the simulator's CPU takes a while
+        executionTimeAllowance = 600
+        for zenzai in [false, true] where !zenzai || AzooKeyEngine.zenzaiModelURL != nil {
+            KeyboardSettings.zenzaiEnabled = zenzai
+            state.reloadSettings()
+            for reading in ["どれくらい", "どれくらい？"] {
+                type(reading)
+                XCTAssertEqual(state.candidates.first?.text, reading, "Zenzai \(zenzai): \(state.candidates.prefix(5).map(\.text))")
+                state.commitAsIs()
+            }
+        }
+        KeyboardSettings.zenzaiEnabled = false
+        state.reloadSettings()
+    }
+
     func testCommitsAndContinuesWithTheRest() {
         type("かんじ")
         state.space()
@@ -691,27 +708,5 @@ final class MozcConversionTests: KeyboardStateTestCase {
         state.enter()
         // The candidate covers かん only, so じ is still being typed
         XCTAssertTrue(state.isComposing, "確定: \(proxy.committed)")
-    }
-}
-
-/// TEMPORARY: candidates for どれくらい？ with each engine
-final class QuestionMarkDumpTests: KeyboardStateTestCase {
-    func testDump() {
-        executionTimeAllowance = 600
-        var lines: [String] = []
-        for (engine, zenzai) in [(KeyboardSettings.ConversionEngineKind.azooKey, false), (.azooKey, true), (.mozc, false), (.mozc, true)] {
-            KeyboardSettings.conversionEngine = engine
-            KeyboardSettings.zenzaiEnabled = zenzai
-            state.reloadSettings()
-            for reading in ["どれくらい", "どれくらい？"] {
-                type(reading)
-                lines.append("\(engine) zenzai=\(zenzai) \(reading): " + state.candidates.prefix(8).map(\.text).joined(separator: ", "))
-                state.commitAsIs()
-            }
-        }
-        KeyboardSettings.conversionEngine = .azooKey
-        KeyboardSettings.zenzaiEnabled = false
-        state.reloadSettings()
-        XCTFail("DUMP\n" + lines.joined(separator: "\n"))
     }
 }
