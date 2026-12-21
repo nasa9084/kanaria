@@ -6,7 +6,8 @@ import KanariaMozc
 ///
 /// The keyboard keeps the text being typed; each request gives Mozc the whole reading (UPDATE_COMPOSITION) and takes
 /// its candidates. Committing a candidate submits it in Mozc (so Mozc learns it) and clears Mozc's composition.
-/// Learning and the user dictionary are saved under `profileDirectory`. Not thread-safe: use one serial queue.
+/// Learning and the user dictionary are saved under `profileDirectory`. With Zenzai on, the model puts Mozc's best
+/// conversions of the whole reading in order (ZenzaiScorer). Not thread-safe: use one serial queue.
 final class MozcEngine: ConversionEngine {
     /// Mozc's conversion data bundled with the keyboard (nil if this build does not have it)
     static let dataURL = Bundle.main.url(forResource: "mozc", withExtension: "data")
@@ -49,9 +50,75 @@ final class MozcEngine: ConversionEngine {
             guard let item = raw.items?[index] else { break }
             results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
         }
-        return Self.arrange(results, reading: reading, prediction: request.prediction).map {
+        var arranged = Self.arrange(results, reading: reading, prediction: request.prediction)
+        if let scorer = zenzaiScorer(enabled: request.zenzai) {
+            arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
+        }
+        return arranged.map {
             ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id))
         }
+    }
+
+    // MARK: - Zenzai
+
+    /// The Zenzai model, loaded on the first request with Zenzai on and released when a request comes with it off
+    private var scorer: ZenzaiScorer?
+    /// The model could not be loaded (not tried again until the engine is made again)
+    private var scorerFailed = false
+
+    private func zenzaiScorer(enabled: Bool) -> ZenzaiScorer? {
+        guard enabled else {
+            if scorer != nil {
+                scorer = nil
+                KeyboardLog.add(.conversion, "Zenzai のモデルを外した")
+            }
+            return nil
+        }
+        if scorer == nil, !scorerFailed, let model = AzooKeyEngine.zenzaiModelURL {
+            let start = Date()
+            scorer = ZenzaiScorer(modelURL: model)
+            scorerFailed = scorer == nil
+            KeyboardLog.add(.conversion, scorerFailed
+                ? "Zenzai のモデルを読み込めなかった"
+                : "Zenzai で Mozc の候補を並べ替え始める（読み込み \(Int(Date().timeIntervalSince(start) * 1000))ms）")
+        }
+        return scorer
+    }
+
+    private func reorderWithZenzai(_ arranged: [Arranged], raw: [Raw], reading: String, leftContext: String, scorer: ZenzaiScorer) -> [Arranged] {
+        let targets = Self.zenzaiTargets(arranged, raw: raw, reading: reading)
+        guard targets.count > 1 else { return arranged }
+        let scores = scorer.scores(reading: reading, leftContext: leftContext, candidates: targets.map { arranged[$0].value })
+        return Self.reorder(arranged, at: targets, scores: scores)
+    }
+
+    /// Which candidates Zenzai puts in order (their indices): Mozc's conversions of the whole reading as typed, among the
+    /// first `zenzaiRange` candidates, at most ZenzaiScorer.maxCandidates. Left in place: conversions of only a part of the
+    /// reading, predictions (the model reads only the typed reading), typing corrections (a different reading) and the reading itself
+    static func zenzaiTargets(_ arranged: [Arranged], raw: [Raw], reading: String) -> [Int] {
+        let length = reading.count
+        let excluded = Set(raw.filter { $0.key.count > length || $0.isTypingCorrection }.map(\.id))
+        let indices = arranged.indices.prefix(zenzaiRange).filter {
+            arranged[$0].covered == length && arranged[$0].value != reading && !excluded.contains(arranged[$0].id)
+        }
+        return Array(indices.prefix(ZenzaiScorer.maxCandidates))
+    }
+
+    /// How far down Mozc's list Zenzai looks (it only reorders Mozc's best guesses)
+    static let zenzaiRange = 10
+
+    /// Puts the candidates at `indices` in order of their scores (higher first), in the same places; the others stay.
+    /// Unchanged when a score is missing. Equal scores keep Mozc's order
+    static func reorder(_ arranged: [Arranged], at indices: [Int], scores: [Float?]) -> [Arranged] {
+        guard indices.count == scores.count, indices.count > 1 else { return arranged }
+        let values = scores.compactMap { $0 }
+        guard values.count == scores.count else { return arranged }
+        let ordered = indices.indices.sorted { values[$0] > values[$1] || (values[$0] == values[$1] && $0 < $1) }
+        var result = arranged
+        for (slot, source) in zip(indices, ordered) {
+            result[slot] = arranged[indices[source]]
+        }
+        return result
     }
 
     /// A candidate as Mozc gave it
