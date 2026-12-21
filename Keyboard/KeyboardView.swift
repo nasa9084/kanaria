@@ -307,6 +307,9 @@ enum KeyColor {
     static let flatFunctionPressed = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x3A3A3C))
 
     // Outline (KeyMetrics.outline). The function keys have no fill
+    /// "No fill" for the function keys: a gray too faint to see. On a real keyboard, touches on fully transparent areas
+    /// do not arrive, so a clear key reacted only on its label (as in the candidate strip, CandidateStripView.touchableBackground)
+    static let outlineFunction = Color(uiColor: CandidateStripView.touchableBackground)
     static let outlineNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x222326))
     static let outlinePressed = dynamic(light: rgb(0xE6EFFF), dark: rgb(0x1F3357))
     static let outlineLine = dynamic(light: UIColor(white: 0, alpha: 0.14), dark: UIColor(white: 1, alpha: 0.16))

@@ -48,7 +48,7 @@ struct KeyMetrics: Equatable {
         spacing: 6, padding: 5, cornerRadius: 9, shadow: .none,
         borderWidth: 1, borderColor: KeyColor.outlineLine, pressedBorderColor: KeyColor.outlinePressedLine,
         normalColor: KeyColor.outlineNormal, pressedColor: KeyColor.outlinePressed,
-        functionColor: .clear, functionPressedColor: KeyColor.outlinePressed
+        functionColor: KeyColor.outlineFunction, functionPressedColor: KeyColor.outlinePressed
     )
 
     init(

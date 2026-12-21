@@ -337,6 +337,8 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         // Outline: a line instead of a shadow
         XCTAssertEqual(KeyMetrics.outline.shadow, .none)
         XCTAssertGreaterThan(KeyMetrics.outline.borderWidth, 0)
+        // Its unfilled function keys are still not fully transparent, or touches off the label do not arrive on a real keyboard
+        XCTAssertNotEqual(KeyMetrics.outline.functionColor, .clear)
         XCTAssertEqual(KeyMetrics.standard.keyWidth(in: 100, count: 5), (100 - 28) / 5)
         XCTAssertEqual(KeyMetrics.flat.keyWidth(in: 100, count: 5), (100 - 24) / 5)
         for metrics in [KeyMetrics.standard, .flat, .outline] {
