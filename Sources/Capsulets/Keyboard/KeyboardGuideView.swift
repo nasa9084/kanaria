@@ -177,7 +177,7 @@ struct KeyboardGuideView: View {
                     }
                     .accessibilityIdentifier("conversion-engine")
                 } footer: {
-                    Text("かなを漢字に変えるしくみを選びます。Mozcは試しに入れたもので、候補の並びや学習がazooKeyと違います。登録した単語は、どちらでも候補に出ます。次にキーボードを出したときから変わります。")
+                    Text("かなを漢字に変えるしくみを選びます。登録した単語は、どちらでも候補に出ます。次にキーボードを出したときから変わります。")
                 }
                 .onChange(of: conversionEngine) { _, kind in
                     KeyboardSettings.conversionEngine = kind
