@@ -210,7 +210,7 @@ struct KeyboardGuideView: View {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
                 } footer: {
-                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナ（ｲｲﾊﾅｼﾀﾞﾅｰ）を出します。先頭には出ません。")
+                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナを出します。先頭には出ません。")
                 }
                 .onChange(of: halfWidthKatakana) { _, isOn in
                     KeyboardSettings.halfWidthKatakana = isOn
