@@ -16,8 +16,8 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(result.map(\.covered), [3, 3, 2, 3])
     }
 
-    /// Mozc lists the reading first also when it is the best conversion. Then the next conversion of the whole reading is
-    /// only the same kana in katakana or with a half-width mark, and the reading stays first (not ドレクライ？ for どれくらい？)
+    /// Mozc lists the reading first (id 0) and its best conversion right after it (id 1). When the best conversion is the
+    /// reading itself, id 1 is left out, and the reading stays first (not ドレクライ？ for どれくらい？; ids as Mozc gives them)
     func testReadingStaysFirstWhenMozcHasNoOtherConversion() {
         let question = MozcEngine.arrange(
             [raw(0, "どれくらい？", "どれくらい？"), raw(2, "どれくらい?", "どれくらい？"), raw(3, "どれ", "どれ"),
@@ -42,14 +42,6 @@ final class MozcEngineTests: XCTestCase {
     func testReadingStaysFirstWithOnlyPartialConversions() {
         let result = MozcEngine.arrange([raw(0, "どれくらい", "どれくらい"), raw(4, "どれ", "どれ")], reading: "どれくらい", prediction: true)
         XCTAssertEqual(result.map(\.value), ["どれくらい", "どれ"])
-    }
-
-    func testSpellingOfTheReading() {
-        XCTAssertTrue(MozcEngine.isSpelling("ドレクライ？", of: "どれくらい？"))
-        XCTAssertTrue(MozcEngine.isSpelling("どれくらい?", of: "どれくらい？"))
-        XCTAssertTrue(MozcEngine.isSpelling("ﾄﾞﾚｸﾗｲ", of: "どれくらい"))
-        XCTAssertFalse(MozcEngine.isSpelling("どれぐらい", of: "どれくらい"))
-        XCTAssertFalse(MozcEngine.isSpelling("本当？", of: "ほんとう？"))
     }
 
     func testShorterKeyCoversOnlyItsPart() {
@@ -80,7 +72,7 @@ final class MozcEngineTests: XCTestCase {
         // てすと as Mozc gives it (typing correction marked 0x10): でず and てず are no words in kana, です is
         let corrected: UInt32 = 1 << 4
         let candidates = [
-            raw(0, "テスト", "てすと"), raw(1, "てすと", "てすと"),
+            raw(0, "てすと", "てすと"), raw(1, "テスト", "てすと"),
             MozcEngine.Raw(id: 5, value: "です", key: "です", attributes: corrected),
             MozcEngine.Raw(id: 6, value: "デス", key: "です", attributes: corrected),
             MozcEngine.Raw(id: 9, value: "デズ", key: "でず", attributes: corrected),

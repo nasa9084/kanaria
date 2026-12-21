@@ -179,20 +179,19 @@ final class MozcEngine: ConversionEngine {
             }
         }
         // The reading itself goes last: the confirm key already commits it as typed, so near the front it only takes a place.
-        // Mozc always lists it first, also when it is Mozc's best conversion (どれくらい, どれくらい？): then Mozc's next
-        // conversion of the whole reading is only the same kana in katakana or with a half-width mark (ドレクライ？,
-        // どれくらい?), and the reading stays first
+        // Mozc lists the reading first (id 0) and its best conversion right after it (id 1: 感じ for かんじ, テスト for てすと).
+        // When the best conversion is the reading itself (どれくらい, どれくらい？), Mozc leaves it out as a duplicate and there
+        // is no candidate right after the reading: then the reading stays first (not ドレクライ？ or どれくらい? first)
         if let index = result.firstIndex(where: { $0.value == reading && $0.covered == length }),
-           let best = result.first(where: { $0.value != reading && $0.covered == length }),
-           !isSpelling(best.value, of: reading) {
+           Self.hasConversionAfterReading(candidates, readingID: result[index].id) {
             result.append(result.remove(at: index))
         }
         return result
     }
 
-    /// The reading written another way only: in katakana or half-width katakana, or with half-width marks (ドレクライ, どれくらい? for どれくらい？)
-    static func isSpelling(_ text: String, of reading: String) -> Bool {
-        UserDictionary.normalizedReading(text) == UserDictionary.normalizedReading(reading)
+    /// Whether Mozc gives its best conversion right after the reading itself (it does not when that conversion is the reading)
+    static func hasConversionAfterReading(_ candidates: [Raw], readingID: Int32) -> Bool {
+        candidates.contains { $0.id == readingID + 1 }
     }
 
     /// Written only in kana (hiragana, katakana, half-width katakana and ー)
