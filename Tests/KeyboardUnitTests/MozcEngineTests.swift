@@ -140,3 +140,79 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertTrue(texts("かかく").contains("価格"), "\(texts("かかく").prefix(8))")
     }
 }
+
+/// Mozc with Zenzai: the model puts Mozc's best whole conversions in order
+final class MozcZenzaiTests: XCTestCase {
+    private func arranged(_ id: Int32, _ value: String, _ covered: Int) -> MozcEngine.Arranged {
+        MozcEngine.Arranged(id: id, value: value, covered: covered)
+    }
+
+    func testTargetsAreWholeConversionsAsTyped() {
+        let corrected: UInt32 = 1 << 4
+        let raw = [
+            MozcEngine.Raw(id: 1, value: "回答", key: "かいとう"),
+            MozcEngine.Raw(id: 2, value: "解答", key: "かいとう"),
+            MozcEngine.Raw(id: 3, value: "回答者", key: "かいとうしゃ"),
+            MozcEngine.Raw(id: 4, value: "解凍", key: "かいとう"),
+            MozcEngine.Raw(id: 5, value: "会", key: "かい"),
+            MozcEngine.Raw(id: 6, value: "街道", key: "かいどう", attributes: corrected),
+            MozcEngine.Raw(id: 7, value: "かいとう", key: "かいとう"),
+        ]
+        let list = MozcEngine.arrange(raw, reading: "かいとう", prediction: true)
+        let targets = MozcEngine.zenzaiTargets(list, raw: raw, reading: "かいとう")
+        XCTAssertEqual(targets.map { list[$0].value }, ["回答", "解答", "解凍"])
+    }
+
+    func testTargetsStayWithinMozcsBestGuesses() {
+        let raw = (0..<20).map { MozcEngine.Raw(id: Int32($0), value: "候補\($0)", key: "こうほ") }
+        let list = MozcEngine.arrange(raw, reading: "こうほ", prediction: true)
+        let targets = MozcEngine.zenzaiTargets(list, raw: raw, reading: "こうほ")
+        XCTAssertEqual(targets.count, ZenzaiScorer.maxCandidates)
+        XCTAssertTrue(targets.allSatisfy { $0 < MozcEngine.zenzaiRange })
+    }
+
+    func testReorderKeepsTheOthersInPlace() {
+        let list = [arranged(1, "回答", 4), arranged(5, "会", 2), arranged(2, "解答", 4), arranged(4, "解凍", 4)]
+        let result = MozcEngine.reorder(list, at: [0, 2, 3], scores: [-3.4, -9.6, -0.1])
+        XCTAssertEqual(result.map(\.value), ["解凍", "会", "回答", "解答"])
+    }
+
+    func testReorderKeepsMozcsOrderForEqualScores() {
+        let list = [arranged(1, "a", 1), arranged(2, "b", 1), arranged(3, "c", 1)]
+        XCTAssertEqual(MozcEngine.reorder(list, at: [0, 1, 2], scores: [-1, -1, 0]).map(\.value), ["c", "a", "b"])
+    }
+
+    func testReorderDoesNothingWithoutAllScores() {
+        let list = [arranged(1, "a", 1), arranged(2, "b", 1)]
+        XCTAssertEqual(MozcEngine.reorder(list, at: [0, 1], scores: [-5, nil]), list)
+    }
+
+    func testPromptIsZenzV3Format() {
+        XCTAssertEqual(ZenzaiScorer.prompt(reading: "かいとう", leftContext: ""), "\u{EE00}カイトウ\u{EE01}")
+        XCTAssertEqual(ZenzaiScorer.prompt(reading: "かいとう", leftContext: "冷凍 食品を\n"), "\u{EE02}冷凍\u{3000}食品を\u{EE00}カイトウ\u{EE01}")
+        let long = String(repeating: "あ", count: 30) + "い"
+        XCTAssertEqual(ZenzaiScorer.prompt(reading: "か", leftContext: long), "\u{EE02}" + String(long.suffix(ZenzaiScorer.maxLeftContextLength)) + "\u{EE00}カ\u{EE01}")
+    }
+
+    /// With the bundled data and model: the sentence so far decides between words with the same reading
+    func testContextDecidesTheFirstCandidate() throws {
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        try XCTSkipIf(AzooKeyEngine.zenzaiModelURL == nil, "このビルドには Zenzai のモデルがない")
+        executionTimeAllowance = 600
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcZenzaiTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
+        func first(_ reading: String, after context: String) -> [String] {
+            var composing = ComposingText()
+            composing.insertAtCursorPosition(reading, inputStyle: .direct)
+            defer { engine.endComposition() }
+            var request = ConversionRequest()
+            request.zenzai = true
+            request.leftContext = context
+            return engine.candidates(for: composing, request: request).prefix(5).map(\.text)
+        }
+        XCTAssertEqual(first("かいとう", after: "冷凍食品を").first, "解凍", "\(first("かいとう", after: "冷凍食品を"))")
+        XCTAssertEqual(first("かいとう", after: "アンケートに").first, "回答", "\(first("かいとう", after: "アンケートに"))")
+        XCTAssertEqual(first("せいかくなじかん", after: "").first, "正確な時間", "\(first("せいかくなじかん", after: ""))")
+    }
+}
