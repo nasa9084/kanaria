@@ -768,12 +768,11 @@ final class KeyboardState: ObservableObject {
                 resetCompletion()
                 return
             }
-            // Replace the symbol just typed, and keep offering the others so it can be changed again
+            // Replace the symbol just typed. Choosing settles it, like choosing a conversion candidate, so the bar closes
             let symbol = completions[index]
             proxy?.deleteBackward()
             proxy?.insertText(symbol)
             resetCompletion()
-            showSymbolVariants(of: symbol)
             return
         }
         if emojiMatches.indices.contains(index), let query = emojiQuery {
