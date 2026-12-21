@@ -313,9 +313,7 @@ enum KeyColor {
     /// Behind every key, so that its whole frame takes touches (see KeyFace)
     static let touchable = Color(uiColor: CandidateStripView.touchableBackground)
     static let outlineNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x222326))
-    static let outlinePressed = dynamic(light: rgb(0xE6EFFF), dark: rgb(0x1F3357))
     static let outlineLine = dynamic(light: UIColor(white: 0, alpha: 0.14), dark: UIColor(white: 1, alpha: 0.16))
-    static let outlinePressedLine = dynamic(light: rgb(0x3478F6), dark: rgb(0x5B95FF))
 
     private static func dynamic(light: UIColor, dark: UIColor) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
@@ -330,21 +328,27 @@ enum KeyColor {
 }
 
 /// The key's appearance: a plate in the chosen look (KeyMetrics), with its shadow or line.
-/// While pressed it can shrink a little and change its line's color
+/// While pressed it can shrink a little, or be tinted with the keyboard's color
 struct KeyFace<Content: View>: View {
     let color: Color
     var isPressed = false
     @ViewBuilder let content: Content
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyboardAccent) private var accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: metrics.cornerRadius, style: .continuous)
         plate(shape)
             .overlay {
+                if isPressed && metrics.tintsPressedKey {
+                    shape.fill(accent.opacity(0.18))
+                }
+            }
+            .overlay {
                 if metrics.borderWidth > 0 {
                     shape.strokeBorder(
-                        isPressed ? metrics.pressedBorderColor : metrics.borderColor, lineWidth: metrics.borderWidth
+                        isPressed && metrics.tintsPressedKey ? accent : metrics.borderColor, lineWidth: metrics.borderWidth
                     )
                 }
             }

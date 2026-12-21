@@ -337,6 +337,10 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         // Outline: a line instead of a shadow
         XCTAssertEqual(KeyMetrics.outline.shadow, .none)
         XCTAssertGreaterThan(KeyMetrics.outline.borderWidth, 0)
+        // Outline: a pressed key takes the keyboard's color (not a fixed blue); the others do not tint
+        XCTAssertTrue(KeyMetrics.outline.tintsPressedKey)
+        XCTAssertFalse(KeyMetrics.standard.tintsPressedKey)
+        XCTAssertFalse(KeyMetrics.flat.tintsPressedKey)
         // Its unfilled function keys are still not fully transparent, or touches off the label do not arrive on a real keyboard
         XCTAssertNotEqual(KeyMetrics.outline.functionColor, .clear)
         XCTAssertEqual(KeyMetrics.standard.keyWidth(in: 100, count: 5), (100 - 28) / 5)
