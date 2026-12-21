@@ -43,13 +43,7 @@ final class MozcEngine: ConversionEngine {
     func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
         let reading = composing.convertTarget
         guard !reading.isEmpty else { return [] }
-        let raw = kanaria_mozc_candidates(mozc, reading)
-        defer { kanaria_mozc_free_candidates(raw) }
-        var results: [Raw] = []
-        for index in 0..<Int(raw.count) {
-            guard let item = raw.items?[index] else { break }
-            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
-        }
+        let results = rawCandidates(reading)
         var arranged = Self.arrange(results, reading: reading, prediction: request.prediction)
         if let scorer = zenzaiScorer(enabled: request.zenzai) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
@@ -57,6 +51,18 @@ final class MozcEngine: ConversionEngine {
         return arranged.map {
             ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id))
         }
+    }
+
+    /// Mozc's candidates for the whole reading, as Mozc gives them
+    func rawCandidates(_ reading: String) -> [Raw] {
+        let raw = kanaria_mozc_candidates(mozc, reading)
+        defer { kanaria_mozc_free_candidates(raw) }
+        var results: [Raw] = []
+        for index in 0..<Int(raw.count) {
+            guard let item = raw.items?[index] else { break }
+            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
+        }
+        return results
     }
 
     // MARK: - Zenzai

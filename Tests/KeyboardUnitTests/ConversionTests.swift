@@ -693,3 +693,25 @@ final class MozcConversionTests: KeyboardStateTestCase {
         XCTAssertTrue(state.isComposing, "確定: \(proxy.committed)")
     }
 }
+
+/// TEMPORARY: candidates for どれくらい？ with each engine
+final class QuestionMarkDumpTests: KeyboardStateTestCase {
+    func testDump() {
+        executionTimeAllowance = 600
+        var lines: [String] = []
+        for (engine, zenzai) in [(KeyboardSettings.ConversionEngineKind.azooKey, false), (.azooKey, true), (.mozc, false), (.mozc, true)] {
+            KeyboardSettings.conversionEngine = engine
+            KeyboardSettings.zenzaiEnabled = zenzai
+            state.reloadSettings()
+            for reading in ["どれくらい", "どれくらい？"] {
+                type(reading)
+                lines.append("\(engine) zenzai=\(zenzai) \(reading): " + state.candidates.prefix(8).map(\.text).joined(separator: ", "))
+                state.commitAsIs()
+            }
+        }
+        KeyboardSettings.conversionEngine = .azooKey
+        KeyboardSettings.zenzaiEnabled = false
+        state.reloadSettings()
+        XCTFail("DUMP\n" + lines.joined(separator: "\n"))
+    }
+}

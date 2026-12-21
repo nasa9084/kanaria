@@ -92,6 +92,24 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertTrue(found)
     }
 
+    /// TEMPORARY: what Mozc gives for a few readings (to see where ドレクライ？ comes from)
+    func testDumpRawCandidates() throws {
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
+        var lines: [String] = []
+        for reading in ["どれくらい", "どれくらい？", "どれくらい！", "なにそれ？", "いくら？", "ほんとう？", "かんじ", "ありがとう"] {
+            let raw = engine.rawCandidates(reading)
+            lines.append("\(reading): " + raw.prefix(12).map { "\($0.id):\($0.value)[\($0.key)]a\($0.attributes)" }.joined(separator: ", "))
+            var composing = ComposingText()
+            composing.insertAtCursorPosition(reading, inputStyle: .direct)
+            lines.append("  arranged: " + engine.candidates(for: composing, request: ConversionRequest()).prefix(8).map(\.text).joined(separator: ", "))
+            engine.endComposition()
+        }
+        XCTFail("DUMP\n" + lines.joined(separator: "\n"))
+    }
+
     /// A conversion committed as a whole comes first the next time (ending the composition must not undo what Mozc learned)
     func testCommittedConversionComesFirstNextTime() throws {
         try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
