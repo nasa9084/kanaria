@@ -20,8 +20,8 @@ struct KeyMetrics: Equatable {
     /// The width of the line along each key's edges (0: none)
     var borderWidth: CGFloat = 0
     var borderColor: Color = .clear
-    /// The line's color while the key is pressed
-    var pressedBorderColor: Color = .clear
+    /// While pressed, tint the key and its line with the keyboard's color (KeyboardSettings.accentColor)
+    var tintsPressedKey = false
 
     var normalColor: Color
     var pressedColor: Color
@@ -43,17 +43,17 @@ struct KeyMetrics: Equatable {
         normalColor: KeyColor.flatNormal, pressedColor: KeyColor.flatPressed,
         functionColor: KeyColor.flatFunction, functionPressedColor: KeyColor.flatFunctionPressed
     )
-    /// Keys drawn by a thin line. The function keys have no fill; a pressed key turns light blue with a blue line
+    /// Keys drawn by a thin line. The function keys have no fill; a pressed key is tinted with the keyboard's color
     static let outline = KeyMetrics(
         spacing: 6, padding: 5, cornerRadius: 9, shadow: .none,
-        borderWidth: 1, borderColor: KeyColor.outlineLine, pressedBorderColor: KeyColor.outlinePressedLine,
-        normalColor: KeyColor.outlineNormal, pressedColor: KeyColor.outlinePressed,
-        functionColor: KeyColor.outlineFunction, functionPressedColor: KeyColor.outlinePressed
+        borderWidth: 1, borderColor: KeyColor.outlineLine, tintsPressedKey: true,
+        normalColor: KeyColor.outlineNormal, pressedColor: KeyColor.outlineNormal,
+        functionColor: KeyColor.outlineFunction, functionPressedColor: KeyColor.outlineNormal
     )
 
     init(
         spacing: CGFloat, padding: CGFloat, cornerRadius: CGFloat, shadow: Shadow,
-        borderWidth: CGFloat = 0, borderColor: Color = .clear, pressedBorderColor: Color = .clear,
+        borderWidth: CGFloat = 0, borderColor: Color = .clear, tintsPressedKey: Bool = false,
         normalColor: Color, pressedColor: Color, functionColor: Color, functionPressedColor: Color,
         pressedScale: CGFloat = 1
     ) {
@@ -63,7 +63,7 @@ struct KeyMetrics: Equatable {
         self.shadow = shadow
         self.borderWidth = borderWidth
         self.borderColor = borderColor
-        self.pressedBorderColor = pressedBorderColor
+        self.tintsPressedKey = tintsPressedKey
         self.normalColor = normalColor
         self.pressedColor = pressedColor
         self.functionColor = functionColor

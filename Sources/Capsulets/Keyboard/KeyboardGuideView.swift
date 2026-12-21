@@ -85,8 +85,6 @@ struct KeyboardGuideView: View {
                 }
                 Section {
                     KeyStylePicker(selection: $keyStyle, accentHex: accentColor)
-                } footer: {
-                    Text("フラットは影をなくし、輪郭線は細い線でキーを描きます。フリックとQWERTYの両方で変わり、キーボードの高さは変わりません。次にキーボードを出したときから変わります。")
                 }
                 .onChange(of: keyStyle) { _, style in
                     KeyboardSettings.keyStyle = style
