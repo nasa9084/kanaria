@@ -149,11 +149,11 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         }
         KeyboardLog.clear()
         XCTAssertTrue(KeyboardLog.isRecording(.general))
-        // Until changed, only the candidate bar's touches among the detailed kinds are written
+        // Until changed, none of the detailed kinds are written
         for category in KeyboardLog.Category.allCases where category.isOptional {
             AppGroup.defaults.removeObject(forKey: "keyboard.log.record.\(category.rawValue)")
         }
-        XCTAssertTrue(KeyboardLog.isRecording(.candidateBar))
+        XCTAssertFalse(KeyboardLog.isRecording(.candidateBar))
         XCTAssertFalse(KeyboardLog.isRecording(.keyTouch))
         XCTAssertFalse(KeyboardLog.isRecording(.conversion))
         KeyboardLog.setRecording(.keyTouch, false)

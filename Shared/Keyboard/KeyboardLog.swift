@@ -60,9 +60,9 @@ enum KeyboardLog {
 
         var isOptional: Bool { self != .general }
 
-        /// Whether it is written before the user changes the setting. The candidate bar's touches are on for now,
-        /// while taps on candidates that do not get chosen are being looked into
-        var isRecordedByDefault: Bool { self == .general || self == .candidateBar }
+        /// Whether it is written before the user changes the setting. Only the general lines are; the detailed kinds
+        /// are turned on in the app when something needs looking into
+        var isRecordedByDefault: Bool { self == .general }
 
         fileprivate var defaultsKey: String { "keyboard.log.record.\(rawValue)" }
     }
