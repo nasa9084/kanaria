@@ -100,6 +100,8 @@ final class KeyboardState: ObservableObject {
     private var emojiQuery: String?
     /// Emoji matching the name, shown in the candidate bar
     private var emojiMatches: [EmojiNames.Entry] = []
+    /// The symbol just typed whose variants are shown in the candidate bar ("→" offers "←" "↑" "↓"; SymbolVariants)
+    private var symbolVariantBase: String?
     private let textChecker = UITextChecker()
 
     /// Characters shown in the candidate bar. Conversion candidates while composing, otherwise English word completions
@@ -424,7 +426,16 @@ final class KeyboardState: ObservableObject {
         trackEmojiName(text)
         if emojiQuery != nil || !emojiMatches.isEmpty {
             updateCompletions()
+        } else {
+            showSymbolVariants(of: text)
         }
+    }
+
+    /// Offer the variants of the symbol just typed in the candidate bar (nothing if it has none)
+    private func showSymbolVariants(of symbol: String) {
+        guard let variants = SymbolVariants.variants(of: symbol) else { return }
+        symbolVariantBase = symbol
+        completions = variants
     }
 
     /// Flick letter keys. Uppercase while shifted is already applied on the key side, so enter it as is and reset the shift
@@ -751,6 +762,20 @@ final class KeyboardState: ObservableObject {
     func tapCompletion(_ index: Int) {
         guard completions.indices.contains(index) else { return }
         playSound(.function)
+        if let base = symbolVariantBase {
+            guard textBeforeCursorEnds(with: base) else {
+                KeyboardLog.add("記号の候補のタップを無視（カーソルの前の文字が、打った記号と違う）")
+                resetCompletion()
+                return
+            }
+            // Replace the symbol just typed, and keep offering the others so it can be changed again
+            let symbol = completions[index]
+            proxy?.deleteBackward()
+            proxy?.insertText(symbol)
+            resetCompletion()
+            showSymbolVariants(of: symbol)
+            return
+        }
         if emojiMatches.indices.contains(index), let query = emojiQuery {
             guard textBeforeCursorEnds(with: ":" + query) else {
                 dropStaleCompletion()
@@ -805,6 +830,7 @@ final class KeyboardState: ObservableObject {
         }
         englishWord = ""
         didInsertSpaceAfterCompletion = false
+        symbolVariantBase = nil
         if !completions.isEmpty {
             completions = []
         }
@@ -912,6 +938,11 @@ final class KeyboardState: ObservableObject {
         guard isComposing else {
             proxy?.deleteBackward()
             didInsertSpaceAfterCompletion = false
+            if symbolVariantBase != nil {
+                // The symbol is gone, so its variants are too
+                symbolVariantBase = nil
+                completions = []
+            }
             if let query = emojiQuery {
                 // Back the name up by one character. If the ":" is deleted too, stop the name input
                 emojiQuery = query.isEmpty ? nil : String(query.dropLast())
