@@ -301,7 +301,8 @@ enum KeyColor {
 
     // Flat (KeyMetrics.flat)
     static let flatNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x3A3A3C))
-    static let flatFunction = dynamic(light: rgb(0xDDE0E5), dark: rgb(0x2C2C2E))
+    /// Light gray (#D3D3D3), a step darker than the keyboard background (about #E5E5EA) so it reads as a key
+    static let flatFunction = dynamic(light: rgb(0xD3D3D3), dark: rgb(0x2C2C2E))
     static let flatPressed = dynamic(light: rgb(0xD3D7DE), dark: rgb(0x5A5A5E))
     static let flatFunctionPressed = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x3A3A3C))
 
