@@ -16,6 +16,34 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(result.map(\.covered), [3, 3, 2, 3])
     }
 
+    /// Mozc lists the reading first (id 0) and its best conversion right after it (id 1). When the best conversion is the
+    /// reading itself, id 1 is left out, and the reading stays first (not ドレクライ？ for どれくらい？; ids as Mozc gives them)
+    func testReadingStaysFirstWhenMozcHasNoOtherConversion() {
+        let question = MozcEngine.arrange(
+            [raw(0, "どれくらい？", "どれくらい？"), raw(2, "どれくらい?", "どれくらい？"), raw(3, "どれ", "どれ"),
+             raw(4, "どれくらい", "どれ"), raw(5, "ドレクライ？", "どれくらい？")],
+            reading: "どれくらい？", prediction: true
+        )
+        XCTAssertEqual(question.first?.value, "どれくらい？")
+        let plain = MozcEngine.arrange(
+            [raw(0, "どれくらい", "どれくらい"), raw(3, "どれぐらい", "どれ"), raw(4, "どれ", "どれ"), raw(5, "ドレクライ", "どれくらい")],
+            reading: "どれくらい", prediction: true
+        )
+        XCTAssertEqual(plain.first?.value, "どれくらい")
+        // With a conversion in kanji, the reading goes last as before
+        let kanji = MozcEngine.arrange(
+            [raw(0, "ほんとう？", "ほんとう？"), raw(1, "本当？", "ほんとう？"), raw(3, "ほんとう?", "ほんとう？")],
+            reading: "ほんとう？", prediction: true
+        )
+        XCTAssertEqual(kanji.map(\.value), ["本当？", "ほんとう?", "ほんとう？"])
+    }
+
+    /// Only partial conversions besides the reading: the reading stays first
+    func testReadingStaysFirstWithOnlyPartialConversions() {
+        let result = MozcEngine.arrange([raw(0, "どれくらい", "どれくらい"), raw(4, "どれ", "どれ")], reading: "どれくらい", prediction: true)
+        XCTAssertEqual(result.map(\.value), ["どれくらい", "どれ"])
+    }
+
     func testShorterKeyCoversOnlyItsPart() {
         let result = MozcEngine.arrange([raw(6, "がん", "がん"), raw(9, "かん", "かん")], reading: "かんじ", prediction: true)
         XCTAssertEqual(result.map(\.covered), [2, 2])
@@ -44,7 +72,7 @@ final class MozcEngineTests: XCTestCase {
         // てすと as Mozc gives it (typing correction marked 0x10): でず and てず are no words in kana, です is
         let corrected: UInt32 = 1 << 4
         let candidates = [
-            raw(0, "テスト", "てすと"), raw(1, "てすと", "てすと"),
+            raw(0, "てすと", "てすと"), raw(1, "テスト", "てすと"),
             MozcEngine.Raw(id: 5, value: "です", key: "です", attributes: corrected),
             MozcEngine.Raw(id: 6, value: "デス", key: "です", attributes: corrected),
             MozcEngine.Raw(id: 9, value: "デズ", key: "でず", attributes: corrected),

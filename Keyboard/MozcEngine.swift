@@ -43,13 +43,7 @@ final class MozcEngine: ConversionEngine {
     func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
         let reading = composing.convertTarget
         guard !reading.isEmpty else { return [] }
-        let raw = kanaria_mozc_candidates(mozc, reading)
-        defer { kanaria_mozc_free_candidates(raw) }
-        var results: [Raw] = []
-        for index in 0..<Int(raw.count) {
-            guard let item = raw.items?[index] else { break }
-            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
-        }
+        let results = rawCandidates(reading)
         var arranged = Self.arrange(results, reading: reading, prediction: request.prediction)
         if let scorer = zenzaiScorer(enabled: request.zenzai) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
@@ -57,6 +51,18 @@ final class MozcEngine: ConversionEngine {
         return arranged.map {
             ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id))
         }
+    }
+
+    /// Mozc's candidates for the whole reading, as Mozc gives them
+    func rawCandidates(_ reading: String) -> [Raw] {
+        let raw = kanaria_mozc_candidates(mozc, reading)
+        defer { kanaria_mozc_free_candidates(raw) }
+        var results: [Raw] = []
+        for index in 0..<Int(raw.count) {
+            guard let item = raw.items?[index] else { break }
+            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
+        }
+        return results
     }
 
     // MARK: - Zenzai
@@ -172,11 +178,20 @@ final class MozcEngine: ConversionEngine {
                 result.append(Arranged(id: candidate.id, value: candidate.value, covered: covered))
             }
         }
-        // The reading itself goes last: the confirm key already commits it as typed, so near the front it only takes a place
-        if let index = result.firstIndex(where: { $0.value == reading && $0.covered == length }), result.count > 1 {
+        // The reading itself goes last: the confirm key already commits it as typed, so near the front it only takes a place.
+        // Mozc lists the reading first (id 0) and its best conversion right after it (id 1: 感じ for かんじ, テスト for てすと).
+        // When the best conversion is the reading itself (どれくらい, どれくらい？), Mozc leaves it out as a duplicate and there
+        // is no candidate right after the reading: then the reading stays first (not ドレクライ？ or どれくらい? first)
+        if let index = result.firstIndex(where: { $0.value == reading && $0.covered == length }),
+           Self.hasConversionAfterReading(candidates, readingID: result[index].id) {
             result.append(result.remove(at: index))
         }
         return result
+    }
+
+    /// Whether Mozc gives its best conversion right after the reading itself (it does not when that conversion is the reading)
+    static func hasConversionAfterReading(_ candidates: [Raw], readingID: Int32) -> Bool {
+        candidates.contains { $0.id == readingID + 1 }
     }
 
     /// Written only in kana (hiragana, katakana, half-width katakana and ー)
