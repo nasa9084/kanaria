@@ -590,16 +590,13 @@ final class SymbolVariantTests: KeyboardStateTestCase {
         XCTAssertFalse(state.barItems.contains("→"))
     }
 
-    func testTappingVariantReplacesTheArrowAndOffersTheRest() {
+    /// Choosing settles the arrow: the bar closes instead of offering more
+    func testTappingVariantReplacesTheArrowAndClosesTheBar() {
         proxy.reset(before: "a")
         state.inputDirect("→")
         state.tapBarItem(state.barItems.firstIndex(of: "↑")!)
         XCTAssertEqual(proxy.before, "a↑")
-        // It can be changed again, and "→" is back among the choices
-        XCTAssertTrue(state.barItems.contains("→"))
-        XCTAssertFalse(state.barItems.contains("↑"))
-        state.tapBarItem(state.barItems.firstIndex(of: "←")!)
-        XCTAssertEqual(proxy.before, "a←")
+        XCTAssertTrue(state.barItems.isEmpty)
     }
 
     func testTypingOnClearsTheVariants() {
