@@ -578,3 +578,52 @@ final class QwertyFlickUppercaseTests: KeyboardStateTestCase {
         XCTAssertEqual(state.shift, .off)
     }
 }
+
+/// After "→" on the numbers page, the bar offers the arrows of the other directions
+final class SymbolVariantTests: KeyboardStateTestCase {
+    func testArrowOffersOtherDirections() {
+        proxy.reset(before: "a")
+        state.inputDirect("→")
+        XCTAssertEqual(Array(state.barItems.prefix(3)), ["←", "↑", "↓"])
+        XCTAssertFalse(state.barItems.contains("→"))
+    }
+
+    func testTappingVariantReplacesTheArrowAndOffersTheRest() {
+        proxy.reset(before: "a")
+        state.inputDirect("→")
+        state.tapBarItem(state.barItems.firstIndex(of: "↑")!)
+        XCTAssertEqual(proxy.before, "a↑")
+        // It can be changed again, and "→" is back among the choices
+        XCTAssertTrue(state.barItems.contains("→"))
+        XCTAssertFalse(state.barItems.contains("↑"))
+        state.tapBarItem(state.barItems.firstIndex(of: "←")!)
+        XCTAssertEqual(proxy.before, "a←")
+    }
+
+    func testTypingOnClearsTheVariants() {
+        state.inputDirect("→")
+        state.inputDirect("1")
+        XCTAssertTrue(state.barItems.isEmpty)
+        XCTAssertEqual(proxy.before, "→1")
+    }
+
+    func testDeletingTheArrowClearsTheVariants() {
+        state.inputDirect("→")
+        state.delete()
+        XCTAssertTrue(state.barItems.isEmpty)
+    }
+
+    /// The cursor was moved by tapping in the text field: the variant must not delete the text there
+    func testTappingVariantAfterTheCursorMovedChangesNothing() {
+        state.inputDirect("→")
+        proxy.reset(before: "abc")
+        state.tapBarItem(0)
+        XCTAssertEqual(proxy.before, "abc")
+        XCTAssertTrue(state.barItems.isEmpty)
+    }
+
+    func testOtherSymbolsOfferNothing() {
+        state.inputDirect("☆")
+        XCTAssertTrue(state.barItems.isEmpty)
+    }
+}
