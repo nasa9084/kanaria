@@ -1,36 +1,81 @@
 import SwiftUI
 import UIKit
 
-/// The sizes that make up the keys' look: the gap between keys, the margin around them, rounded corners, shadow and lines.
+/// The look of the keys: the gap between keys, the margin around them, rounded corners, shadow, lines and colors.
 /// Every key and row reads these instead of fixed numbers, so the look can be chosen in the settings (KeyboardSettings.KeyStyle).
-/// The keyboard's height does not depend on them (KeyboardView.totalHeight): with smaller gaps the keys get taller
+/// The keyboard's height does not depend on them (KeyboardView.totalHeight): the keys grow or shrink to fill it
 struct KeyMetrics: Equatable {
+    enum Shadow: Equatable {
+        case none
+        /// A short shadow right under the key and a wider, fainter one around it, so the key floats a little
+        case soft
+    }
+
     /// The gap between keys (horizontal and vertical)
     var spacing: CGFloat
     /// The margin between the keys and the keyboard's edges
     var padding: CGFloat
     var cornerRadius: CGFloat
-    /// The flat shadow under each key (standard iOS look)
-    var showsShadow: Bool
-    /// The width of the line each key draws along its edges (0: none). Adjacent keys' lines meet and read as one line
-    var lineWidth: CGFloat
+    var shadow: Shadow
+    /// The width of the line along each key's edges (0: none)
+    var borderWidth: CGFloat = 0
+    var borderColor: Color = .clear
+    /// The line's color while the key is pressed
+    var pressedBorderColor: Color = .clear
 
-    static let standard = KeyMetrics(spacing: 6, padding: 4, cornerRadius: 6, showsShadow: true, lineWidth: 0)
-    /// Keys packed edge to edge. Each key draws a half line, so the line between two keys is 1pt
-    static let tile = KeyMetrics(spacing: 0, padding: 0, cornerRadius: 0, showsShadow: false, lineWidth: 0.5)
+    var normalColor: Color
+    var pressedColor: Color
+    var functionColor: Color
+    var functionPressedColor: Color
+    /// The size of a key while pressed (1: unchanged)
+    var pressedScale: CGFloat = 1
 
-    init(spacing: CGFloat, padding: CGFloat, cornerRadius: CGFloat, showsShadow: Bool, lineWidth: CGFloat) {
+    /// Rounded keys floating a little on a soft shadow. They shrink a little while pressed
+    static let standard = KeyMetrics(
+        spacing: 7, padding: 6, cornerRadius: 11, shadow: .soft,
+        normalColor: KeyColor.softNormal, pressedColor: KeyColor.softPressed,
+        functionColor: KeyColor.softFunction, functionPressedColor: KeyColor.softFunctionPressed,
+        pressedScale: 0.94
+    )
+    /// No shadow; the function keys are close to the background so the character keys stand out
+    static let flat = KeyMetrics(
+        spacing: 6, padding: 5, cornerRadius: 12, shadow: .none,
+        normalColor: KeyColor.flatNormal, pressedColor: KeyColor.flatPressed,
+        functionColor: KeyColor.flatFunction, functionPressedColor: KeyColor.flatFunctionPressed
+    )
+    /// Keys drawn by a thin line. The function keys have no fill; a pressed key turns light blue with a blue line
+    static let outline = KeyMetrics(
+        spacing: 6, padding: 5, cornerRadius: 9, shadow: .none,
+        borderWidth: 1, borderColor: KeyColor.outlineLine, pressedBorderColor: KeyColor.outlinePressedLine,
+        normalColor: KeyColor.outlineNormal, pressedColor: KeyColor.outlinePressed,
+        functionColor: .clear, functionPressedColor: KeyColor.outlinePressed
+    )
+
+    init(
+        spacing: CGFloat, padding: CGFloat, cornerRadius: CGFloat, shadow: Shadow,
+        borderWidth: CGFloat = 0, borderColor: Color = .clear, pressedBorderColor: Color = .clear,
+        normalColor: Color, pressedColor: Color, functionColor: Color, functionPressedColor: Color,
+        pressedScale: CGFloat = 1
+    ) {
         self.spacing = spacing
         self.padding = padding
         self.cornerRadius = cornerRadius
-        self.showsShadow = showsShadow
-        self.lineWidth = lineWidth
+        self.shadow = shadow
+        self.borderWidth = borderWidth
+        self.borderColor = borderColor
+        self.pressedBorderColor = pressedBorderColor
+        self.normalColor = normalColor
+        self.pressedColor = pressedColor
+        self.functionColor = functionColor
+        self.functionPressedColor = functionPressedColor
+        self.pressedScale = pressedScale
     }
 
     init(style: KeyboardSettings.KeyStyle) {
         switch style {
         case .standard: self = .standard
-        case .tile: self = .tile
+        case .flat: self = .flat
+        case .outline: self = .outline
         }
     }
 
@@ -48,7 +93,7 @@ private struct KeyMetricsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The keys' sizes for the chosen look (set by KeyboardView)
+    /// The keys' look chosen in the settings (set by KeyboardView)
     var keyMetrics: KeyMetrics {
         get { self[KeyMetricsKey.self] }
         set { self[KeyMetricsKey.self] = newValue }

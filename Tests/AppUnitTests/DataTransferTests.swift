@@ -42,17 +42,18 @@ final class KeyboardBackupTests: XCTestCase {
 
     func testKeyStyleIsCarriedOnlyWhenNotStandard() throws {
         XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.keyStyle)
-        KeyboardSettings.keyStyle = .tile
+        KeyboardSettings.keyStyle = .outline
         let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
-        XCTAssertEqual(read.settings.keyStyle, "tile")
+        XCTAssertEqual(read.settings.keyStyle, "outline")
         KeyboardSettings.keyStyle = .standard
         read.apply()
-        XCTAssertEqual(KeyboardSettings.keyStyle, .tile)
+        XCTAssertEqual(KeyboardSettings.keyStyle, .outline)
     }
 
+    /// Includes "tile", a look that is no longer offered: it reads as standard
     func testUnknownKeyStyleIsDropped() throws {
         var settings = KeyboardBackup.Settings(accentColor: nil, wideAlignment: nil, deleteFlickDistance: nil)
-        settings.keyStyle = "glass"
+        settings.keyStyle = "tile"
         let read = try decode(backup(settings: settings))
         XCTAssertNil(read.settings.keyStyle)
         read.apply()

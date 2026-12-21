@@ -9,10 +9,10 @@ struct KeyboardView: View {
 
     static let candidateBarHeight: CGFloat = 34
     static let keyHeight: CGFloat = 50
-    /// The gap and margin the height is measured with (the standard look's). The keyboard is the same height in every look;
-    /// the keys themselves use the chosen look's sizes (KeyMetrics)
-    static let spacing = KeyMetrics.standard.spacing
-    static let padding = KeyMetrics.standard.padding
+    /// The gap and margin the height is measured with. The keyboard is the same height in every look;
+    /// the keys themselves use the chosen look's sizes (KeyMetrics), and grow or shrink to fill it
+    static let spacing: CGFloat = 6
+    static let padding: CGFloat = 4
     /// The height without the syntax row
     static let totalHeight: CGFloat = candidateBarHeight + keyHeight * 4 + spacing * 3 + padding * 2
     /// The syntax keys' row (Markdown and others), between the candidates and the keys. The keyboard grows by this much
@@ -149,7 +149,7 @@ struct KeyboardView: View {
                 }
                 HStack(spacing: metrics.spacing) {
                     PressKey(
-                        color: KeyColor.normal, pressedColor: KeyColor.pressed,
+                        color: metrics.normalColor, pressedColor: metrics.pressedColor,
                         identifier: "shift", accessibilityLabel: "シフト",
                         action: { state.toggleShift() }
                     ) {
@@ -279,43 +279,86 @@ enum CandidateTouch {
 // MARK: - Keys
 
 enum KeyColor {
-    static let normal = dynamic(light: UIColor(white: 1, alpha: 1), dark: UIColor(white: 0.42, alpha: 1))
+    /// Function keys in the iOS gray, for the panels drawn over the keys (emoji tabs, candidate list)
     static let function = dynamic(
         light: UIColor(red: 0.67, green: 0.70, blue: 0.75, alpha: 1), dark: UIColor(white: 0.27, alpha: 1)
     )
-    /// The character key being pressed
-    static let pressed = dynamic(
-        light: UIColor(red: 0.62, green: 0.66, blue: 0.72, alpha: 1), dark: UIColor(white: 0.72, alpha: 1)
+
+    // Standard (KeyMetrics.standard)
+    static let softNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x55585E))
+    static let softFunction = dynamic(light: rgb(0xD2D6DD), dark: rgb(0x37393E))
+    /// The character key being pressed: a shade darker, as it also shrinks a little
+    static let softPressed = dynamic(light: rgb(0xE3E7EE), dark: rgb(0x6C7077))
+    /// The function key being pressed: it brightens to the character keys' color
+    static let softFunctionPressed = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x55585E))
+    static let softShadowNear = dynamic(
+        light: UIColor(red: 20 / 255, green: 30 / 255, blue: 50 / 255, alpha: 0.12), dark: UIColor(white: 0, alpha: 0.45)
     )
-    /// The lines between keys in the tile look. Translucent, so it reads on both character and function keys
-    static let tileLine = dynamic(light: UIColor(white: 0, alpha: 0.2), dark: UIColor(white: 0, alpha: 0.55))
-    /// The function key being pressed (it brightens, as in standard iOS)
-    static let functionPressed = dynamic(light: UIColor(white: 1, alpha: 1), dark: UIColor(white: 0.45, alpha: 1))
+    /// Only in light mode: on the dark background a wide shadow reads as a smudge
+    static let softShadowFar = dynamic(
+        light: UIColor(red: 20 / 255, green: 30 / 255, blue: 50 / 255, alpha: 0.08), dark: UIColor(white: 0, alpha: 0)
+    )
+
+    // Flat (KeyMetrics.flat)
+    static let flatNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x3A3A3C))
+    static let flatFunction = dynamic(light: rgb(0xDDE0E5), dark: rgb(0x2C2C2E))
+    static let flatPressed = dynamic(light: rgb(0xD3D7DE), dark: rgb(0x5A5A5E))
+    static let flatFunctionPressed = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x3A3A3C))
+
+    // Outline (KeyMetrics.outline). The function keys have no fill
+    static let outlineNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x222326))
+    static let outlinePressed = dynamic(light: rgb(0xE6EFFF), dark: rgb(0x1F3357))
+    static let outlineLine = dynamic(light: UIColor(white: 0, alpha: 0.14), dark: UIColor(white: 1, alpha: 0.16))
+    static let outlinePressedLine = dynamic(light: rgb(0x3478F6), dark: rgb(0x5B95FF))
 
     private static func dynamic(light: UIColor, dark: UIColor) -> Color {
         Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
+
+    private static func rgb(_ hex: Int) -> UIColor {
+        UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255, alpha: 1
+        )
+    }
 }
 
-/// The key's appearance: a plate in the chosen look (KeyMetrics). Standard: rounded corners and the shadow below.
-/// Tile: square, with a line along its edges
+/// The key's appearance: a plate in the chosen look (KeyMetrics), with its shadow or line.
+/// While pressed it can shrink a little and change its line's color
 struct KeyFace<Content: View>: View {
     let color: Color
+    var isPressed = false
     @ViewBuilder let content: Content
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        RoundedRectangle(cornerRadius: metrics.cornerRadius)
-            .fill(color)
-            .shadow(color: .black.opacity(metrics.showsShadow ? 0.3 : 0), radius: 0, x: 0, y: 1)
+        let shape = RoundedRectangle(cornerRadius: metrics.cornerRadius, style: .continuous)
+        plate(shape)
             .overlay {
-                if metrics.lineWidth > 0 {
-                    Rectangle().strokeBorder(KeyColor.tileLine, lineWidth: metrics.lineWidth)
+                if metrics.borderWidth > 0 {
+                    shape.strokeBorder(
+                        isPressed ? metrics.pressedBorderColor : metrics.borderColor, lineWidth: metrics.borderWidth
+                    )
                 }
             }
             .overlay { content }
+            .scaleEffect(isPressed && !reduceMotion ? metrics.pressedScale : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: isPressed)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func plate(_ shape: RoundedRectangle) -> some View {
+        switch metrics.shadow {
+        case .none:
+            shape.fill(color)
+        case .soft:
+            shape.fill(color)
+                .shadow(color: KeyColor.softShadowFar, radius: 3, x: 0, y: 2)
+                .shadow(color: KeyColor.softShadowNear, radius: 0.5, x: 0, y: 1)
+        }
     }
 }
 
@@ -392,7 +435,7 @@ struct FlickKey: View {
 
     var body: some View {
         GeometryReader { geometry in
-            KeyFace(color: KeyColor.normal) {
+            KeyFace(color: metrics.normalColor) {
                 if showsFlickHints {
                     VStack(spacing: 0) {
                         Text(labels[0])
@@ -531,10 +574,11 @@ struct FlickBubble: View {
 struct TapKey: View {
     let label: String
     let action: () -> Void
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         PressKey(
-            color: KeyColor.normal, pressedColor: KeyColor.pressed,
+            color: metrics.normalColor, pressedColor: metrics.pressedColor,
             identifier: nil, accessibilityLabel: label, kind: "文字キー", action: action
         ) {
             Text(label).font(.system(size: 17))
@@ -555,11 +599,12 @@ struct FunctionKey: View {
     var id: String?
     let action: () -> Void
     @Environment(\.keyboardAccent) private var accent
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         PressKey(
-            color: isProminent ? accent : KeyColor.function,
-            pressedColor: isProminent ? accent.opacity(0.6) : KeyColor.functionPressed,
+            color: isProminent ? accent : metrics.functionColor,
+            pressedColor: isProminent ? accent.opacity(0.6) : metrics.functionPressedColor,
             textColor: isProminent ? Color.white : Color.primary,
             identifier: id,
             accessibilityLabel: accessibilityText,
@@ -605,7 +650,7 @@ struct KeyButtonStyle: ButtonStyle {
     var textColor = Color.primary
 
     func makeBody(configuration: Configuration) -> some View {
-        KeyFace(color: configuration.isPressed ? pressedColor : color) {
+        KeyFace(color: configuration.isPressed ? pressedColor : color, isPressed: configuration.isPressed) {
             configuration.label
         }
         .foregroundStyle(textColor)
@@ -635,10 +680,11 @@ struct DeleteKey: View {
     }
 
     @State private var touch = Touch()
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         GeometryReader { geometry in
-            KeyFace(color: KeyColor.function) {
+            KeyFace(color: metrics.functionColor) {
                 Image(systemName: "delete.left").font(.system(size: 18))
             }
             .foregroundStyle(Color.primary)

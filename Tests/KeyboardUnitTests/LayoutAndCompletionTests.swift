@@ -317,26 +317,33 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
     func testReloadSettingsPicksUpKeyStyle() {
         XCTAssertEqual(state.keyMetrics, .standard)
         let height = state.keyboardHeight
-        KeyboardSettings.keyStyle = .tile
+        KeyboardSettings.keyStyle = .outline
         state.reloadSettings()
-        XCTAssertEqual(state.keyStyle, .tile)
-        XCTAssertEqual(state.keyMetrics, .tile)
-        // The keyboard keeps its height; the keys grow into the smaller gaps
+        XCTAssertEqual(state.keyStyle, .outline)
+        XCTAssertEqual(state.keyMetrics, .outline)
+        // The keyboard keeps its height; the keys fill the space left by the gaps
         XCTAssertEqual(state.keyboardHeight, height)
     }
 
     func testKeyMetrics() {
-        XCTAssertEqual(KeyMetrics.standard.spacing, KeyboardView.spacing)
-        XCTAssertEqual(KeyMetrics.standard.padding, KeyboardView.padding)
-        // Tile: no gaps; two half lines make the 1pt line between keys
-        XCTAssertEqual(KeyMetrics.tile.spacing, 0)
-        XCTAssertEqual(KeyMetrics.tile.lineWidth * 2, 1)
-        XCTAssertEqual(KeyMetrics.tile.cornerRadius, 0)
-        XCTAssertFalse(KeyMetrics.tile.showsShadow)
-        XCTAssertEqual(KeyMetrics.standard.keyWidth(in: 100, count: 5), (100 - 24) / 5)
-        XCTAssertEqual(KeyMetrics.tile.keyWidth(in: 100, count: 5), 20)
-        XCTAssertEqual(KeyMetrics.standard.arrowSpacing, 1)
-        XCTAssertEqual(KeyMetrics.tile.arrowSpacing, 0)
+        // Standard: soft shadow, and a pressed key shrinks a little
+        XCTAssertEqual(KeyMetrics.standard.shadow, .soft)
+        XCTAssertLessThan(KeyMetrics.standard.pressedScale, 1)
+        XCTAssertEqual(KeyMetrics.standard.borderWidth, 0)
+        // Flat: no shadow, no line, no shrinking
+        XCTAssertEqual(KeyMetrics.flat.shadow, .none)
+        XCTAssertEqual(KeyMetrics.flat.borderWidth, 0)
+        XCTAssertEqual(KeyMetrics.flat.pressedScale, 1)
+        // Outline: a line instead of a shadow
+        XCTAssertEqual(KeyMetrics.outline.shadow, .none)
+        XCTAssertGreaterThan(KeyMetrics.outline.borderWidth, 0)
+        XCTAssertEqual(KeyMetrics.standard.keyWidth(in: 100, count: 5), (100 - 28) / 5)
+        XCTAssertEqual(KeyMetrics.flat.keyWidth(in: 100, count: 5), (100 - 24) / 5)
+        for metrics in [KeyMetrics.standard, .flat, .outline] {
+            XCTAssertEqual(metrics.arrowSpacing, 1)
+        }
+        XCTAssertEqual(KeyMetrics(style: .flat), .flat)
+        XCTAssertNotEqual(KeyMetrics.flat, .outline)
     }
 
     /// The flick display extends onto the neighboring key, which is one key and one gap away in the chosen look

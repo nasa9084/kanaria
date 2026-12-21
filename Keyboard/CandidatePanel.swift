@@ -4,6 +4,7 @@ import SwiftUI
 /// The text being typed is at the top (with the range to convert highlighted), the candidates are in the middle, and range adjustment, next candidate and commit are at the bottom
 struct CandidatePanel: View {
     @ObservedObject var state: KeyboardState
+    @Environment(\.keyMetrics) private var metrics
     /// True while a finger is touching the close button
     @State private var isClosePressed = false
 
@@ -35,7 +36,7 @@ struct CandidatePanel: View {
                                 .padding(.horizontal, 10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .frame(height: 46)
-                                .background(isSelected ? state.accent : KeyColor.normal)
+                                .background(isSelected ? state.accent : metrics.normalColor)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

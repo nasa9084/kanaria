@@ -520,7 +520,7 @@ final class KeyTouchView: UIView {
     private func finishOwn(at point: CGPoint) {
         reset()
         // If it lifted more than the standard look's gap between keys (6pt) outside the key, count it as over another key.
-        // A fixed margin for the statistics, the same in every look (in the tile look there is no gap)
+        // A fixed margin for the statistics, the same in every look (the gaps differ by look)
         KeyTouchStats.ended(overOtherKey: !bounds.insetBy(dx: -KeyboardView.spacing, dy: -KeyboardView.spacing).contains(point))
         onEnded(point, isInside(point))
     }
@@ -659,7 +659,7 @@ struct PressKey<Content: View>: View {
     @State private var isPressed = false
 
     var body: some View {
-        KeyFace(color: isPressed ? pressedColor : color) {
+        KeyFace(color: isPressed ? pressedColor : color, isPressed: isPressed) {
             content
         }
         .foregroundStyle(textColor)
