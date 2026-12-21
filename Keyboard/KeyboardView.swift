@@ -310,6 +310,8 @@ enum KeyColor {
     /// "No fill" for the function keys: a gray too faint to see. On a real keyboard, touches on fully transparent areas
     /// do not arrive, so a clear key reacted only on its label (as in the candidate strip, CandidateStripView.touchableBackground)
     static let outlineFunction = Color(uiColor: CandidateStripView.touchableBackground)
+    /// Behind every key, so that its whole frame takes touches (see KeyFace)
+    static let touchable = Color(uiColor: CandidateStripView.touchableBackground)
     static let outlineNormal = dynamic(light: rgb(0xFFFFFF), dark: rgb(0x222326))
     static let outlinePressed = dynamic(light: rgb(0xE6EFFF), dark: rgb(0x1F3357))
     static let outlineLine = dynamic(light: UIColor(white: 0, alpha: 0.14), dark: UIColor(white: 1, alpha: 0.16))
@@ -350,6 +352,10 @@ struct KeyFace<Content: View>: View {
             .scaleEffect(isPressed && !reduceMotion ? metrics.pressedScale : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: isPressed)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The plate's rounded corners are transparent, and on a keyboard touches on fully transparent areas do not
+            // arrive (contentShape does not change that). Fill the whole key with a gray too faint to see, so a touch
+            // near a corner still presses the key (the corners of the keyboard, such as return and the globe)
+            .background(KeyColor.touchable)
             .contentShape(Rectangle())
     }
 
