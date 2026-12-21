@@ -283,6 +283,8 @@ enum KeyColor {
     static let function = dynamic(
         light: UIColor(red: 0.67, green: 0.70, blue: 0.75, alpha: 1), dark: UIColor(white: 0.27, alpha: 1)
     )
+    /// Function keys in the tile look: light gray (#D3D3D3). Dark mode keeps the standard color
+    static let lightFunction = dynamic(light: UIColor(white: 211 / 255, alpha: 1), dark: UIColor(white: 0.27, alpha: 1))
     /// The character key being pressed
     static let pressed = dynamic(
         light: UIColor(red: 0.62, green: 0.66, blue: 0.72, alpha: 1), dark: UIColor(white: 0.72, alpha: 1)
@@ -555,10 +557,11 @@ struct FunctionKey: View {
     var id: String?
     let action: () -> Void
     @Environment(\.keyboardAccent) private var accent
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         PressKey(
-            color: isProminent ? accent : KeyColor.function,
+            color: isProminent ? accent : metrics.functionColor,
             pressedColor: isProminent ? accent.opacity(0.6) : KeyColor.functionPressed,
             textColor: isProminent ? Color.white : Color.primary,
             identifier: id,
@@ -635,10 +638,11 @@ struct DeleteKey: View {
     }
 
     @State private var touch = Touch()
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         GeometryReader { geometry in
-            KeyFace(color: KeyColor.function) {
+            KeyFace(color: metrics.functionColor) {
                 Image(systemName: "delete.left").font(.system(size: 18))
             }
             .foregroundStyle(Color.primary)

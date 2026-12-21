@@ -333,6 +333,9 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(KeyMetrics.tile.lineWidth * 2, 1)
         XCTAssertEqual(KeyMetrics.tile.cornerRadius, 0)
         XCTAssertFalse(KeyMetrics.tile.showsShadow)
+        // Tile: function keys in the lighter gray; standard keeps the iOS gray
+        XCTAssertTrue(KeyMetrics.tile.lightFunctionKeys)
+        XCTAssertFalse(KeyMetrics.standard.lightFunctionKeys)
         XCTAssertEqual(KeyMetrics.standard.keyWidth(in: 100, count: 5), (100 - 24) / 5)
         XCTAssertEqual(KeyMetrics.tile.keyWidth(in: 100, count: 5), 20)
         XCTAssertEqual(KeyMetrics.standard.arrowSpacing, 1)

@@ -126,6 +126,7 @@ final class EmojiModel: ObservableObject {
 struct EmojiPicker: View {
     let state: KeyboardState
     @ObservedObject var model: EmojiModel
+    @Environment(\.keyMetrics) private var metrics
 
     private static let headerHeight: CGFloat = 28
     private static let tabBarHeight: CGFloat = 44
@@ -182,7 +183,7 @@ struct EmojiPicker: View {
                 } label: {
                     Text("戻る").font(.system(size: 15))
                 }
-                .buttonStyle(KeyButtonStyle(color: KeyColor.function, pressedColor: KeyColor.functionPressed))
+                .buttonStyle(KeyButtonStyle(color: metrics.functionColor, pressedColor: KeyColor.functionPressed))
                 .frame(width: 52)
 
                 ForEach(EmojiCategory.allCases, id: \.self) { category in
@@ -194,7 +195,7 @@ struct EmojiPicker: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Color.primary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(model.category == category ? KeyColor.function : Color.clear)
+                            .background(model.category == category ? metrics.functionColor : Color.clear)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

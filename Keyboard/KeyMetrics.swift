@@ -14,17 +14,26 @@ struct KeyMetrics: Equatable {
     var showsShadow: Bool
     /// The width of the line each key draws along its edges (0: none). Adjacent keys' lines meet and read as one line
     var lineWidth: CGFloat
+    /// Whether function keys use the lighter gray (KeyColor.lightFunction). In the tile look the keys meet edge to edge,
+    /// and the standard gray reads heavy next to the white character keys
+    var lightFunctionKeys: Bool
 
     static let standard = KeyMetrics(spacing: 6, padding: 4, cornerRadius: 6, showsShadow: true, lineWidth: 0)
     /// Keys packed edge to edge. Each key draws a half line, so the line between two keys is 1pt
-    static let tile = KeyMetrics(spacing: 0, padding: 0, cornerRadius: 0, showsShadow: false, lineWidth: 0.5)
+    static let tile = KeyMetrics(
+        spacing: 0, padding: 0, cornerRadius: 0, showsShadow: false, lineWidth: 0.5, lightFunctionKeys: true
+    )
 
-    init(spacing: CGFloat, padding: CGFloat, cornerRadius: CGFloat, showsShadow: Bool, lineWidth: CGFloat) {
+    init(
+        spacing: CGFloat, padding: CGFloat, cornerRadius: CGFloat, showsShadow: Bool, lineWidth: CGFloat,
+        lightFunctionKeys: Bool = false
+    ) {
         self.spacing = spacing
         self.padding = padding
         self.cornerRadius = cornerRadius
         self.showsShadow = showsShadow
         self.lineWidth = lineWidth
+        self.lightFunctionKeys = lightFunctionKeys
     }
 
     init(style: KeyboardSettings.KeyStyle) {
@@ -33,6 +42,9 @@ struct KeyMetrics: Equatable {
         case .tile: self = .tile
         }
     }
+
+    /// The color of function keys in this look
+    var functionColor: Color { lightFunctionKeys ? KeyColor.lightFunction : KeyColor.function }
 
     /// The gap between the two arrow keys of QWERTY, which are drawn close together as one unit
     var arrowSpacing: CGFloat { min(spacing, 1) }
