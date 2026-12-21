@@ -432,6 +432,7 @@ struct FlickKey: View {
     }
 
     @State private var touch = Touch()
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         GeometryReader { geometry in
