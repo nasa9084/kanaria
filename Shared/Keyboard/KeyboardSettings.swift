@@ -83,19 +83,23 @@ enum KeyboardSettings {
 
     private static let keyStyleKey = "keyStyle"
 
-    /// How the keys look. The keyboard's height is the same in every style
+    /// How the keys look. The keyboard's height is the same in every style.
+    /// A value no longer offered (such as the old "tile") reads as standard
     enum KeyStyle: String, CaseIterable, Identifiable {
-        /// Rounded keys with gaps and a shadow, as in standard iOS
+        /// Rounded keys floating a little on a soft shadow
         case standard
-        /// Keys packed edge to edge with thin lines between them, no rounded corners and no shadow
-        case tile
+        /// No shadow, with function keys close to the background
+        case flat
+        /// Keys drawn by a thin line, with function keys unfilled
+        case outline
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .standard: "標準"
-            case .tile: "タイル"
+            case .flat: "フラット"
+            case .outline: "輪郭線"
             }
         }
     }

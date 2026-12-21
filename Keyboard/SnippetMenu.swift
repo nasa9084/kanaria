@@ -152,10 +152,11 @@ struct GlobeKey: View {
     }
 
     @State private var touch = Touch()
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         GeometryReader { geometry in
-            KeyFace(color: isPressed ? KeyColor.functionPressed : KeyColor.function) {
+            KeyFace(color: isPressed ? metrics.functionPressedColor : metrics.functionColor, isPressed: isPressed) {
                 Image(systemName: "globe").font(.system(size: 18))
             }
             .foregroundStyle(Color.primary)

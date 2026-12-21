@@ -4,7 +4,7 @@
 # Argument: which iPhone, as a regular expression on the simulator's name ("Pro$" for the medium display,
 # the set App Store Connect requires, "Pro Max$" for the large display).
 # Output: build/screenshots/*.png (named after the attachments, e.g. 01-flick.png), and the keyboard in the other
-# key looks for checking them (not for the App Store) in build/key-styles/*.png (e.g. tile-flick.png)
+# key looks for checking them (not for the App Store) in build/key-styles/*.png (e.g. flat-flick.png)
 set -euo pipefail
 
 DEVICE_PATTERN="${1:?Pass a pattern for the simulator name, such as "Pro Max$"}"

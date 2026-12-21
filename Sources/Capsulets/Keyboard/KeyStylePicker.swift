@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Choosing how the keys look (standard or tile) by a small picture of each
+/// Choosing how the keys look (standard, flat or outline) by a small picture of each
 struct KeyStylePicker: View {
     @Binding var selection: KeyboardSettings.KeyStyle
     /// The color chosen for the keyboard (the frame around the chosen picture)
@@ -60,32 +60,37 @@ struct KeyStylePicker: View {
 }
 
 /// The flick keyboard's 5 columns by 4 rows, drawn small in the given look.
-/// The outer columns are function keys (gray), the middle three character keys (white), as on the keyboard
+/// The outer columns are function keys, the middle three character keys, as on the keyboard
 private struct KeyStylePicture: View {
     let style: KeyboardSettings.KeyStyle
 
     var body: some View {
-        let isTile = style == .tile
-        let gap: CGFloat = isTile ? 0 : 3
-        VStack(spacing: gap) {
+        VStack(spacing: 3) {
             ForEach(0..<4, id: \.self) { _ in
-                HStack(spacing: gap) {
+                HStack(spacing: 3) {
                     ForEach(0..<5, id: \.self) { column in
-                        let isFunction = column == 0 || column == 4
-                        RoundedRectangle(cornerRadius: isTile ? 0 : 2.5)
-                            .fill(isFunction ? Color(.systemGray3) : Color(.systemBackground))
-                            .shadow(color: .black.opacity(isTile ? 0 : 0.25), radius: 0, x: 0, y: 0.5)
-                            .overlay {
-                                if isTile {
-                                    Rectangle().strokeBorder(Color.black.opacity(0.2), lineWidth: 0.5)
-                                }
-                            }
+                        key(isFunction: column == 0 || column == 4)
                     }
                 }
             }
         }
         .aspectRatio(5 / 3, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func key(isFunction: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+        switch style {
+        case .standard:
+            shape.fill(isFunction ? Color(.systemGray4) : Color(.systemBackground))
+                .shadow(color: .black.opacity(0.18), radius: 1, x: 0, y: 0.5)
+        case .flat:
+            shape.fill(isFunction ? Color(.systemGray5) : Color(.systemBackground))
+        case .outline:
+            shape.fill(isFunction ? Color.clear : Color(.systemBackground))
+                .overlay { shape.strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.5) }
+        }
     }
 }
 

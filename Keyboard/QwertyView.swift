@@ -151,7 +151,7 @@ struct QwertyKeys: View {
     @ViewBuilder private var emojiKey: some View {
         if state.tab == .number, state.symbolPage == 0 {
             PressKey(
-                color: KeyColor.normal, pressedColor: KeyColor.pressed,
+                color: metrics.normalColor, pressedColor: metrics.pressedColor,
                 identifier: "emoji-open", accessibilityLabel: "絵文字",
                 action: { state.openEmoji() }
             ) {
@@ -194,7 +194,7 @@ struct QwertyKeys: View {
 
     private var spaceKey: some View {
         PressKey(
-            color: KeyColor.normal, pressedColor: KeyColor.pressed,
+            color: metrics.normalColor, pressedColor: metrics.pressedColor,
             identifier: nil, accessibilityLabel: "space",
             action: { state.space() }
         ) {
@@ -282,10 +282,11 @@ struct LetterKey: View {
     let label: String
     let flick: FlickModel
     let action: () -> Void
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         GeometryReader { geometry in
-            KeyFace(color: KeyColor.normal) {
+            KeyFace(color: metrics.normalColor) {
                 Text(label).font(.system(size: 22))
             }
             .foregroundStyle(Color.primary)

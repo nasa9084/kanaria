@@ -17,9 +17,10 @@ final class ScreenshotTests: XCTestCase {
         let host = XCUIApplication(bundleIdentifier: "tech.web-apps.kanaria.tests.KeyboardTestHost")
 
         takeKeyboardScreenshots(host: host, style: "standard")
-        // The same two screens in the tile look, to check how the keys look in each style. Not App Store screenshots:
+        // The same two screens in the other looks, to check how the keys look in each style. Not App Store screenshots:
         // the workflow puts them in their own artifact (named without a number)
-        takeKeyboardScreenshots(host: host, style: "tile")
+        takeKeyboardScreenshots(host: host, style: "flat")
+        takeKeyboardScreenshots(host: host, style: "outline")
 
         // 3. Snippets registered in the app
         app.launch()
@@ -40,7 +41,7 @@ final class ScreenshotTests: XCTestCase {
         snapshot("04-settings")
     }
 
-    /// The two keyboard screens (flick, QWERTY) with the keys in the given look (KEY_STYLE: standard / tile)
+    /// The two keyboard screens (flick, QWERTY) with the keys in the given look (KEY_STYLE: standard / flat / outline)
     private func takeKeyboardScreenshots(host: XCUIApplication, style: String) {
         // 1. Flick: a reading being typed, with its candidates
         host.launchEnvironment = ["SCREENSHOT": "1", "KEY_STYLE": style, "LAYOUT": "flick", "TEXT_BEFORE": "明日の天気は晴れ。\n"]
