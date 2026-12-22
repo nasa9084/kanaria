@@ -667,7 +667,7 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
 
     /// The symbols arranged in the settings, with their flicks, are on the halves too
     func testBothSidesArrangedSymbols() {
-        let layout = #"{"0-1-0": ["+", "", "=", "", ""], "0-1-7": ["*", "", "", "", "#"]}"#
+        let layout = ##"{"0-1-0": ["+", "", "=", "", ""], "0-1-7": ["*", "", "", "", "#"]}"##
         launch(
             settings: ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both", "LAYOUT": "qwerty", "SYMBOL_LAYOUT": layout],
             waitFor: "key-q"
