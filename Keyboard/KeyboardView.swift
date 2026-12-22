@@ -104,26 +104,26 @@ struct KeyboardView: View {
             if isOnBothSides {
                 let sideWidth = Self.sideWidth(in: width)
                 HStack(spacing: 0) {
-                    // The snippet list of the left globe key may use the empty middle too
-                    keyArea(.left, minX: 0, menuMaxX: width - sideWidth)
+                    // The snippet list of each side's globe key may use the empty middle too
+                    keyArea(.left, menuMinX: 0, menuMaxX: width - sideWidth)
                         .frame(width: sideWidth)
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("keys-left")
                     Spacer(minLength: 0)
-                    keyArea(.right, minX: width - sideWidth, menuMaxX: width)
+                    keyArea(.right, menuMinX: sideWidth, menuMaxX: width)
                         .frame(width: sideWidth)
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("keys-right")
                 }
             } else {
-                keyArea(.whole, minX: 0, menuMaxX: width)
+                keyArea(.whole, menuMinX: 0, menuMaxX: width)
             }
         }
     }
 
     /// The keys below the candidates: the whole keyboard, or one side of it.
-    /// minX is its left edge, and menuMaxX the right limit of the snippet list opened from it (whole-keyboard coordinates)
-    private func keyArea(_ side: Side, minX: CGFloat, menuMaxX: CGFloat) -> some View {
+    /// menuMinX and menuMaxX are the limits of the snippet list opened from it (whole-keyboard coordinates)
+    private func keyArea(_ side: Side, menuMinX: CGFloat, menuMaxX: CGFloat) -> some View {
         VStack(spacing: 0) {
             if state.showsSyntaxRow {
                 SyntaxRow(state: state)
@@ -134,35 +134,64 @@ struct KeyboardView: View {
                 case .flick:
                     let unit = metrics.keyWidth(in: geometry.size.width, count: 5)
                     HStack(alignment: .top, spacing: metrics.spacing) {
-                        leftColumn(menuMinX: minX + metrics.padding + unit + metrics.spacing, menuMaxX: menuMaxX)
+                        column(state.functionKeyLayout.leftColumn, menuMinX: menuMinX, menuMaxX: menuMaxX)
                             .frame(width: unit)
                         centerKeys.frame(width: unit * 3 + metrics.spacing * 2)
-                        rightColumn.frame(width: unit)
+                        column(state.functionKeyLayout.rightColumn, menuMinX: menuMinX, menuMaxX: menuMaxX)
+                            .frame(width: unit)
                     }
                 case .qwerty:
-                    QwertyKeys(state: state, width: geometry.size.width, side: side, menuMaxX: menuMaxX)
+                    QwertyKeys(state: state, width: geometry.size.width, side: side, menuMinX: menuMinX, menuMaxX: menuMaxX)
                 }
             }
             .padding(metrics.padding)
         }
     }
 
-    // MARK: - Left column (tab switch, cursor, keyboard switch and snippets)
+    // MARK: - Left and right columns (function keys, arranged in the settings)
 
-    private func leftColumn(menuMinX: CGFloat, menuMaxX: CGFloat) -> some View {
+    private func column(_ keys: [FunctionKeyLayout.Key], menuMinX: CGFloat, menuMaxX: CGFloat) -> some View {
         VStack(spacing: metrics.spacing) {
+            ForEach(keys, id: \.self) { key in
+                functionKey(key, menuMinX: menuMinX, menuMaxX: menuMaxX)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func functionKey(_ key: FunctionKeyLayout.Key, menuMinX: CGFloat, menuMaxX: CGFloat) -> some View {
+        switch key {
+        case .dismiss:
             FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
+        case .cursorLeft:
             FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
+        case .cursorRight:
+            FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
+        case .switchTab:
             // Show the name of the tab it switches to when pressed
             FunctionKey(label: .text(state.nextTab.title)) { state.switchTab() }
+        case .globe:
             GlobeKey(
                 menu: state.snippetMenu,
-                keyboardWidth: menuMaxX,
                 menuMinX: menuMinX,
+                menuMaxX: menuMaxX,
                 onTap: { state.toggleLayout() },
                 onMenuOpen: { state.playSound(.function) },
                 onSelect: { state.insertSnippet($0) }
             )
+        case .delete:
+            DeleteKey(
+                flick: state.flick,
+                onDelete: { state.delete() },
+                onDeleteToLineStart: { state.deleteToLineStart() },
+                onDeleteToLineEnd: { state.deleteToLineEnd() }
+            )
+        case .space:
+            FunctionKey(label: .text(state.isComposing ? "変換" : "空白")) { state.space() }
+        case .enter:
+            FunctionKey(label: .text(state.isComposing ? "確定" : "改行"), isProminent: state.isComposing) {
+                state.enter()
+            }
         }
     }
 
@@ -246,24 +275,6 @@ struct KeyboardView: View {
                     labels: labels, title: showsAllLabels ? labels.joined() : nil,
                     showsFlickHints: showsFlickHints, page: sensitivityPage, flick: state.flick, action: action
                 )
-            }
-        }
-    }
-
-    // MARK: - Right column (delete, cursor, space, return)
-
-    private var rightColumn: some View {
-        VStack(spacing: metrics.spacing) {
-            DeleteKey(
-                flick: state.flick,
-                onDelete: { state.delete() },
-                onDeleteToLineStart: { state.deleteToLineStart() },
-                onDeleteToLineEnd: { state.deleteToLineEnd() }
-            )
-            FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
-            FunctionKey(label: .text(state.isComposing ? "変換" : "空白")) { state.space() }
-            FunctionKey(label: .text(state.isComposing ? "確定" : "改行"), isProminent: state.isComposing) {
-                state.enter()
             }
         }
     }

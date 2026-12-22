@@ -43,6 +43,11 @@ enum TestSettings {
             try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
         }
         KeyboardSettings.symbolLayout = SymbolLayout(changes: symbolChanges ?? [:])
+        // FUNCTION_KEYS: the places of the function keys (FunctionKeyLayout.changes as JSON)
+        let functionKeyChanges = environment["FUNCTION_KEYS"].flatMap {
+            try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
+        }
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout(changes: functionKeyChanges ?? [:])
         // FLICK_DISTANCE: the flick distance of all character keys. FLICK_DISTANCE_KEYS: per-key distances ("kana/あ=32|kana/か=8")
         KeyboardSettings.flickDistance =
             environment["FLICK_DISTANCE"].flatMap(Double.init) ?? FlickSensitivity.defaultDistance

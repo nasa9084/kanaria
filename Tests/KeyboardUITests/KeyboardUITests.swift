@@ -562,6 +562,50 @@ final class KeyboardSnippetUITests: KeyboardUITestCase {
     }
 }
 
+/// The function keys in places chosen in the settings (suite ui)
+final class KeyboardFunctionKeyUITests: KeyboardUITestCase {
+    /// Both keyboards with the sides exchanged (FunctionKeyLayout.mirror)
+    private static let mirrored = ##"{"flick": ["delete", "left", "space", "enter", "dismiss", "right", "switch", "globe"], "##
+        + ##""qwerty": ["enter", "left", "right", "space", "dismiss", "globe", "switch"]}"##
+
+    func testMirroredFlickTypesAndDeletes() {
+        launch(settings: ["FUNCTION_KEYS": Self.mirrored])
+        XCTAssertLessThan(element("delete").frame.maxX, element("flick-あ").frame.minX)
+        XCTAssertGreaterThan(element("globe").frame.minX, element("flick-さ").frame.maxX)
+        tapKey("あ")
+        tapKey("か")
+        waitForMarked("あか")
+        element("delete").tap()
+        waitForMarked("あ")
+        app.buttons["確定"].tap()
+        waitForCommitted("あ|")
+        element("cursor-left").tap()
+        waitForCommitted("|あ")
+    }
+
+    /// The snippet list opens to the left of a globe key on the right
+    func testSnippetsOpenLeftOfTheGlobeOnTheRight() {
+        launch(settings: ["FUNCTION_KEYS": Self.mirrored, "SNIPPETS": "おはよう|ありがとう"])
+        let start = element("globe").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(
+            forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: -160, dy: -38)),
+            withVelocity: 300, thenHoldForDuration: 0.3
+        )
+        waitForCommitted("おはよう|")
+    }
+
+    func testMirroredQwerty() {
+        launch(settings: ["FUNCTION_KEYS": Self.mirrored, "LAYOUT": "qwerty"], waitFor: "key-q")
+        XCTAssertLessThan(element("return").frame.maxX, element("cursor-left").frame.minX)
+        XCTAssertLessThan(element("cursor-left").frame.maxX, element("cursor-right").frame.minX + 1)
+        element("key-a").tap()
+        element("return").tap()
+        waitForCommitted("a⏎|")
+        element("globe").tap()
+        waitForExistence("flick-あ")
+    }
+}
+
 /// Clipboard (suite ui)
 final class KeyboardClipboardUITests: KeyboardUITestCase {
     func testClipboardButtonTypesClipboardText() {

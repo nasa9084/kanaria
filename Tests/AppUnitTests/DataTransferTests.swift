@@ -37,6 +37,7 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
         KeyboardSettings.keyStyle = .standard
         KeyboardSettings.symbolLayout = SymbolLayout()
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
         SnippetStore.save([])
         UserDictionaryStore.save([])
     }
@@ -60,6 +61,24 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.symbolLayout = SymbolLayout()
         read.apply()
         XCTAssertEqual(KeyboardSettings.symbolLayout, layout)
+    }
+
+    func testFunctionKeyLayoutIsCarriedOnlyWhenChanged() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.functionKeyLayout)
+        var layout = FunctionKeyLayout()
+        layout.swap(.switchTab, .globe, on: .qwerty)
+        KeyboardSettings.functionKeyLayout = layout
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.functionKeyLayout, layout)
+    }
+
+    /// An arrangement without the globe key would leave no way to the next keyboard
+    func testFunctionKeyLayoutMissingAKeyIsNotImported() throws {
+        var backup = KeyboardBackup.current()
+        backup.settings.functionKeyLayout = ["qwerty": ["switch", "dismiss", "space", "left", "right", "enter"]]
+        XCTAssertNil(try KeyboardBackup.decode(backup.fileData()).settings.functionKeyLayout)
     }
 
     func testInvalidSymbolKeysAreNotImported() throws {

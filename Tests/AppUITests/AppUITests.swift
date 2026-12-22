@@ -190,6 +190,46 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertTrue(element("flick-distance-reset").exists, "すべてのキーの感度が保存されていない")
     }
 
+    /// Arranging the function keys: swap two keys, exchange the sides, and put them back
+    func testFunctionKeyLayout() {
+        launch("keyboard")
+        let link = element("function-key-layout")
+        scrollTo(link)
+        link.tap()
+        let boards = app.segmentedControls["function-key-board"]
+        assertExists(boards, "機能キーの画面が出ない")
+        boards.buttons["QWERTY"].tap()
+        let globe = element("function-key-globe")
+        let numbers = element("function-key-switch")
+        assertExists(globe, "キーの絵が出ない")
+        XCTAssertLessThan(numbers.frame.minX, globe.frame.minX)
+        numbers.tap()
+        globe.tap()
+        XCTAssertLessThan(globe.frame.minX, numbers.frame.minX)
+
+        // Only the chosen keyboard changes
+        boards.buttons["フリック"].tap()
+        let delete = element("function-key-delete")
+        assertExists(delete, "フリックの絵が出ない")
+        XCTAssertFalse(element("function-key-reset").exists)
+        let mirror = element("function-key-mirror")
+        scrollTo(mirror)
+        mirror.tap()
+        XCTAssertLessThan(delete.frame.minX, element("function-key-dismiss").frame.minX)
+
+        relaunch("keyboard")
+        scrollTo(link)
+        XCTAssertTrue(app.staticTexts["変更あり"].exists || link.label.contains("変更あり"), "場所が保存されていない")
+        link.tap()
+        assertExists(delete, "フリックの絵が出ない")
+        XCTAssertLessThan(delete.frame.minX, element("function-key-dismiss").frame.minX)
+        let reset = element("function-key-reset")
+        scrollTo(reset)
+        reset.tap()
+        assertGone(reset, "標準の場所に戻らない")
+        XCTAssertGreaterThan(delete.frame.minX, element("function-key-dismiss").frame.minX)
+    }
+
     /// Arranging the symbols: swap two keys across the pages, add a flick, and put everything back
     func testSymbolLayout() {
         launch("keyboard")

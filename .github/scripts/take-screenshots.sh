@@ -4,7 +4,7 @@
 # Argument: which iPhone, as a regular expression on the simulator's name ("Pro$" for the medium display,
 # the set App Store Connect requires, "Pro Max$" for the large display).
 # Output: build/screenshots/*.png (named after the attachments, e.g. 01-flick.png), and the keyboard in the other
-# key looks and with arranged symbols for checking them (not for the App Store) in build/key-styles/*.png
+# key looks and with arranged symbols and function keys for checking them (not for the App Store) in build/key-styles/*.png
 # (e.g. flat-flick.png, symbols-qwerty.png)
 set -euo pipefail
 

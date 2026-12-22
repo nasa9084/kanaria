@@ -208,6 +208,20 @@ enum KeyboardSettings {
         }
     }
 
+    private static let functionKeyLayoutKey = "functionKeyLayout"
+
+    /// Where the function keys are (only the keyboards with moved keys are stored)
+    static var functionKeyLayout: FunctionKeyLayout {
+        get { FunctionKeyLayout(changes: storage.decode([String: [String]].self, functionKeyLayoutKey) ?? [:]) }
+        set {
+            if newValue.changes.isEmpty {
+                storage.defaults.removeObject(forKey: storage.key(functionKeyLayoutKey))
+            } else {
+                storage.encode(newValue.changes, functionKeyLayoutKey)
+            }
+        }
+    }
+
     // MARK: - Flick sensitivity (character keys)
 
     private static let flickDistanceKey = "flickDistance"
