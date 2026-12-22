@@ -406,6 +406,32 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(KeyboardSettings.deleteFlickDistance, 64)
     }
 
+    func testBothSidesWidth() {
+        // The iPhone Duo's inner screen: two sides of a thumb's reach, empty in the middle
+        XCTAssertEqual(KeyboardView.sideWidth(in: 790), 320)
+        // Just wide enough: narrower sides that still do not touch
+        XCTAssertEqual(KeyboardView.sideWidth(in: 604), 290)
+        XCTAssertFalse(KeyboardSettings.WideAlignment.both.isNarrowed)
+        XCTAssertFalse(KeyboardSettings.WideAlignment.stretch.isNarrowed)
+        XCTAssertTrue(KeyboardSettings.WideAlignment.trailing.isNarrowed)
+    }
+
+    /// With two thumbs, the next key is pressed before the previous one is released: each keeps its own display
+    func testFlickDisplaysOfTwoKeysAreIndependent() {
+        let model = FlickModel()
+        let (left, right) = (NSObject(), NSObject())
+        let preview = { (text: String) in FlickPreview(frame: .zero, direction: 0, text: text) }
+        model.update(preview("あ"), for: left)
+        model.update(preview("か"), for: right)
+        model.update(preview("い"), for: left)
+        XCTAssertEqual(model.entries.map(\.preview.text), ["い", "か"])
+        model.update(nil, for: left)
+        XCTAssertEqual(model.entries.map(\.preview.text), ["か"])
+        model.update(nil, for: left)
+        model.update(nil, for: right)
+        XCTAssertTrue(model.entries.isEmpty)
+    }
+
     func testWideAlignmentMapping() {
         XCTAssertEqual(KeyboardSettings.WideAlignment.leading.alignment, .leading)
         XCTAssertEqual(KeyboardSettings.WideAlignment.center.alignment, .center)

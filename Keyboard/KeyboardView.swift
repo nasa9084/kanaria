@@ -28,13 +28,32 @@ struct KeyboardView: View {
     static let wideThreshold: CGFloat = 600
     /// Keyboard width on wide screens (about the same as a larger iPhone)
     static let wideWidth: CGFloat = 440
+    /// Width of each side when the keys are on both sides ("both"). About the reach of a thumb from the edge.
+    /// (The inner screen of the iPhone Duo gives a keyboard about 790pt, which leaves about 150pt empty in the middle)
+    static let maxSideWidth: CGFloat = 320
+    /// The empty space kept between the two sides, at least
+    static let minSideGap: CGFloat = 24
+
+    static func sideWidth(in width: CGFloat) -> CGFloat {
+        min(maxSideWidth, (width - minSideGap) / 2)
+    }
+
+    /// Which part of the keys to lay out
+    enum Side {
+        /// The whole keyboard in one piece
+        case whole
+        /// On a wide screen with the keys on both sides, for typing with either thumb.
+        /// The flick keys are all on each side; QWERTY is split between them
+        case left, right
+    }
 
     var body: some View {
         GeometryReader { geometry in
-            // "Full width" keeps the ordinary layout even on a wide screen
-            let isWide = geometry.size.width > Self.wideThreshold && state.wideAlignment != .stretch
-            content(isWide: isWide)
-                .frame(width: isWide ? Self.wideWidth : geometry.size.width)
+            let isWide = geometry.size.width > Self.wideThreshold
+            // "Full width" and "both sides" use the whole width of a wide screen
+            let width = isWide && state.wideAlignment.isNarrowed ? Self.wideWidth : geometry.size.width
+            content(width: width, isOnBothSides: isWide && state.wideAlignment == .both)
+                .frame(width: width)
                 .frame(maxWidth: .infinity, alignment: state.wideAlignment.alignment)
         }
         .frame(height: state.keyboardHeight)
@@ -42,14 +61,14 @@ struct KeyboardView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private func content(isWide: Bool) -> some View {
+    private func content(width: CGFloat, isOnBothSides: Bool) -> some View {
         Group {
             if state.isCandidatePanelOpen {
                 CandidatePanel(state: state)
             } else if state.isEmojiVisible {
                 EmojiPicker(state: state, model: state.emoji)
             } else {
-                keys(isWide: isWide)
+                keys(width: width, isOnBothSides: isOnBothSides)
             }
         }
         .frame(height: state.keyboardHeight)
@@ -74,7 +93,7 @@ struct KeyboardView: View {
     /// Note: in the real keyboard extension, touching the band about 17pt from the top of the keyboard does not start SwiftUI gestures (including Button)
     /// (the touch arrives, but SwiftUI does not receive it). Pressable things placed in this band (the candidate strip, the candidate list header, and so on)
     /// must receive touches with UIKit (CandidateStrip, TouchTarget). Confirmed by the extension-e2e tests. See docs/keyboard-notes.md
-    private func keys(isWide: Bool) -> some View {
+    private func keys(width: CGFloat, isOnBothSides: Bool) -> some View {
         VStack(spacing: 0) {
             CandidateBar(state: state)
                 .frame(height: Self.candidateBarHeight)
@@ -82,6 +101,30 @@ struct KeyboardView: View {
                 .overlay(alignment: .bottom) {
                     Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
                 }
+            if isOnBothSides {
+                let sideWidth = Self.sideWidth(in: width)
+                HStack(spacing: 0) {
+                    // The snippet list of the left globe key may use the empty middle too
+                    keyArea(.left, minX: 0, menuMaxX: width - sideWidth)
+                        .frame(width: sideWidth)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("keys-left")
+                    Spacer(minLength: 0)
+                    keyArea(.right, minX: width - sideWidth, menuMaxX: width)
+                        .frame(width: sideWidth)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("keys-right")
+                }
+            } else {
+                keyArea(.whole, minX: 0, menuMaxX: width)
+            }
+        }
+    }
+
+    /// The keys below the candidates: the whole keyboard, or one side of it.
+    /// minX is its left edge, and menuMaxX the right limit of the snippet list opened from it (whole-keyboard coordinates)
+    private func keyArea(_ side: Side, minX: CGFloat, menuMaxX: CGFloat) -> some View {
+        VStack(spacing: 0) {
             if state.showsSyntaxRow {
                 SyntaxRow(state: state)
                     .frame(height: Self.syntaxRowHeight)
@@ -91,13 +134,13 @@ struct KeyboardView: View {
                 case .flick:
                     let unit = metrics.keyWidth(in: geometry.size.width, count: 5)
                     HStack(alignment: .top, spacing: metrics.spacing) {
-                        leftColumn(keyboardWidth: geometry.size.width + metrics.padding * 2, unit: unit)
+                        leftColumn(menuMinX: minX + metrics.padding + unit + metrics.spacing, menuMaxX: menuMaxX)
                             .frame(width: unit)
                         centerKeys.frame(width: unit * 3 + metrics.spacing * 2)
                         rightColumn.frame(width: unit)
                     }
                 case .qwerty:
-                    QwertyKeys(state: state, width: geometry.size.width)
+                    QwertyKeys(state: state, width: geometry.size.width, side: side, menuMaxX: menuMaxX)
                 }
             }
             .padding(metrics.padding)
@@ -106,7 +149,7 @@ struct KeyboardView: View {
 
     // MARK: - Left column (tab switch, cursor, keyboard switch and snippets)
 
-    private func leftColumn(keyboardWidth: CGFloat, unit: CGFloat) -> some View {
+    private func leftColumn(menuMinX: CGFloat, menuMaxX: CGFloat) -> some View {
         VStack(spacing: metrics.spacing) {
             FunctionKey(label: .symbol("keyboard.chevron.compact.down"), id: "dismiss") { state.dismissKeyboard() }
             FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
@@ -114,8 +157,8 @@ struct KeyboardView: View {
             FunctionKey(label: .text(state.nextTab.title)) { state.switchTab() }
             GlobeKey(
                 menu: state.snippetMenu,
-                keyboardWidth: keyboardWidth,
-                menuMinX: metrics.padding + unit + metrics.spacing,
+                keyboardWidth: menuMaxX,
+                menuMinX: menuMinX,
                 onTap: { state.toggleLayout() },
                 onMenuOpen: { state.playSound(.function) },
                 onSelect: { state.insertSnippet($0) }
@@ -386,20 +429,43 @@ struct FlickPreview: Equatable {
     var text: String
 }
 
-/// Conveys the state of the key being pressed to the overlay display (FlickBubble).
+/// Conveys the state of the keys being pressed to the overlay display (FlickBubble).
+/// With two thumbs, the next key is often pressed before the previous one is released, so each pressed key has its own display.
 /// Kept separate from KeyboardState so the whole keyboard does not have to be redrawn
 final class FlickModel: ObservableObject {
-    @Published var preview: FlickPreview?
+    struct Entry: Identifiable, Equatable {
+        /// The key it belongs to
+        let id: ObjectIdentifier
+        var preview: FlickPreview
+    }
 
-    func update(_ next: FlickPreview?) {
-        if preview != next {
-            preview = next
+    /// In the order the keys were pressed
+    @Published private(set) var entries: [Entry] = []
+
+    /// The display of the key pressed last
+    var preview: FlickPreview? { entries.last?.preview }
+
+    /// owner: an object the key keeps while it is on screen
+    func update(_ next: FlickPreview?, for owner: AnyObject) {
+        let id = ObjectIdentifier(owner)
+        let index = entries.firstIndex { $0.id == id }
+        switch (index, next) {
+        case (let index?, let next?):
+            if entries[index].preview != next {
+                entries[index].preview = next
+            }
+        case (let index?, nil):
+            entries.remove(at: index)
+        case (nil, let next?):
+            entries.append(Entry(id: id, preview: next))
+        case (nil, nil):
+            break
         }
     }
 
     /// Release everything held (when the keyboard terminates)
     func reset() {
-        preview = nil
+        entries = []
     }
 }
 
@@ -495,12 +561,12 @@ struct FlickKey: View {
                             from: touch.start ?? point, to: point, labels: labels, threshold: touch.currentThreshold
                         )
                         touch.start = nil
-                        flick.update(nil)
+                        flick.update(nil, for: touch)
                         action(labels[direction])
                     },
                     cancelled: {
                         touch.start = nil
-                        flick.update(nil)
+                        flick.update(nil, for: touch)
                     },
                     commitsCancelledFlick: true,
                     // Stay well past the flick distance, as with the default (24pt for 16pt)
@@ -509,6 +575,8 @@ struct FlickKey: View {
                 )
             }
         }
+        // The end of the touch may never arrive when the key leaves the screen
+        .onDisappear { flick.update(nil, for: touch) }
     }
 
     private func show(_ point: CGPoint, _ geometry: GeometryProxy) {
@@ -517,7 +585,7 @@ struct FlickKey: View {
             frame: geometry.frame(in: .named(KeyboardView.coordinateSpace)),
             direction: direction,
             text: labels[direction]
-        ))
+        ), for: touch)
     }
 
     static func kanaDirection(
@@ -545,7 +613,8 @@ struct FlickBubble: View {
 
     var body: some View {
         GeometryReader { geometry in
-            if let preview = model.preview {
+            ForEach(model.entries) { entry in
+                let preview = entry.preview
                 let cell = Self.targetCell(preview, spacing: metrics.spacing, keyboardWidth: geometry.size.width)
                 let shape = preview.frame.union(cell)
                 RoundedRectangle(cornerRadius: metrics.cornerRadius)
@@ -730,7 +799,7 @@ struct DeleteKey: View {
                     },
                     ended: { point, _ in
                         touch.stopRepeat()
-                        flick.update(nil)
+                        flick.update(nil, for: touch)
                         let direction = flickDirection(from: touch.start ?? point, to: point)
                         touch.start = nil
                         switch direction {
@@ -745,13 +814,16 @@ struct DeleteKey: View {
                     cancelled: {
                         touch.stopRepeat()
                         touch.start = nil
-                        flick.update(nil)
+                        flick.update(nil, for: touch)
                     },
                     activate: onDelete
                 )
             }
         }
-        .onDisappear { touch.stopRepeat() }
+        .onDisappear {
+            touch.stopRepeat()
+            flick.update(nil, for: touch)
+        }
     }
 
     private func show(direction: Int, _ geometry: GeometryProxy) {
@@ -759,7 +831,7 @@ struct DeleteKey: View {
             frame: geometry.frame(in: .named(KeyboardView.coordinateSpace)),
             direction: direction,
             text: direction == 1 ? "行頭" : direction == 2 ? "行末" : "⌫"
-        ))
+        ), for: touch)
     }
 
     /// 0: no flick, 1: left, 2: up

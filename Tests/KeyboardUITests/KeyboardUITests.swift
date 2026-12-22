@@ -585,6 +585,8 @@ final class KeyboardClipboardUITests: KeyboardUITestCase {
 final class KeyboardWideLayoutUITests: KeyboardUITestCase {
     /// The test app shrinks a keyboard of HOST_WIDTH width to the screen width
     private let hostWidth: CGFloat = 620
+    /// The margin beside the keys in the standard look (KeyMetrics.standard)
+    private let margin: CGFloat = 6
 
     /// The area where the keyboard is placed, and the left and right edges of the area where the keys are laid out (screen coordinates)
     private func measure() -> (area: CGRect, left: CGFloat, right: CGFloat, description: String) {
@@ -599,9 +601,9 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         launch(settings: ["HOST_WIDTH": "\(Int(hostWidth))", "WIDE_ALIGNMENT": alignment])
         let (area, left, right, description) = measure()
         let scale = area.width / hostWidth
-        // A keyboard narrowed to 440pt (4pt margins on each side) is at the offset position
-        XCTAssertEqual(right - left, (440 - 8) * scale, accuracy: 3, "幅が狭まっていない: \(description)", file: file, line: line)
-        XCTAssertEqual(left - area.minX, (offset + 4) * scale, accuracy: 3, "寄せる位置が違う: \(description)", file: file, line: line)
+        // A keyboard narrowed to 440pt (with the margin on each side) is at the offset position
+        XCTAssertEqual(right - left, (440 - margin * 2) * scale, accuracy: 3, "幅が狭まっていない: \(description)", file: file, line: line)
+        XCTAssertEqual(left - area.minX, (offset + margin) * scale, accuracy: 3, "寄せる位置が違う: \(description)", file: file, line: line)
     }
 
     func testLeading() {
@@ -616,13 +618,76 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         check("trailing", offset: 620 - 440)
     }
 
+    private func key(_ identifier: String, in side: String) -> XCUIElement {
+        element(side).descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// All the flick keys on each side, and both sides type into the same composition
+    func testBothSidesFlick() {
+        launch(settings: ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both"])
+        let area = element("keyboard-area").frame
+        let scale = area.width / 790
+        let (left, right) = (key("flick-あ", in: "keys-left"), key("flick-あ", in: "keys-right"))
+        XCTAssertEqual(right.frame.minX - left.frame.minX, (790 - 320) * scale, accuracy: 3)
+        XCTAssertEqual(key("delete", in: "keys-right").frame.maxX, area.maxX - margin * scale, accuracy: 3)
+        left.tap()
+        waitForMarked("あ")
+        key("flick-か", in: "keys-right").tap()
+        waitForMarked("あか")
+        key("delete", in: "keys-left").tap()
+        waitForMarked("あ")
+    }
+
+    /// The right globe key's snippet list opens on the right side
+    func testBothSidesSnippetOnTheRight() {
+        launch(settings: ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both", "SNIPPETS": "おはよう"])
+        let start = key("globe", in: "keys-right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 70, dy: 0)))
+        waitForCommitted("おはよう|")
+    }
+
+    /// QWERTY is split: each letter is on one side only
+    func testBothSidesQwerty() {
+        launch(
+            settings: ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both", "LAYOUT": "qwerty", "QWERTY_NUMBER_ROW": "1"],
+            waitFor: "key-q"
+        )
+        XCTAssertFalse(key("key-y", in: "keys-left").exists)
+        XCTAssertFalse(key("key-t", in: "keys-right").exists)
+        key("key-g", in: "keys-left").tap()
+        key("key-o", in: "keys-right").tap()
+        key("key-7", in: "keys-right").tap()
+        waitForCommitted("go7|")
+        app.buttons["123"].firstMatch.tap()
+        XCTAssertTrue(key("key-@", in: "keys-right").waitForExistence(timeout: 30))
+        key("key-!", in: "keys-left").tap()
+        key("key-'", in: "keys-right").tap()
+        waitForCommitted("go7!'|")
+    }
+
+    /// The symbols arranged in the settings, with their flicks, are on the halves too
+    func testBothSidesArrangedSymbols() {
+        let layout = ##"{"0-1-0": ["+", "", "=", "", ""], "0-1-7": ["*", "", "", "", "#"]}"##
+        launch(
+            settings: ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both", "LAYOUT": "qwerty", "SYMBOL_LAYOUT": layout],
+            waitFor: "key-q"
+        )
+        app.buttons["123"].firstMatch.tap()
+        waitForExistence("key-+")
+        key("key-+", in: "keys-left").tap()
+        flick("key-+", dy: -40)
+        key("key-*", in: "keys-right").tap()
+        flick("key-*", dy: 40)
+        waitForCommitted("+=*#|")
+    }
+
     /// At widths of 600pt or less, it fills the whole placed area regardless of the placement setting
     func testNarrowScreenIgnoresAlignment() {
         launch(settings: ["HOST_WIDTH": "400", "WIDE_ALIGNMENT": "trailing"])
         let (area, left, right, description) = measure()
         let scale = area.width / 400
-        XCTAssertEqual(left - area.minX, 4 * scale, accuracy: 2, description)
-        XCTAssertEqual(area.maxX - right, 4 * scale, accuracy: 2, description)
+        XCTAssertEqual(left - area.minX, margin * scale, accuracy: 2, description)
+        XCTAssertEqual(area.maxX - right, margin * scale, accuracy: 2, description)
     }
 }
 

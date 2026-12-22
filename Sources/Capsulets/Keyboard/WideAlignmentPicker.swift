@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Choosing the keyboard's position on wide screens by a picture of how it looks (left, center, right, full width).
+/// Choosing the keyboard's position on wide screens by a picture of how it looks (left, center, right, full width, both sides).
 /// Each choice is a small wide screen with the keyboard drawn where it will be
 struct WideAlignmentPicker: View {
     enum Layout {
@@ -60,6 +60,8 @@ private struct WideScreenPicture: View {
 
     /// The narrowed keyboard's share of the screen's width (440pt on a screen about 880pt wide)
     private static let narrowShare: CGFloat = 0.5
+    /// The share of each side when the keys are on both sides
+    private static let sideShare: CGFloat = 0.4
     /// The keyboard's share of the screen's height
     private static let keyboardShare: CGFloat = 0.48
 
@@ -68,13 +70,25 @@ private struct WideScreenPicture: View {
             let size = geometry.size
             let inset: CGFloat = 3
             let inner = CGSize(width: size.width - inset * 2, height: size.height - inset * 2)
-            let keyboardWidth = alignment == .stretch ? inner.width : inner.width * Self.narrowShare
+            let keyboardWidth = alignment.isNarrowed ? inner.width * Self.narrowShare : inner.width
             let keyboardHeight = inner.height * Self.keyboardShare
             ZStack(alignment: Alignment(horizontal: alignment.alignment.horizontal, vertical: .bottom)) {
                 Color.clear
-                KeysPicture(layout: layout)
-                    .frame(width: keyboardWidth, height: keyboardHeight)
-                    .background(Color(.systemGray4), in: RoundedRectangle(cornerRadius: 3))
+                Group {
+                    if alignment == .both {
+                        HStack(spacing: 0) {
+                            KeysPicture(layout: layout, isHalf: true)
+                                .frame(width: inner.width * Self.sideShare)
+                            Spacer(minLength: 0)
+                            KeysPicture(layout: layout, isHalf: true)
+                                .frame(width: inner.width * Self.sideShare)
+                        }
+                    } else {
+                        KeysPicture(layout: layout)
+                    }
+                }
+                .frame(width: keyboardWidth, height: keyboardHeight)
+                .background(Color(.systemGray4), in: RoundedRectangle(cornerRadius: 3))
             }
             .frame(width: inner.width, height: inner.height)
             .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -102,12 +116,14 @@ private struct WideScreenPicture: View {
 /// The keys, drawn small: the flick keyboard's 5 columns by 4 rows, or QWERTY's rows of letters
 private struct KeysPicture: View {
     let layout: WideAlignmentPicker.Layout
+    /// One side of the keyboard with keys on both sides: all the flick keys, or half of QWERTY
+    var isHalf = false
 
     /// Number of keys in each row
     private var rows: [Int] {
         switch layout {
         case .flick: [5, 5, 5, 5]
-        case .qwerty: [10, 9, 7, 3]
+        case .qwerty: isHalf ? [5, 5, 4, 1] : [10, 9, 7, 3]
         }
     }
 
@@ -138,7 +154,9 @@ private struct KeysPicture: View {
     /// QWERTY's bottom row has a wide space bar in the middle
     private func width(row: Int, column: Int, count: Int, keyWidth: CGFloat, gap: CGFloat, columns: CGFloat) -> CGFloat {
         let width: CGFloat
-        if layout == .qwerty && row == rows.count - 1 && column == 1 {
+        if layout == .qwerty && isHalf && row == rows.count - 1 {
+            width = keyWidth * columns + gap * (columns - 1)
+        } else if layout == .qwerty && row == rows.count - 1 && column == 1 {
             width = keyWidth * (columns - 4) + gap * (columns - 5)
         } else if layout == .qwerty && row == rows.count - 1 {
             width = keyWidth * 2 + gap

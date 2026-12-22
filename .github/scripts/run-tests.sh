@@ -11,6 +11,7 @@
 #   extension-e2e-lexicon  probe: register words in the simulator's user dictionary (and contacts), then log what the keyboard gets
 #               from requestSupplementaryLexicon, with Full Access off and on (the lines go to the job summary)
 #   extension-e2e uses the real keyboard extension in Kanaria's text field (scheme ExtensionE2E). Enable the keyboard in the simulator settings before running
+#   KeyboardUITests/<class>, AppUITests/<class>  one UI test class, to check a fix without the whole suite
 #   all         unit, ui, app-launch and extension-e2e
 # Build once up front (build-for-testing), then run the chosen suites together with test-without-building
 set -euo pipefail
@@ -21,6 +22,9 @@ for name in "$@"; do
     ui) suites+=(keyboard-ui app-ui) ;;
     all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e) ;;
     unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-lexicon) suites+=("$name") ;;
+    KeyboardUITests/* | AppUITests/*)
+      [[ "$name" =~ ^[A-Za-z]+/[A-Za-z]+$ ]] || { echo "クラスの名前が正しくない: $name" >&2; exit 2; }
+      suites+=("$name") ;;
     *) echo "知らないスイート: $name" >&2; exit 2 ;;
   esac
 done
@@ -289,6 +293,7 @@ for suite in ${ui[@]+"${ui[@]}"}; do
       terminate_test_apps
       run_ui_group smoke-app smoke-app || status=1
       ;;
+    KeyboardUITests/* | AppUITests/*) run_ui_group "${suite#*/}" "class:$suite" || status=1 ;;
     *) run_group "ui-$suite" "$suite" || status=1 ;;
   esac
   case "$suite" in extension-e2e*) dump_extension_diagnostics "$suite" ;; esac

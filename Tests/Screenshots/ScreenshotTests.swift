@@ -22,6 +22,11 @@ final class ScreenshotTests: XCTestCase {
         takeKeyboardScreenshots(host: host, style: "flat")
         takeKeyboardScreenshots(host: host, style: "outline")
 
+        // The keys on both sides of a wide screen, shrunk to fit (the simulator cannot open the iPhone Duo).
+        // Also in the artifact for checking, not for the App Store
+        takeBothSidesScreenshot(host: host, layout: "flick", waitFor: "flick-あ")
+        takeBothSidesScreenshot(host: host, layout: "qwerty", waitFor: "key-q")
+
         // 3. Snippets registered in the app
         app.launch()
         let snippets = app.buttons["定型文"].firstMatch
@@ -96,6 +101,16 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "単語の続きの候補が出ない")
         sleep(2)
         snapshot(style == "standard" ? "02-qwerty" : "\(style)-qwerty")
+        host.terminate()
+    }
+
+    private func takeBothSidesScreenshot(host: XCUIApplication, layout: String, waitFor key: String) {
+        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": layout, "WIDE_ALIGNMENT": "both", "HOST_WIDTH": "790"]
+        host.launch()
+        XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "両側のキーボードが出ない")
+        element(key, in: host).tap()
+        sleep(2)
+        snapshot("both-\(layout)")
         host.terminate()
     }
 

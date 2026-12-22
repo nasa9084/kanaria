@@ -36,6 +36,16 @@ enum KeyboardSettings {
         case leading, center, trailing
         /// Not narrowed: use the whole width (for typing QWERTY with both hands)
         case stretch
+        /// Keys at both the left and right edges, for typing with either thumb (each side has all the flick keys; QWERTY is split)
+        case both
+
+        /// Whether the keyboard is narrowed and moved to one place
+        var isNarrowed: Bool {
+            switch self {
+            case .leading, .center, .trailing: true
+            case .stretch, .both: false
+            }
+        }
 
         var title: String {
             switch self {
@@ -43,6 +53,7 @@ enum KeyboardSettings {
             case .center: "中央"
             case .trailing: "右"
             case .stretch: "全幅"
+            case .both: "両側"
             }
         }
 
@@ -51,7 +62,7 @@ enum KeyboardSettings {
             case .leading: .leading
             case .center: .center
             case .trailing: .trailing
-            case .stretch: .center
+            case .stretch, .both: .center
             }
         }
     }

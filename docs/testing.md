@@ -57,6 +57,7 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
   - `unit`: `KeyboardUnitTests` と `AppUnitTests`
   - `smoke`: UI テストのうち `KeyboardSmokeUITests` と `AppSmokeUITests`（ふだんの入力の基本だけ）
   - `keyboard-ui` / `app-ui`: それぞれの UI テストすべて。`ui` は両方
+  - `KeyboardUITests/<クラス>` / `AppUITests/<クラス>`: UIテストの1クラスだけ（落ちたテストを直したときの確かめ用）
   - `app-launch`: Kanaria（`KeyboardApp`）そのものの起動の確かめ。毎晩と手動だけで動く
   - `extension-e2e`: 本物のキーボード拡張機能のテスト。毎晩と手動だけで動く。`extension-e2e-touch`（押せる範囲）・`extension-e2e-flick`（隣のキーまでのフリック）・`extension-e2e-dictionary`（ユーザー辞書）・`extension-e2e-cursor`（入力中の文字の中のタップ）だけを動かすこともできる
   - `extension-e2e-lexicon`: 確かめ用。シミュレーターの「ユーザ辞書」と連絡先に語を入れ、キーボードが `requestSupplementaryLexicon` で受け取った件数を、フルアクセスのオフとオンでログに出す（ジョブのまとめに載る。2026-12 時点のシミュレーターでは答えが返ってこない。実機では数 ms で返る）。シミュレーターの設定を変えるので、手動でこれだけを選んだときにしか動かない
