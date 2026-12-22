@@ -7,6 +7,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+# A global without a value (ggml_table_f32_f16) becomes a common symbol on Apple, which the linker cannot hide
+add_compile_options($<$<COMPILE_LANGUAGE:C>:-fno-common>)
 
 # Only the CPU (with Accelerate on Apple). No Metal: the keyboard does not use the GPU, and Metal's Objective-C classes
 # would clash with those in azooKey's llama.cpp (class names cannot be hidden)

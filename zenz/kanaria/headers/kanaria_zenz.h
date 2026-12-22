@@ -12,6 +12,9 @@
 extern "C" {
 #endif
 
+// Everything else in the library is built hidden
+#pragma GCC visibility push(default)
+
 typedef struct KanariaZenz KanariaZenz;
 
 // model_path: the model (gguf). max_candidates: how many texts one call to kanaria_zenz_scores can score.
@@ -26,6 +29,8 @@ void kanaria_zenz_destroy(KanariaZenz *zenz);
 // The prompt stays in memory, so the common start of the next prompt is not computed again.
 bool kanaria_zenz_scores(KanariaZenz *zenz, const char *prompt, const char *const *candidates, int32_t count,
                          float *scores);
+
+#pragma GCC visibility pop
 
 #ifdef __cplusplus
 }
