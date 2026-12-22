@@ -195,6 +195,9 @@ struct SymbolLayoutView: View {
     private func keySection(_ position: SymbolLayout.Position) -> some View {
         let key = layout[position]
         return Section {
+            // Above the long list of symbols, so that it is seen without scrolling
+            Button("ほかのキーと入れ替える") { isSwapping = true }
+                .accessibilityIdentifier("symbol-swap")
             HStack(spacing: 6) {
                 ForEach(Self.directionTitles.indices, id: \.self) { index in
                     directionButton(index, symbol: key.labels[index])
@@ -222,8 +225,6 @@ struct SymbolLayoutView: View {
                 Button("\(Self.directionTitles[direction])フリックの記号を外す") { set("", at: position) }
                     .accessibilityIdentifier("symbol-remove-flick")
             }
-            Button("ほかのキーと入れ替える") { isSwapping = true }
-                .accessibilityIdentifier("symbol-swap")
             if layout.isChanged(position) {
                 Button("このキーを標準に戻す") { layout.reset(position) }
                     .accessibilityIdentifier("symbol-reset-key")
