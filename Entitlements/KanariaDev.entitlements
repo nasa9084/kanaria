@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Kanaria Dev's own App Group (shared with its keyboard), and Kanaria's, to copy data between the two apps.
+	     Only the app is in both; its keyboard uses KeyboardApp.entitlements and has just its own -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.$(KEYBOARD_APP_BUNDLE_ID)</string>
+		<string>group.tech.web-apps.kanaria</string>
+	</array>
+</dict>
+</plist>

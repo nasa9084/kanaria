@@ -1,4 +1,5 @@
 name: Upload to TestFlight (Kanaria)
+run-name: Upload to TestFlight (${{ inputs.app }})
 
 # Sign for the App Store and upload to TestFlight. Manual runs only (Run workflow in the Actions tab).
 # Never runs on pull_request or push. If a branch other than main is selected, the job is skipped.
@@ -9,11 +10,17 @@ name: Upload to TestFlight (Kanaria)
 #       ASC_KEY_ID      Key ID of the App Store Connect API key
 #       ASC_ISSUER_ID   Issuer ID shown on the same page
 #       ASC_KEY_P8      Contents of the downloaded AuthKey_XXXXXXXXXX.p8 (all lines)
-#   - The app record for Kanaria exists in App Store Connect
+#   - The app record for the chosen app exists in App Store Connect
 # See docs/distribution.md for the setup on the Apple side and how this works
 
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        description: 送るアプリ（KanariaDevは開発版。docs/kanaria-dev.md）
+        type: choice
+        options: [Kanaria, KanariaDev]
+        default: Kanaria
 
 # Grant no permissions by default
 permissions: {}
@@ -28,7 +35,8 @@ env:
   # This repo's run_number restarts at 1, so add an offset to keep build numbers increasing.
   # A re-run (run_attempt > 1) reuses the number and is rejected if the first attempt already uploaded: start a new run instead
   BUILD_NUMBER_OFFSET: "100"
-  SCHEME: Kanaria
+  # Each app has a scheme of the same name (project.yml)
+  SCHEME: ${{ inputs.app }}
 
 jobs:
   upload:

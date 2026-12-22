@@ -622,3 +622,22 @@ final class KeyboardSetupUITests: AppUITestCase {
         assertExists(element("setup-no-network"), "通信しないことの説明がない")
     }
 }
+
+/// Kanaria Dev's "データのコピー" screen
+final class DataCopyUITests: AppUITestCase {
+    func testStartAndStopACopy() {
+        launch("data-copy")
+        let start = element("copy-fromKanaria")
+        assertExists(start, "取り込みのボタンがない")
+        XCTAssertTrue(element("copy-toKanaria").exists, "戻すボタンがない")
+        start.tap()
+        let confirm = app.buttons["Kanaria Devへコピー"]
+        assertExists(confirm, "確認が出ない")
+        confirm.tap()
+        assertExists(element("copy-waiting"), "キーボードを開く案内が出ない")
+        XCTAssertFalse(start.isEnabled, "コピーの途中でもう一度始められる")
+        element("copy-stop").tap()
+        assertGone(element("copy-waiting"), "やめても案内が残る")
+        XCTAssertTrue(start.isEnabled)
+    }
+}

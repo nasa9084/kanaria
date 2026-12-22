@@ -7,6 +7,7 @@
 | 何を | どこ | メモ |
 | --- | --- | --- |
 | アプリの Bundle ID | `project.yml` の `KEYBOARD_APP_BUNDLE_ID` | キーボード拡張機能は `<この ID>.keyboard`（小文字）、App Group は `group.<この ID>` になる。App Store に出したあとは変えられない |
+| 開発版（Kanaria Dev）の Bundle ID | `project.yml` の `KanariaDev`・`KanariaDevExtension` の `KEYBOARD_APP_BUNDLE_ID` | 使わないなら変えなくてよい。使うときは `Entitlements/KanariaDev.entitlements` の Kanaria の App Group と `Shared/AppGroup.swift` の `baseBundleID` も合わせる（`docs/kanaria-dev.md`） |
 | テスト用ターゲットの ID の接頭辞 | `project.yml` の `options.bundleIdPrefix` | テストにしか使わないが、自分のものにそろえておく |
 | チーム ID | `project.yml` の `APP_STORE_TEAM_ID` | Membership の Team ID（10 文字、秘密ではない）。空なら TestFlight への送信は何もせずに終わる |
 | 表示名・著作権 | `project.yml` の `CFBundleDisplayName`、`Sources/Capsulets/About/AboutView.swift` の `copyright` | |

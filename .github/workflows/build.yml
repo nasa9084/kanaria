@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Also the commit before, to see what changed (below)
+          fetch-depth: 2
 
       # The version comes from project.yml (MARKETING_VERSION), so it is changed in one place
       - name: Read the version
@@ -111,4 +113,64 @@ jobs:
               fi
             done
           done
+          exit $fail
+
+      # Nothing of Kanaria Dev (Dev/) may be in Kanaria. Swift keeps type names in the binary, so look for its types there
+      - name: Check that Kanaria has nothing of Kanaria Dev
+        run: |
+          P=build/Build/Products/Release-iphoneos/KeyboardApp.app
+          fail=0
+          for type in $(grep -rhoE '^(final class|class|struct|enum|actor) [A-Za-z]+' Dev | awk '{ print $NF }' | sort -u); do
+            for binary in "$P/KeyboardApp" "$P/PlugIns/KeyboardAppExtension.appex/KeyboardAppExtension"; do
+              if strings -a "$binary" | grep -qw "$type"; then echo "::error::$(basename "$binary") に開発版の $type が入っている"; fail=1; fi
+            done
+          done
+          exit $fail
+
+      # Kanaria Dev shares almost everything with Kanaria, and the tests compile what is its own (Dev/), so build the
+      # app itself only when something of its own, or the way it is put together, changed
+      - name: Did anything of Kanaria Dev change?
+        id: dev
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] ||
+             ! git diff --quiet HEAD^1 HEAD -- Dev Apps/KanariaDev Entitlements project.yml .github/workflows/build.yml; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Kanaria Dev (unsigned) and check it
+        if: steps.dev.outputs.changed == 'true'
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          start=$SECONDS
+          xcodebuild \
+            -project Kanaria.xcodeproj \
+            -scheme KanariaDev \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          echo "- Kanaria Dev のビルド: $((SECONDS - start)) 秒" >> "$GITHUB_STEP_SUMMARY"
+          APP=build/Build/Products/Release-iphoneos/KanariaDev.app
+          EXT=$APP/PlugIns/KanariaDevExtension.appex
+          fail=0
+          expect() {
+            local actual
+            actual=$(/usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist")
+            if [ "$actual" != "$3" ]; then echo "::error::$(basename "$1") $2: 「$3」のはずが「$actual」"; fail=1; fi
+          }
+          expect "$APP" CFBundleIdentifier tech.web-apps.kanaria-dev
+          expect "$EXT" CFBundleIdentifier tech.web-apps.kanaria-dev.keyboard
+          expect "$APP" CFBundleDisplayName "Kanaria Dev"
+          expect "$EXT" CFBundleDisplayName "Kanaria Dev"
+          # The keyboard cannot carry the converter's framework itself (see the check of Kanaria above)
+          [ -d "$APP/Frameworks/llama.framework" ] || { echo "::error::KanariaDev.app に llama.framework がない"; fail=1; }
+          # The check above that Kanaria has none of it works only if such names can be found at all
+          strings -a "$APP/KanariaDev" | grep -w DataCopyView >/dev/null || { echo "::error::開発版の型の名前がバイナリに見つからない（Kanariaに入っていないことの確認が効かない）"; fail=1; }
           exit $fail
