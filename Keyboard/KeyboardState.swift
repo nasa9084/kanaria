@@ -308,6 +308,7 @@ final class KeyboardState: ObservableObject {
             syncUserDictionaryOnQueue()
         }
         resetLearningIfRequested()
+        transferLearningIfRequested()
         offersHalfWidthKatakana = KeyboardSettings.halfWidthKatakana
         let zenzai = KeyboardSettings.zenzaiEnabled
         if zenzai != usesZenzai {
@@ -382,6 +383,7 @@ final class KeyboardState: ObservableObject {
         do {
             let removed = try removal.get()
             KeyboardLog.add("変換の学習を消した（ファイル \(removed)個）")
+            learningTransferHandler?.forgetKept()
         } catch {
             // If clearing failed, try again the next time the keyboard appears. If it keeps failing, give up after a fixed number of attempts
             let attempts = defaults.integer(forKey: LearningReset.attemptsKey) + 1
@@ -396,6 +398,41 @@ final class KeyboardState: ObservableObject {
         defaults.set(requested, forKey: LearningReset.handledKey)
         defaults.set(0, forKey: LearningReset.attemptsKey)
         LearningReset.markDone(requested)
+    }
+
+    // MARK: - Carrying learning to and from Kanaria Dev
+
+    /// Where the requests come from during tests
+    var learningTransferOverride: LearningTransfer?
+
+    private var learningTransferHandler: LearningTransferHandler? {
+        (learningTransferOverride ?? LearningTransfer.own).map {
+            LearningTransferHandler(
+                transfer: $0, learningDirectory: Self.learningDirectory, localDefaults: .standard,
+                vendorID: UIDevice.current.identifierForVendor?.uuidString
+            )
+        }
+    }
+
+    /// If Kanaria Dev asked for the learning to be copied out or replaced, do it (checked each time the keyboard appears, when not composing)
+    private func transferLearningIfRequested() {
+        guard !isComposing, let handler = learningTransferHandler, let request = handler.pending else { return }
+        let hasFullAccess = hasFullAccessOverride ?? (controller?.hasFullAccess == true)
+        let outcome = Self.converterQueue.sync {
+            // Release the engine: it writes what it has learned, and reads the files again when it is next made
+            converterStorage?.saveLearning()
+            converterStorage = nil
+            Self.sharedConverterKind = nil
+            Self.importedUserDictionary = nil
+            return handler.perform(request, hasFullAccess: hasFullAccess)
+        }
+        switch outcome {
+        case .done(.copyOut): KeyboardLog.add("変換の学習の写しを、アプリと共有する場所に置いた")
+        case .done(.replace): KeyboardLog.add("変換の学習を、受け取った写しに入れ替えた（元の学習は控えた）")
+        case .done(.putBack): KeyboardLog.add("変換の学習を、入れ替える前に戻した")
+        case .waiting: KeyboardLog.add("変換の学習の写しを頼まれているが、フルアクセスがオフなので置けない")
+        case .failed(let givenUp): KeyboardLog.add("変換の学習のコピー（\(request.action.rawValue)）に失敗した\(givenUp ? "ので、あきらめる" : "。次にキーボードが出たときにもう一度試す")")
+        }
     }
 
     // MARK: - Typing sounds

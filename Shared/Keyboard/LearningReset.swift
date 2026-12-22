@@ -25,6 +25,8 @@ enum LearningReset {
     @discardableResult
     static func request(now: Date = Date()) -> Double {
         let time = now.timeIntervalSince1970
+        // A copy on its way to or from Kanaria Dev is a record of the same kind, and taking it afterwards would bring learning back
+        LearningTransfer.own?.cancel()
         storage.defaults.set(time, forKey: storage.key(requestedKey))
         return time
     }

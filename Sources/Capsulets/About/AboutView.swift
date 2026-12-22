@@ -23,7 +23,7 @@ struct AboutView: View {
                 Section {
                     VStack(spacing: 12) {
                         logo
-                        Text("Kanaria")
+                        Text(AppName.current)
                             .font(.lineSeed(.largeTitle, bold: true))
                             .accessibilityIdentifier("about-title")
                         VStack(spacing: 4) {
