@@ -11,3 +11,6 @@ Resources/Zenzai/
 /mozc/out/
 # Mozc build for the keyboard (downloaded by .github/scripts/fetch-mozc.sh)
 /Vendor/Mozc/
+# zenz engine build (zenz/build.sh)
+/zenz/.work/
+/zenz/out/
