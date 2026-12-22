@@ -108,8 +108,7 @@ struct HostContent: View {
             .padding(.horizontal, 20)
             .padding(.top, 16)
             Spacer()
-            KeyboardView(state: state)
-                .frame(height: state.keyboardHeight)
+            keyboard
                 .padding(.bottom, 8)
                 .background(Color(uiColor: .systemGray5).ignoresSafeArea(edges: .bottom))
         }
