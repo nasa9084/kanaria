@@ -219,6 +219,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let choice = element("symbol-choice-/")
         scrollTo(choice)
         choice.tap()
+        // Reaching the symbol can scroll the direction out of view (and out of the accessibility tree)
+        scrollBackTo(up)
         XCTAssertEqual(up.value as? String, "/")
 
         relaunch("keyboard")
