@@ -16,6 +16,14 @@ struct KeyboardBackup: Codable, Equatable {
         var deleteFlickDistance: Double?
         /// The QWERTY keyboard's position, only when chosen on its own (older files do not have it)
         var qwertyWideAlignment: String? = nil
+        /// The position on the outer screen of the iPhone Duo, only when not the full width (older files do not have it)
+        var outerAlignment: String? = nil
+        /// The QWERTY keyboard's position there, only when chosen on its own (older files do not have it)
+        var qwertyOuterAlignment: String? = nil
+        /// The width when narrowed there, only when changed (older files do not have it)
+        var outerWidth: Double? = nil
+        /// The QWERTY keyboard's width there, only when chosen on its own (older files do not have it)
+        var qwertyOuterWidth: Double? = nil
         /// The row of digits above the QWERTY letters (older files do not have it)
         var qwertyNumberRow: Bool? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
@@ -70,6 +78,10 @@ struct KeyboardBackup: Codable, Equatable {
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
                 deleteFlickDistance: nil,
                 qwertyWideAlignment: KeyboardSettings.qwertyWideAlignmentIfSet?.rawValue,
+                outerAlignment: KeyboardSettings.outerAlignment == .stretch ? nil : KeyboardSettings.outerAlignment.rawValue,
+                qwertyOuterAlignment: KeyboardSettings.qwertyOuterAlignmentIfSet?.rawValue,
+                outerWidth: KeyboardSettings.outerWidth == KeyboardSettings.defaultOuterWidth ? nil : KeyboardSettings.outerWidth,
+                qwertyOuterWidth: KeyboardSettings.qwertyOuterWidthIfSet,
                 qwertyNumberRow: KeyboardSettings.qwertyNumberRow ? true : nil,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
@@ -119,6 +131,10 @@ struct KeyboardBackup: Codable, Equatable {
         if let alignment = backup.settings.qwertyWideAlignment, KeyboardSettings.WideAlignment(rawValue: alignment) == nil {
             backup.settings.qwertyWideAlignment = nil
         }
+        backup.settings.outerAlignment = KeyboardSettings.outerAlignment(from: backup.settings.outerAlignment)?.rawValue
+        backup.settings.qwertyOuterAlignment = KeyboardSettings.outerAlignment(from: backup.settings.qwertyOuterAlignment)?.rawValue
+        backup.settings.outerWidth = KeyboardSettings.outerWidth(from: backup.settings.outerWidth)
+        backup.settings.qwertyOuterWidth = KeyboardSettings.outerWidth(from: backup.settings.qwertyOuterWidth)
         if let style = backup.settings.keyStyle, KeyboardSettings.KeyStyle(rawValue: style) == nil {
             backup.settings.keyStyle = nil
         }
@@ -183,6 +199,18 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let alignment = settings.qwertyWideAlignment.flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) {
             KeyboardSettings.qwertyWideAlignment = alignment
+        }
+        if let alignment = KeyboardSettings.outerAlignment(from: settings.outerAlignment) {
+            KeyboardSettings.outerAlignment = alignment
+        }
+        if let alignment = KeyboardSettings.outerAlignment(from: settings.qwertyOuterAlignment) {
+            KeyboardSettings.qwertyOuterAlignment = alignment
+        }
+        if let width = settings.outerWidth {
+            KeyboardSettings.outerWidth = width
+        }
+        if let width = settings.qwertyOuterWidth {
+            KeyboardSettings.qwertyOuterWidth = width
         }
         if let distance = settings.flickDistance {
             KeyboardSettings.flickDistance = distance

@@ -28,6 +28,9 @@ struct KeyboardView: View {
     static let wideThreshold: CGFloat = 600
     /// Keyboard width on wide screens (about the same as a larger iPhone)
     static let wideWidth: CGFloat = 440
+    /// The outer screen of the iPhone Duo (466pt) is wider than this and not wider than wideThreshold.
+    /// Every other iPhone held upright is this wide or narrower, and always uses its full width
+    static let outerThreshold: CGFloat = 440
     /// Width of each side when the keys are on both sides ("both"). About the reach of a thumb from the edge.
     /// (The inner screen of the iPhone Duo gives a keyboard about 790pt, which leaves about 150pt empty in the middle)
     static let maxSideWidth: CGFloat = 320
@@ -36,6 +39,27 @@ struct KeyboardView: View {
 
     static func sideWidth(in width: CGFloat) -> CGFloat {
         min(maxSideWidth, (width - minSideGap) / 2)
+    }
+
+    /// The keyboard's width and place within the width iOS gives it
+    struct Placement: Equatable {
+        var width: CGFloat
+        var alignment: Alignment = .center
+        var isOnBothSides = false
+    }
+
+    /// Decided by the width alone, not by the device, so it follows when the device is opened, closed or turned
+    static func placement(
+        in width: CGFloat, wide: KeyboardSettings.WideAlignment, outer: KeyboardSettings.WideAlignment, outerWidth: CGFloat
+    ) -> Placement {
+        if width > wideThreshold {
+            // "Full width" and "both sides" use the whole width of a wide screen
+            return Placement(width: wide.isNarrowed ? wideWidth : width, alignment: wide.alignment, isOnBothSides: wide == .both)
+        }
+        if width > outerThreshold, outer.isNarrowed {
+            return Placement(width: min(outerWidth, width), alignment: outer.alignment)
+        }
+        return Placement(width: width)
     }
 
     /// Which part of the keys to lay out
@@ -49,12 +73,12 @@ struct KeyboardView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let isWide = geometry.size.width > Self.wideThreshold
-            // "Full width" and "both sides" use the whole width of a wide screen
-            let width = isWide && state.wideAlignment.isNarrowed ? Self.wideWidth : geometry.size.width
-            content(width: width, isOnBothSides: isWide && state.wideAlignment == .both)
-                .frame(width: width)
-                .frame(maxWidth: .infinity, alignment: state.wideAlignment.alignment)
+            let placement = Self.placement(
+                in: geometry.size.width, wide: state.wideAlignment, outer: state.outerAlignment, outerWidth: state.outerWidth
+            )
+            content(width: placement.width, isOnBothSides: placement.isOnBothSides)
+                .frame(width: placement.width)
+                .frame(maxWidth: .infinity, alignment: placement.alignment)
         }
         .frame(height: state.keyboardHeight)
         // Even when iOS makes the keyboard taller than specified, align it to the top without leaving a gap above

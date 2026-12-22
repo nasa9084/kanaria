@@ -85,6 +85,67 @@ enum KeyboardSettings {
         set { qwertyWideAlignmentIfSet = newValue }
     }
 
+    // MARK: - Position and width on the outer screen of the iPhone Duo
+
+    private static let outerAlignmentKey = "outerAlignment"
+    private static let qwertyOuterAlignmentKey = "qwertyOuterAlignment"
+    private static let outerWidthKey = "outerWidth"
+    private static let qwertyOuterWidthKey = "qwertyOuterWidth"
+
+    /// The positions offered on the outer screen. "Both sides" is not among them: each side would be only about 220pt wide
+    static let outerAlignmentChoices: [WideAlignment] = [.stretch, .leading, .center, .trailing]
+    /// The widths the keyboard can be narrowed to (440: as wide as the largest iPhone other than the Duo)
+    static let outerWidthRange: ClosedRange<Double> = 340...440
+    static let outerWidthStep: Double = 10
+    /// About as wide as an iPhone 18 Pro (402pt)
+    static let defaultOuterWidth: Double = 400
+
+    /// A stored or imported position, if it is one offered on the outer screen
+    static func outerAlignment(from value: String?) -> WideAlignment? {
+        value.flatMap(WideAlignment.init(rawValue:)).flatMap { outerAlignmentChoices.contains($0) ? $0 : nil }
+    }
+
+    /// The flick keyboard's position on the outer screen
+    static var outerAlignment: WideAlignment {
+        get { outerAlignment(from: storage.string(outerAlignmentKey)) ?? .stretch }
+        set { storage.set(newValue.rawValue, outerAlignmentKey) }
+    }
+
+    /// The QWERTY keyboard's position on the outer screen, if chosen. Until then it follows the flick keyboard's
+    static var qwertyOuterAlignmentIfSet: WideAlignment? {
+        get { outerAlignment(from: storage.string(qwertyOuterAlignmentKey)) }
+        set { storage.set(newValue?.rawValue, qwertyOuterAlignmentKey) }
+    }
+
+    /// The QWERTY keyboard's position on the outer screen
+    static var qwertyOuterAlignment: WideAlignment {
+        get { qwertyOuterAlignmentIfSet ?? outerAlignment }
+        set { qwertyOuterAlignmentIfSet = newValue }
+    }
+
+    /// A stored or imported width, if it is within the range
+    static func outerWidth(from value: Double?) -> Double? {
+        value.flatMap { outerWidthRange.contains($0) ? $0 : nil }
+    }
+
+    /// The flick keyboard's width on the outer screen when narrowed
+    static var outerWidth: Double {
+        get { outerWidth(from: storage.defaults.double(forKey: storage.key(outerWidthKey))) ?? defaultOuterWidth }
+        set { storage.defaults.set(newValue, forKey: storage.key(outerWidthKey)) }
+    }
+
+    /// The QWERTY keyboard's width there, if chosen. Until then it follows the flick keyboard's
+    static var qwertyOuterWidthIfSet: Double? {
+        get { outerWidth(from: storage.defaults.double(forKey: storage.key(qwertyOuterWidthKey))) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertyOuterWidthKey)) }
+    }
+
+    /// The QWERTY keyboard's width on the outer screen when narrowed
+    static var qwertyOuterWidth: Double {
+        get { qwertyOuterWidthIfSet ?? outerWidth }
+        set { qwertyOuterWidthIfSet = newValue }
+    }
+
     static var accentColor: String {
         get { storage.string(accentColorKey) ?? defaultAccentColor }
         set { storage.set(newValue, accentColorKey) }

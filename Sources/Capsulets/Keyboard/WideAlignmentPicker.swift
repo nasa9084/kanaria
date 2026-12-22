@@ -1,14 +1,54 @@
 import SwiftUI
 
-/// Choosing the keyboard's position on wide screens by a picture of how it looks (left, center, right, full width, both sides).
-/// Each choice is a small wide screen with the keyboard drawn where it will be
+/// Choosing the keyboard's position by a picture of how it looks (left, center, right, full width, both sides).
+/// Each choice is a small screen (a wide one, or the outer screen of the iPhone Duo) with the keyboard drawn where it will be
 struct WideAlignmentPicker: View {
     enum Layout {
         case flick, qwerty
     }
 
+    enum Screen {
+        /// A wide screen, such as the inner screen of the iPhone Duo
+        case wide
+        /// The outer screen of the iPhone Duo, with the width (pt) of the keyboard when narrowed
+        case outer(keyboardWidth: Double)
+
+        var choices: [KeyboardSettings.WideAlignment] {
+            switch self {
+            case .wide: KeyboardSettings.WideAlignment.allCases
+            case .outer: KeyboardSettings.outerAlignmentChoices
+            }
+        }
+
+        /// Width / height of the picture
+        var aspectRatio: CGFloat {
+            switch self {
+            case .wide: 4 / 3
+            case .outer: 466 / 678
+            }
+        }
+
+        /// The narrowed keyboard's share of the screen's width
+        var narrowShare: CGFloat {
+            switch self {
+            // 440pt on a screen about 880pt wide
+            case .wide: 0.5
+            case .outer(let keyboardWidth): keyboardWidth / 466
+            }
+        }
+
+        /// The keyboard's share of the screen's height
+        var keyboardShare: CGFloat {
+            switch self {
+            case .wide: 0.48
+            case .outer: 0.44
+            }
+        }
+    }
+
     let title: String
     let layout: Layout
+    var screen = Screen.wide
     @Binding var selection: KeyboardSettings.WideAlignment
     /// The color chosen for the keyboard (the frame around the chosen picture)
     let accentHex: String
@@ -19,7 +59,7 @@ struct WideAlignmentPicker: View {
             Text(title)
                 .font(.lineSeed(.subheadline))
             HStack(spacing: 8) {
-                ForEach(KeyboardSettings.WideAlignment.allCases, id: \.self) { alignment in
+                ForEach(screen.choices, id: \.self) { alignment in
                     option(alignment)
                 }
             }
@@ -35,7 +75,7 @@ struct WideAlignmentPicker: View {
             selection = alignment
         } label: {
             VStack(spacing: 4) {
-                WideScreenPicture(alignment: alignment, layout: layout, isSelected: isSelected, accent: Color(hex: accentHex))
+                ScreenPicture(screen: screen, alignment: alignment, layout: layout, isSelected: isSelected, accent: Color(hex: accentHex))
                 Text(alignment.title)
                     .font(.lineSeed(.caption2))
                     .foregroundStyle(isSelected ? .primary : .secondary)
@@ -51,27 +91,24 @@ struct WideAlignmentPicker: View {
     }
 }
 
-/// A wide screen (such as the inner screen of the iPhone Duo) with the keyboard at the bottom
-private struct WideScreenPicture: View {
+/// A screen with the keyboard at the bottom
+private struct ScreenPicture: View {
+    let screen: WideAlignmentPicker.Screen
     let alignment: KeyboardSettings.WideAlignment
     let layout: WideAlignmentPicker.Layout
     let isSelected: Bool
     let accent: Color
 
-    /// The narrowed keyboard's share of the screen's width (440pt on a screen about 880pt wide)
-    private static let narrowShare: CGFloat = 0.5
     /// The share of each side when the keys are on both sides
     private static let sideShare: CGFloat = 0.4
-    /// The keyboard's share of the screen's height
-    private static let keyboardShare: CGFloat = 0.48
 
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
             let inset: CGFloat = 3
             let inner = CGSize(width: size.width - inset * 2, height: size.height - inset * 2)
-            let keyboardWidth = alignment.isNarrowed ? inner.width * Self.narrowShare : inner.width
-            let keyboardHeight = inner.height * Self.keyboardShare
+            let keyboardWidth = alignment.isNarrowed ? inner.width * screen.narrowShare : inner.width
+            let keyboardHeight = inner.height * screen.keyboardShare
             ZStack(alignment: Alignment(horizontal: alignment.alignment.horizontal, vertical: .bottom)) {
                 Color.clear
                 Group {
@@ -94,7 +131,7 @@ private struct WideScreenPicture: View {
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .position(x: size.width / 2, y: size.height / 2)
         }
-        .aspectRatio(4 / 3, contentMode: .fit)
+        .aspectRatio(screen.aspectRatio, contentMode: .fit)
         .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 7))
         .overlay {
             RoundedRectangle(cornerRadius: 7)

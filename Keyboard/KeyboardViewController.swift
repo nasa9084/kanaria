@@ -84,7 +84,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         let elapsed = Int(Date().timeIntervalSince(loadedAt) * 1000)
-        KeyboardLog.add("表示（読み込みから \(elapsed)ms、高さ \(Int(view.bounds.height))pt）")
+        KeyboardLog.add("表示（読み込みから \(elapsed)ms、幅 \(Int(view.bounds.width))pt、高さ \(Int(view.bounds.height))pt）")
         stopDelayingTouches()
         hasAppeared = true
         heightRetries = 0

@@ -13,6 +13,10 @@ struct KeyboardGuideView: View {
     @State private var conversionEngine = KeyboardSettings.conversionEngine
     @State private var mozcToggleTable = KeyboardSettings.mozcToggleTable
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+    @State private var outerAlignment = KeyboardSettings.outerAlignment
+    @State private var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
+    @State private var outerWidth = KeyboardSettings.outerWidth
+    @State private var qwertyOuterWidth = KeyboardSettings.qwertyOuterWidth
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
@@ -91,6 +95,10 @@ struct KeyboardGuideView: View {
                 .onChange(of: keyStyle) { _, style in
                     KeyboardSettings.keyStyle = style
                 }
+                OuterScreenSection(
+                    alignment: $outerAlignment, width: $outerWidth,
+                    qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: accentColor
+                )
                 Section {
                     WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
                     WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwertyWideAlignment, accentHex: accentColor, identifier: "wide-alignment-qwerty")
@@ -313,6 +321,10 @@ struct KeyboardGuideView: View {
         keyStyle = KeyboardSettings.keyStyle
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+        outerAlignment = KeyboardSettings.outerAlignment
+        qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
+        outerWidth = KeyboardSettings.outerWidth
+        qwertyOuterWidth = KeyboardSettings.qwertyOuterWidth
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
