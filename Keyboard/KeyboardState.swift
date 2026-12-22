@@ -75,6 +75,17 @@ final class KeyboardState: ObservableObject {
     var wideAlignment: KeyboardSettings.WideAlignment {
         layout == .qwerty ? qwertyWideAlignment : flickWideAlignment
     }
+    /// The same for the outer screen of the iPhone Duo, and the widths when narrowed there
+    @Published private(set) var flickOuterAlignment = KeyboardSettings.outerAlignment
+    @Published private(set) var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
+    @Published private(set) var flickOuterWidth = CGFloat(KeyboardSettings.outerWidth)
+    @Published private(set) var qwertyOuterWidth = CGFloat(KeyboardSettings.qwertyOuterWidth)
+    var outerAlignment: KeyboardSettings.WideAlignment {
+        layout == .qwerty ? qwertyOuterAlignment : flickOuterAlignment
+    }
+    var outerWidth: CGFloat {
+        layout == .qwerty ? qwertyOuterWidth : flickOuterWidth
+    }
     /// Show a row of digits above the QWERTY letters (read from the app's settings)
     @Published private(set) var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
@@ -309,6 +320,22 @@ final class KeyboardState: ObservableObject {
         let qwertyAlignment = KeyboardSettings.qwertyWideAlignment
         if qwertyAlignment != qwertyWideAlignment {
             qwertyWideAlignment = qwertyAlignment
+        }
+        let outerAlignment = KeyboardSettings.outerAlignment
+        if outerAlignment != flickOuterAlignment {
+            flickOuterAlignment = outerAlignment
+        }
+        let qwertyOuter = KeyboardSettings.qwertyOuterAlignment
+        if qwertyOuter != qwertyOuterAlignment {
+            qwertyOuterAlignment = qwertyOuter
+        }
+        let outerWidth = CGFloat(KeyboardSettings.outerWidth)
+        if outerWidth != flickOuterWidth {
+            flickOuterWidth = outerWidth
+        }
+        let qwertyWidth = CGFloat(KeyboardSettings.qwertyOuterWidth)
+        if qwertyWidth != qwertyOuterWidth {
+            qwertyOuterWidth = qwertyWidth
         }
         let dictionary = UserDictionaryStore.load()
         let engine = KeyboardSettings.conversionEngine

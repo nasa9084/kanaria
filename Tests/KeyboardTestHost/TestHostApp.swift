@@ -32,6 +32,12 @@ enum TestSettings {
         KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
         // QWERTY_WIDE_ALIGNMENT: the QWERTY keyboard's position. Follows WIDE_ALIGNMENT if absent
         KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))
+        // OUTER_ALIGNMENT, OUTER_WIDTH: the position and width on the iPhone Duo's outer screen.
+        // QWERTY_OUTER_ALIGNMENT, QWERTY_OUTER_WIDTH: the QWERTY keyboard's. Follow the ones above if absent
+        KeyboardSettings.outerAlignment = KeyboardSettings.outerAlignment(from: environment["OUTER_ALIGNMENT"]) ?? .stretch
+        KeyboardSettings.qwertyOuterAlignmentIfSet = KeyboardSettings.outerAlignment(from: environment["QWERTY_OUTER_ALIGNMENT"])
+        KeyboardSettings.outerWidth = environment["OUTER_WIDTH"].flatMap(Double.init) ?? KeyboardSettings.defaultOuterWidth
+        KeyboardSettings.qwertyOuterWidthIfSet = environment["QWERTY_OUTER_WIDTH"].flatMap(Double.init)
         // QWERTY_NUMBER_ROW=1: a row of digits above the QWERTY letters
         KeyboardSettings.qwertyNumberRow = environment["QWERTY_NUMBER_ROW"] == "1"
         // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row

@@ -103,6 +103,30 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         XCTAssertEqual(KeyboardSettings.wideAlignment, .center)
     }
 
+    func testOuterScreenDefaultsAndUnusableStoredValues() {
+        let keys = ["outerAlignment", "qwertyOuterAlignment", "outerWidth", "qwertyOuterWidth"].map { "keyboard.\($0)" }
+        defer { keys.forEach { AppGroup.defaults.removeObject(forKey: $0) } }
+        keys.forEach { AppGroup.defaults.removeObject(forKey: $0) }
+        XCTAssertEqual(KeyboardSettings.outerAlignment, .stretch)
+        XCTAssertEqual(KeyboardSettings.qwertyOuterAlignment, .stretch)
+        XCTAssertEqual(KeyboardSettings.outerWidth, 400)
+        // "Both sides" is only for wide screens
+        AppGroup.defaults.set("both", forKey: "keyboard.outerAlignment")
+        AppGroup.defaults.set("both", forKey: "keyboard.qwertyOuterAlignment")
+        AppGroup.defaults.set(500.0, forKey: "keyboard.outerWidth")
+        AppGroup.defaults.set(100.0, forKey: "keyboard.qwertyOuterWidth")
+        XCTAssertEqual(KeyboardSettings.outerAlignment, .stretch)
+        XCTAssertNil(KeyboardSettings.qwertyOuterAlignmentIfSet)
+        XCTAssertEqual(KeyboardSettings.outerWidth, 400)
+        XCTAssertNil(KeyboardSettings.qwertyOuterWidthIfSet)
+        // The QWERTY keyboard's width follows the flick keyboard's until chosen on its own
+        KeyboardSettings.outerWidth = 360
+        XCTAssertEqual(KeyboardSettings.qwertyOuterWidth, 360)
+        KeyboardSettings.qwertyOuterWidth = 430
+        KeyboardSettings.outerWidth = 350
+        XCTAssertEqual(KeyboardSettings.qwertyOuterWidth, 430)
+    }
+
     func testChoicesContainDefaults() {
         XCTAssertTrue(KeyboardSettings.accentColorChoices.contains { $0.hex == KeyboardSettings.defaultAccentColor })
         XCTAssertTrue(FlickSensitivity.isValid(KeyboardSettings.defaultDeleteFlickDistance, for: FlickSensitivity.deleteKeyID))

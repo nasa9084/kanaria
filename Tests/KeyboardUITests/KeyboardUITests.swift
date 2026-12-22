@@ -725,9 +725,63 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         waitForCommitted("+=*#|")
     }
 
-    /// At widths of 600pt or less, it fills the whole placed area regardless of the placement setting
+    /// The outer screen of the iPhone Duo (466pt)
+    private func checkOuter(
+        _ settings: [String: String], width: CGFloat, offset: CGFloat, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        launch(settings: settings.merging(["HOST_WIDTH": "466"]) { $1 })
+        let (area, left, right, description) = measure()
+        let scale = area.width / 466
+        XCTAssertEqual(right - left, (width - margin * 2) * scale, accuracy: 3, "幅が違う: \(description)", file: file, line: line)
+        XCTAssertEqual(left - area.minX, (offset + margin) * scale, accuracy: 3, "寄せる位置が違う: \(description)", file: file, line: line)
+    }
+
+    /// Nothing chosen: the full width, even with a position chosen for wide screens
+    func testOuterScreenIsFullWidthByDefault() {
+        checkOuter(["WIDE_ALIGNMENT": "trailing"], width: 466, offset: 0)
+    }
+
+    func testOuterScreenLeading() {
+        checkOuter(["OUTER_ALIGNMENT": "leading"], width: 400, offset: 0)
+    }
+
+    func testOuterScreenCenter() {
+        checkOuter(["OUTER_ALIGNMENT": "center", "OUTER_WIDTH": "340"], width: 340, offset: 63)
+    }
+
+    /// Moved to the right: a candidate and a snippet can be chosen there too
+    func testOuterScreenTrailing() {
+        checkOuter(["OUTER_ALIGNMENT": "trailing", "SNIPPETS": "おはよう"], width: 400, offset: 66)
+        let start = element("globe").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 70, dy: 0)))
+        waitForCommitted("おはよう|")
+        tapKey("あ")
+        waitForMarked("あ")
+        let candidate = element("candidate-0")
+        XCTAssertTrue(candidate.waitForExistence(timeout: 30), "候補が出ない")
+        XCTAssertGreaterThanOrEqual(candidate.frame.minX, element("dismiss").frame.minX - 1, "候補がキーの幅からはみ出している")
+        candidate.tap()
+        waitForMarked("")
+    }
+
+    /// QWERTY has its own position and width
+    func testOuterScreenQwertyHasItsOwnWidth() {
+        launch(
+            settings: [
+                "HOST_WIDTH": "466", "LAYOUT": "qwerty", "OUTER_ALIGNMENT": "leading", "OUTER_WIDTH": "340",
+                "QWERTY_OUTER_ALIGNMENT": "trailing", "QWERTY_OUTER_WIDTH": "430",
+            ],
+            waitFor: "key-q"
+        )
+        let area = element("keyboard-area").frame
+        let scale = area.width / 466
+        XCTAssertEqual(element("key-q").frame.minX - area.minX, (36 + margin) * scale, accuracy: 3)
+        XCTAssertEqual(area.maxX - element("key-p").frame.maxX, margin * scale, accuracy: 3)
+    }
+
+    /// At widths of 440pt or less, it fills the whole placed area regardless of the placement setting
     func testNarrowScreenIgnoresAlignment() {
-        launch(settings: ["HOST_WIDTH": "400", "WIDE_ALIGNMENT": "trailing"])
+        launch(settings: ["HOST_WIDTH": "400", "WIDE_ALIGNMENT": "trailing", "OUTER_ALIGNMENT": "trailing", "OUTER_WIDTH": "340"])
         let (area, left, right, description) = measure()
         let scale = area.width / 400
         XCTAssertEqual(left - area.minX, margin * scale, accuracy: 2, description)

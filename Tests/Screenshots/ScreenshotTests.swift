@@ -26,6 +26,9 @@ final class ScreenshotTests: XCTestCase {
         // Also in the artifact for checking, not for the App Store
         takeBothSidesScreenshot(host: host, layout: "flick", waitFor: "flick-あ")
         takeBothSidesScreenshot(host: host, layout: "qwerty", waitFor: "key-q")
+        // The keyboard narrowed and moved to the right on the outer screen of the iPhone Duo
+        takeWidthScreenshot(host: host, name: "outer-flick", ["LAYOUT": "flick", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "flick-あ")
+        takeWidthScreenshot(host: host, name: "outer-qwerty", ["LAYOUT": "qwerty", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "key-q")
 
         // 3. Snippets registered in the app
         app.launch()
@@ -135,12 +138,16 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private func takeBothSidesScreenshot(host: XCUIApplication, layout: String, waitFor key: String) {
-        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": layout, "WIDE_ALIGNMENT": "both", "HOST_WIDTH": "790"]
+        takeWidthScreenshot(host: host, name: "both-\(layout)", ["LAYOUT": layout, "WIDE_ALIGNMENT": "both", "HOST_WIDTH": "790"], waitFor: key)
+    }
+
+    private func takeWidthScreenshot(host: XCUIApplication, name: String, _ settings: [String: String], waitFor key: String) {
+        host.launchEnvironment = settings.merging(["SCREENSHOT": "1"]) { $1 }
         host.launch()
-        XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "両側のキーボードが出ない")
+        XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "\(name) のキーボードが出ない")
         element(key, in: host).tap()
         sleep(2)
-        snapshot("both-\(layout)")
+        snapshot(name)
         host.terminate()
     }
 

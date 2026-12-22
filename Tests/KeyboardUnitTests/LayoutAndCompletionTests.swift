@@ -308,6 +308,10 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
         KeyboardSettings.wideAlignment = .center
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
+        KeyboardSettings.outerAlignment = .stretch
+        KeyboardSettings.qwertyOuterAlignmentIfSet = nil
+        KeyboardSettings.outerWidth = KeyboardSettings.defaultOuterWidth
+        KeyboardSettings.qwertyOuterWidthIfSet = nil
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
         KeyboardSettings.keyStyle = .standard
         SnippetStore.save([])
@@ -467,6 +471,55 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(state.wideAlignment, .stretch)
         state.toggleLayout()
         XCTAssertEqual(state.wideAlignment, .trailing)
+    }
+
+    private func placement(
+        _ width: CGFloat, wide: KeyboardSettings.WideAlignment = .center, outer: KeyboardSettings.WideAlignment = .stretch,
+        outerWidth: CGFloat = 400
+    ) -> KeyboardView.Placement {
+        KeyboardView.placement(in: width, wide: wide, outer: outer, outerWidth: outerWidth)
+    }
+
+    func testPlacementOnTheOuterScreen() {
+        XCTAssertEqual(placement(466), .init(width: 466), "初期値は全幅")
+        XCTAssertEqual(placement(466, outer: .leading), .init(width: 400, alignment: .leading))
+        XCTAssertEqual(placement(466, outer: .center), .init(width: 400))
+        XCTAssertEqual(placement(466, outer: .trailing, outerWidth: 340), .init(width: 340, alignment: .trailing))
+        // The setting for wide screens does not apply here
+        XCTAssertEqual(placement(466, wide: .both), .init(width: 466))
+        XCTAssertEqual(placement(600, wide: .trailing, outer: .leading), .init(width: 400, alignment: .leading))
+    }
+
+    func testPlacementOnOtherScreensIgnoresTheOuterSetting() {
+        for width: CGFloat in [375, 402, 440] {
+            XCTAssertEqual(placement(width, wide: .trailing, outer: .trailing, outerWidth: 340), .init(width: width))
+        }
+        XCTAssertEqual(placement(790, wide: .trailing, outer: .leading), .init(width: 440, alignment: .trailing))
+        XCTAssertEqual(placement(790, wide: .stretch, outer: .leading), .init(width: 790))
+        XCTAssertEqual(placement(790, wide: .both, outer: .leading), .init(width: 790, isOnBothSides: true))
+        XCTAssertEqual(placement(601, outer: .leading), .init(width: 440))
+    }
+
+    func testReloadSettingsPicksUpOuterScreen() {
+        XCTAssertEqual(state.outerAlignment, .stretch)
+        XCTAssertEqual(state.outerWidth, 400)
+        KeyboardSettings.outerAlignment = .trailing
+        KeyboardSettings.outerWidth = 360
+        state.reloadSettings()
+        XCTAssertEqual(state.outerAlignment, .trailing)
+        XCTAssertEqual(state.outerWidth, 360)
+        // QWERTY follows the flick keyboard until chosen on its own
+        state.toggleLayout()
+        XCTAssertEqual(state.outerAlignment, .trailing)
+        XCTAssertEqual(state.outerWidth, 360)
+        KeyboardSettings.qwertyOuterAlignment = .center
+        KeyboardSettings.qwertyOuterWidth = 430
+        state.reloadSettings()
+        XCTAssertEqual(state.outerAlignment, .center)
+        XCTAssertEqual(state.outerWidth, 430)
+        state.toggleLayout()
+        XCTAssertEqual(state.outerAlignment, .trailing)
+        XCTAssertEqual(state.outerWidth, 360)
     }
 
     func testInsertSnippetCommitsComposingTextFirst() {

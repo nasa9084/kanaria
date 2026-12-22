@@ -29,6 +29,10 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
         KeyboardSettings.wideAlignment = .center
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
+        KeyboardSettings.outerAlignment = .stretch
+        KeyboardSettings.qwertyOuterAlignmentIfSet = nil
+        KeyboardSettings.outerWidth = KeyboardSettings.defaultOuterWidth
+        KeyboardSettings.qwertyOuterWidthIfSet = nil
         KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
         KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
         KeyboardSettings.flickDistanceOverrides = [:]
@@ -173,6 +177,46 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
         read.apply()
         XCTAssertEqual(KeyboardSettings.qwertyWideAlignment, .stretch)
+    }
+
+    func testOuterScreenIsCarriedOnlyWhenChanged() throws {
+        var read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertNil(read.settings.outerAlignment)
+        XCTAssertNil(read.settings.qwertyOuterAlignment)
+        XCTAssertNil(read.settings.outerWidth)
+        XCTAssertNil(read.settings.qwertyOuterWidth)
+        KeyboardSettings.outerAlignment = .trailing
+        KeyboardSettings.qwertyOuterAlignment = .stretch
+        KeyboardSettings.outerWidth = 370
+        KeyboardSettings.qwertyOuterWidth = 430
+        let file = try KeyboardBackup.current().fileData()
+        // A file without the settings keeps the current ones
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.outerAlignment, .trailing)
+        XCTAssertEqual(KeyboardSettings.outerWidth, 370)
+        KeyboardSettings.outerAlignment = .stretch
+        KeyboardSettings.qwertyOuterAlignmentIfSet = nil
+        KeyboardSettings.outerWidth = KeyboardSettings.defaultOuterWidth
+        KeyboardSettings.qwertyOuterWidthIfSet = nil
+        read = try KeyboardBackup.decode(file)
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.outerAlignment, .trailing)
+        XCTAssertEqual(KeyboardSettings.qwertyOuterAlignmentIfSet, .stretch)
+        XCTAssertEqual(KeyboardSettings.outerWidth, 370)
+        XCTAssertEqual(KeyboardSettings.qwertyOuterWidthIfSet, 430)
+    }
+
+    func testInvalidOuterScreenValuesAreDropped() throws {
+        var settings = KeyboardBackup.Settings(accentColor: nil, wideAlignment: nil, deleteFlickDistance: nil)
+        settings.outerAlignment = "both"
+        settings.qwertyOuterAlignment = "diagonal"
+        settings.outerWidth = 200
+        settings.qwertyOuterWidth = 500
+        let read = try decode(backup(settings: settings))
+        XCTAssertNil(read.settings.outerAlignment)
+        XCTAssertNil(read.settings.qwertyOuterAlignment)
+        XCTAssertNil(read.settings.outerWidth)
+        XCTAssertNil(read.settings.qwertyOuterWidth)
     }
 
     private func backup(
