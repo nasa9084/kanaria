@@ -34,6 +34,8 @@ struct KeyboardBackup: Codable, Equatable {
         var keyStyle: String? = nil
         /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
         var symbolLayout: [String: [String]]? = nil
+        /// The keyboards with moved function keys (FunctionKeyLayout.changes), only when any (older files do not have it)
+        var functionKeyLayout: [String: [String]]? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -77,7 +79,8 @@ struct KeyboardBackup: Codable, Equatable {
                 quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime,
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
                 keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
-                symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes
+                symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
+                functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -132,6 +135,9 @@ struct KeyboardBackup: Codable, Equatable {
         // Keep only keys that exist and symbols that can be put on a key
         let symbolChanges = SymbolLayout(changes: backup.settings.symbolLayout ?? [:]).changes
         backup.settings.symbolLayout = symbolChanges.isEmpty ? nil : symbolChanges
+        // Keep only arrangements that have every key exactly once
+        let functionKeyChanges = FunctionKeyLayout(changes: backup.settings.functionKeyLayout ?? [:]).changes
+        backup.settings.functionKeyLayout = functionKeyChanges.isEmpty ? nil : functionKeyChanges
         // Keep only keys that exist and values within the range
         backup.settings.flickDistanceOverrides = backup.settings.flickDistanceOverrides?.filter {
             FlickSensitivity.allKeyIDs.contains($0.key) && FlickSensitivity.isValid($0.value, for: $0.key)
@@ -208,6 +214,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let changes = settings.symbolLayout {
             KeyboardSettings.symbolLayout = SymbolLayout(changes: changes)
+        }
+        if let changes = settings.functionKeyLayout {
+            KeyboardSettings.functionKeyLayout = FunctionKeyLayout(changes: changes)
         }
     }
 }

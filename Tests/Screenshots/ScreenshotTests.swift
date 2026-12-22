@@ -47,6 +47,36 @@ final class ScreenshotTests: XCTestCase {
 
         // The arranged QWERTY symbols, on the keyboard and in the settings. For checking, like the other key looks
         takeSymbolLayoutScreenshots(host: host)
+        // The same for the function keys: both keyboards with the sides exchanged
+        takeFunctionKeyScreenshots(host: host)
+    }
+
+    private func takeFunctionKeyScreenshots(host: XCUIApplication) {
+        app.launch()
+        let link = element("function-key-layout")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        sleep(1)
+        link.tap()
+        let key = element("function-key-globe")
+        XCTAssertTrue(key.waitForExistence(timeout: 15), "機能キーの画面が出ない")
+        key.tap()
+        sleep(1)
+        snapshot("functions-settings")
+        app.segmentedControls["function-key-board"].buttons["QWERTY"].tap()
+        sleep(1)
+        snapshot("functionsq-settings")
+        app.terminate()
+
+        let mirrored = ##"{"flick": ["delete", "left", "space", "enter", "dismiss", "right", "switch", "globe"], "##
+            + ##""qwerty": ["enter", "left", "right", "space", "dismiss", "globe", "switch"]}"##
+        for (layout, key) in [("flick", "flick-あ"), ("qwerty", "key-q")] {
+            host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": layout, "FUNCTION_KEYS": mirrored]
+            host.launch()
+            XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "左右を入れ替えたキーボードが出ない")
+            sleep(1)
+            snapshot("mirrored-\(layout)")
+            host.terminate()
+        }
     }
 
     private func takeSymbolLayoutScreenshots(host: XCUIApplication) {

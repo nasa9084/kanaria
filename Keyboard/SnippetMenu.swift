@@ -6,15 +6,14 @@ final class SnippetMenuModel: ObservableObject {
     @Published var snippets: [Snippet] = []
     /// The row the finger is on
     @Published var hovered: Int?
-    var keyboardWidth: CGFloat = 0
-    /// The keyboard's height (taller while the syntax row is shown). The list is aligned to its bottom
+    /// The keyboard's height (taller while the syntax row is shown). The list stays within it
     var keyboardHeight = KeyboardView.totalHeight
-    /// Left edge of the list (just right of the globe key)
-    var minX: CGFloat = 0
+    /// Where the list is, beside the globe key
+    private(set) var area = SnippetMenuLayout.Area(minX: 0, maxX: 0, bottom: 0, isLeftOfKey: false)
 
-    func show(keyboardWidth: CGFloat, minX: CGFloat) {
-        self.keyboardWidth = keyboardWidth
-        self.minX = minX
+    /// key: the globe key. minX and maxX: the limits of the list (all in whole-keyboard coordinates)
+    func show(key: CGRect, minX: CGFloat, maxX: CGFloat) {
+        area = SnippetMenuLayout.area(key: key, minX: minX, maxX: maxX, keyboardHeight: keyboardHeight)
         // Reload each time it opens so edits in the app are reflected immediately
         snippets = Array(SnippetStore.load().prefix(SnippetMenuLayout.maxRows))
         hovered = nil
@@ -27,40 +26,51 @@ final class SnippetMenuModel: ObservableObject {
     }
 
     func hover(at point: CGPoint) {
-        let index = SnippetMenuLayout.index(
-            at: point, keyboardWidth: keyboardWidth, minX: minX, rows: snippets.count, keyboardHeight: keyboardHeight
-        )
+        let index = SnippetMenuLayout.index(at: point, area: area, rows: snippets.count)
         if hovered != index {
             hovered = index
         }
     }
 }
 
-/// Position of the list. Placed to the right of the globe key, aligned at the bottom
+/// Position of the list. Placed beside the globe key, on the side with more room, with its last row next to the key
 enum SnippetMenuLayout {
     static let rowHeight: CGFloat = 38
     static let maxRows = Int((KeyboardView.totalHeight - KeyboardView.padding * 2) / rowHeight)
 
-    static func frame(
-        keyboardWidth: CGFloat, minX: CGFloat, rows: Int, keyboardHeight: CGFloat = KeyboardView.totalHeight
-    ) -> CGRect {
+    struct Area: Equatable {
+        var minX: CGFloat
+        var maxX: CGFloat
+        /// The bottom of the list, unless it has too many rows to fit above it
+        var bottom: CGFloat
+        var isLeftOfKey: Bool
+    }
+
+    static func area(key: CGRect, minX: CGFloat, maxX: CGFloat, keyboardHeight: CGFloat) -> Area {
         let padding = KeyboardView.padding
-        let height = CGFloat(max(rows, 1)) * rowHeight
-        return CGRect(
-            x: minX,
-            y: keyboardHeight - padding - height,
-            width: keyboardWidth - padding - minX,
-            height: height
+        let gap = KeyboardView.spacing
+        let isLeftOfKey = key.minX - minX > maxX - key.maxX
+        return Area(
+            minX: isLeftOfKey ? minX + padding : key.maxX + gap,
+            maxX: isLeftOfKey ? key.minX - gap : maxX - padding,
+            // From the bottom row, the list reaches the bottom of the keyboard
+            bottom: min(key.maxY + gap, keyboardHeight - padding),
+            isLeftOfKey: isLeftOfKey
         )
     }
 
+    static func frame(area: Area, rows: Int) -> CGRect {
+        let height = CGFloat(max(rows, 1)) * rowHeight
+        // From a key in an upper row, move a long list down so that it does not stick out of the top
+        let bottom = max(area.bottom, KeyboardView.padding + height)
+        return CGRect(x: area.minX, y: bottom - height, width: area.maxX - area.minX, height: height)
+    }
+
     /// The row at the finger's position. nil if the finger has not reached the list
-    static func index(
-        at point: CGPoint, keyboardWidth: CGFloat, minX: CGFloat, rows: Int, keyboardHeight: CGFloat = KeyboardView.totalHeight
-    ) -> Int? {
+    static func index(at point: CGPoint, area: Area, rows: Int) -> Int? {
         guard rows > 0 else { return nil }
-        let frame = frame(keyboardWidth: keyboardWidth, minX: minX, rows: rows, keyboardHeight: keyboardHeight)
-        guard point.x >= frame.minX else { return nil }
+        let frame = frame(area: area, rows: rows)
+        guard area.isLeftOfKey ? point.x <= frame.maxX : point.x >= frame.minX else { return nil }
         // Even if the finger goes above the list, keep the top row selected
         let row = Int(((point.y - frame.minY) / rowHeight).rounded(.down))
         return min(max(row, 0), rows - 1)
@@ -91,10 +101,7 @@ struct SnippetMenu: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if model.isVisible {
-                let frame = SnippetMenuLayout.frame(
-                    keyboardWidth: model.keyboardWidth, minX: model.minX, rows: model.snippets.count,
-                    keyboardHeight: model.keyboardHeight
-                )
+                let frame = SnippetMenuLayout.frame(area: model.area, rows: model.snippets.count)
                 VStack(spacing: 0) {
                     if model.snippets.isEmpty {
                         row(Text("定型文は \(ContainingApp.name) アプリで登録").foregroundStyle(Color.secondary), isHovered: false)
@@ -133,8 +140,9 @@ struct SnippetMenu: View {
 /// The globe key. Tap switches between flick and QWERTY, long press shows the snippet list
 struct GlobeKey: View {
     let menu: SnippetMenuModel
-    let keyboardWidth: CGFloat
+    /// The limits of the snippet list (whole-keyboard coordinates)
     let menuMinX: CGFloat
+    let menuMaxX: CGFloat
     let onTap: () -> Void
     let onMenuOpen: () -> Void
     let onSelect: (Snippet) -> Void
@@ -172,7 +180,9 @@ struct GlobeKey: View {
                         isPressed = true
                         touch.stop()
                         touch.timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
-                            menu.show(keyboardWidth: keyboardWidth, minX: menuMinX)
+                            menu.show(
+                                key: geometry.frame(in: .named(KeyboardView.coordinateSpace)), minX: menuMinX, maxX: menuMaxX
+                            )
                             onMenuOpen()
                         }
                     },

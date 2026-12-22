@@ -74,6 +74,19 @@ class AppUITestCase: XCTestCase {
         if swiped { Thread.sleep(forTimeInterval: 1) }
     }
 
+    /// After scrollTo, the target can be at the very bottom of the screen, where a drag on it does not arrive and the rows
+    /// below it are not on screen. Drag the list (without flinging it) so that the target is in the upper half
+    func liftFromBottom(_ target: XCUIElement) {
+        let distance = target.frame.midY - app.frame.midY
+        guard distance > 0 else { return }
+        // From the margin beside the rows, so that no control takes the drag
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+            withVelocity: .slow, thenHoldForDuration: 0.3
+        )
+    }
+
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -158,6 +171,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let slider = app.sliders["flick-distance"]
         scrollTo(slider)
         assertExists(slider, "フリックの感度のスライダーが出ない")
+        liftFromBottom(slider)
         slider.adjust(toNormalizedSliderPosition: 1)
         assertExists(element("flick-distance-reset"), "鈍くしたのに「ふつうに戻す」が出ない")
 
@@ -188,6 +202,46 @@ final class KeyboardSettingsUITests: AppUITestCase {
             "キーごとの感度が保存されていない"
         )
         XCTAssertTrue(element("flick-distance-reset").exists, "すべてのキーの感度が保存されていない")
+    }
+
+    /// Arranging the function keys: swap two keys, exchange the sides, and put them back
+    func testFunctionKeyLayout() {
+        launch("keyboard")
+        let link = element("function-key-layout")
+        scrollTo(link)
+        link.tap()
+        let boards = app.segmentedControls["function-key-board"]
+        assertExists(boards, "機能キーの画面が出ない")
+        boards.buttons["QWERTY"].tap()
+        let globe = element("function-key-globe")
+        let numbers = element("function-key-switch")
+        assertExists(globe, "キーの絵が出ない")
+        XCTAssertLessThan(numbers.frame.minX, globe.frame.minX)
+        numbers.tap()
+        globe.tap()
+        XCTAssertLessThan(globe.frame.minX, numbers.frame.minX)
+
+        // Only the chosen keyboard changes
+        boards.buttons["フリック"].tap()
+        let delete = element("function-key-delete")
+        assertExists(delete, "フリックの絵が出ない")
+        XCTAssertFalse(element("function-key-reset").exists)
+        let mirror = element("function-key-mirror")
+        scrollTo(mirror)
+        mirror.tap()
+        XCTAssertLessThan(delete.frame.minX, element("function-key-dismiss").frame.minX)
+
+        relaunch("keyboard")
+        scrollTo(link)
+        XCTAssertTrue(app.staticTexts["変更あり"].exists || link.label.contains("変更あり"), "場所が保存されていない")
+        link.tap()
+        assertExists(delete, "フリックの絵が出ない")
+        XCTAssertLessThan(delete.frame.minX, element("function-key-dismiss").frame.minX)
+        let reset = element("function-key-reset")
+        scrollTo(reset)
+        reset.tap()
+        assertGone(reset, "標準の場所に戻らない")
+        XCTAssertGreaterThan(delete.frame.minX, element("function-key-dismiss").frame.minX)
     }
 
     /// Arranging the symbols: swap two keys across the pages, add a flick, and put everything back

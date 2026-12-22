@@ -7,7 +7,8 @@ struct QwertyKeys: View {
     let width: CGFloat
     /// The whole keyboard, or its left or right half (on a wide screen with the keys on both sides)
     var side = KeyboardView.Side.whole
-    /// The right limit of the snippet list (whole-keyboard coordinates)
+    /// The left and right limits of the snippet list (whole-keyboard coordinates)
+    let menuMinX: CGFloat
     let menuMaxX: CGFloat
 
     private var metrics: KeyMetrics { state.keyMetrics }
@@ -89,14 +90,7 @@ struct QwertyKeys: View {
                     emojiKey
                     deleteKey
                 }
-                HStack(spacing: spacing) {
-                    switchKey
-                    globeKey
-                    dismissKey
-                    spaceKey
-                    arrowKeys
-                    returnKey.frame(width: bottomSideWidth)
-                }
+                bottomRow(state.functionKeyLayout[.qwerty])
             }
         }
     }
@@ -127,13 +121,7 @@ struct QwertyKeys: View {
                 emojiKey
                 rightModeKey
             }
-            HStack(spacing: spacing) {
-                switchKey
-                globeKey
-                spaceKey
-                arrowKeys
-                dismissKey.frame(width: bottomSideWidth)
-            }
+            bottomRow(state.functionKeyLayout.wideBottomRow)
         }
     }
 
@@ -166,11 +154,7 @@ struct QwertyKeys: View {
                 modeKey.frame(width: bottomSideWidth)
                 characterRow(2)
             }
-            HStack(spacing: spacing) {
-                switchKey
-                globeKey
-                spaceKey
-            }
+            bottomRow(state.functionKeyLayout.halvedBottomRow.left)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -196,16 +180,44 @@ struct QwertyKeys: View {
                 emojiKey
                 rightModeKey.frame(width: bottomSideWidth)
             }
-            HStack(spacing: spacing) {
-                spaceKey
-                arrowKeys
-                dismissKey
-            }
+            bottomRow(state.functionKeyLayout.halvedBottomRow.right)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     // MARK: - Function keys
+
+    /// The bottom row, in the order arranged in the settings. The space key takes the width the others leave
+    private func bottomRow(_ keys: [FunctionKeyLayout.Key]) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(FunctionKeyLayout.groupingArrows(keys), id: \.self) { group in
+                if group.count > 1 {
+                    // Close up the gap between the two arrows so they look like one unit
+                    HStack(spacing: metrics.arrowSpacing) {
+                        ForEach(group, id: \.self) { bottomKey($0) }
+                    }
+                    .frame(width: unit * 1.9)
+                } else {
+                    bottomKey(group[0])
+                        .frame(width: group[0].isArrow ? unit * 0.95 : nil)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func bottomKey(_ key: FunctionKeyLayout.Key) -> some View {
+        switch key {
+        case .switchTab: switchKey
+        case .globe: globeKey
+        case .dismiss: dismissKey
+        case .space: spaceKey
+        case .cursorLeft: FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
+        case .cursorRight: FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
+        case .enter: returnKey.frame(width: bottomSideWidth)
+        // Not in the bottom row (it is at the end of an upper row)
+        case .delete: EmptyView()
+        }
+    }
 
     @ViewBuilder private var emojiKey: some View {
         if state.tab == .number, state.symbolPage == 0 {
@@ -237,8 +249,8 @@ struct QwertyKeys: View {
     private var globeKey: some View {
         GlobeKey(
             menu: state.snippetMenu,
-            keyboardWidth: menuMaxX,
-            menuMinX: metrics.padding + (bottomSideWidth + spacing) * 2,
+            menuMinX: menuMinX,
+            menuMaxX: menuMaxX,
             onTap: { state.toggleLayout() },
             onMenuOpen: { state.playSound(.function) },
             onSelect: { state.insertSnippet($0) }
@@ -259,15 +271,6 @@ struct QwertyKeys: View {
         ) {
             Text("space").font(.system(size: 16))
         }
-    }
-
-    private var arrowKeys: some View {
-        // Close up the gap between the two arrows so they look like one unit
-        HStack(spacing: metrics.arrowSpacing) {
-            FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
-            FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
-        }
-        .frame(width: unit * 1.9)
     }
 
     private var returnKey: some View {

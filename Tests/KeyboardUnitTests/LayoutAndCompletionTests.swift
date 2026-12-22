@@ -386,6 +386,16 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(state.symbolLayout[.init(page: 0, row: 1, column: 0)].center, "+")
     }
 
+    func testReloadSettingsPicksUpFunctionKeyLayout() {
+        defer { KeyboardSettings.functionKeyLayout = FunctionKeyLayout() }
+        XCTAssertEqual(state.functionKeyLayout, FunctionKeyLayout())
+        var layout = FunctionKeyLayout()
+        layout.mirror(.flick)
+        KeyboardSettings.functionKeyLayout = layout
+        state.reloadSettings()
+        XCTAssertEqual(state.functionKeyLayout, layout)
+    }
+
     func testReloadSettingsPicksUpAccentAndAlignment() {
         KeyboardSettings.accentColor = "34C759"
         KeyboardSettings.wideAlignment = .trailing
@@ -474,7 +484,7 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
     func testSnippetMenuLoadsSavedSnippetsUpToMaxRows() {
         SnippetStore.save((1...8).map { Snippet(text: "定型文\($0)") })
         let menu = SnippetMenuModel()
-        menu.show(keyboardWidth: 400, minX: 60)
+        menu.show(key: CGRect(x: 6, y: 210, width: 48, height: 48), minX: 0, maxX: 400)
         XCTAssertTrue(menu.isVisible)
         XCTAssertEqual(menu.snippets.map(\.text), (1...6).map { "定型文\($0)" })
         menu.hide()
@@ -484,10 +494,17 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
 
     func testSnippetMenuRowUnderFinger() {
         let rows = 3
-        let frame = SnippetMenuLayout.frame(keyboardWidth: 400, minX: 60, rows: rows)
+        // The globe key in the bottom left corner
+        let area = SnippetMenuLayout.area(
+            key: CGRect(x: 6, y: KeyboardView.totalHeight - 54, width: 48, height: 48), minX: 0, maxX: 400,
+            keyboardHeight: KeyboardView.totalHeight
+        )
+        let frame = SnippetMenuLayout.frame(area: area, rows: rows)
+        XCTAssertEqual(frame.minX, 60)
+        XCTAssertEqual(frame.maxX, 400 - KeyboardView.padding)
         XCTAssertEqual(frame.maxY, KeyboardView.totalHeight - KeyboardView.padding)
         func index(_ x: CGFloat, _ y: CGFloat) -> Int? {
-            SnippetMenuLayout.index(at: CGPoint(x: x, y: y), keyboardWidth: 400, minX: 60, rows: rows)
+            SnippetMenuLayout.index(at: CGPoint(x: x, y: y), area: area, rows: rows)
         }
         // Over the globe key (left of the list) nothing is selected yet
         XCTAssertNil(index(50, frame.maxY - 5))
@@ -497,7 +514,23 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         // Even when the finger goes above or below the list, the edge row stays selected
         XCTAssertEqual(index(100, 0), 0)
         XCTAssertEqual(index(100, frame.maxY + 50), 2)
-        XCTAssertNil(SnippetMenuLayout.index(at: CGPoint(x: 100, y: 100), keyboardWidth: 400, minX: 60, rows: 0))
+        XCTAssertNil(SnippetMenuLayout.index(at: CGPoint(x: 100, y: 100), area: area, rows: 0))
+    }
+
+    /// The globe key moved to the top right in the settings: the list opens to its left, and stays within the keyboard
+    func testSnippetMenuOpensLeftOfAKeyOnTheRight() {
+        let key = CGRect(x: 346, y: 40, width: 48, height: 48)
+        let area = SnippetMenuLayout.area(key: key, minX: 0, maxX: 400, keyboardHeight: KeyboardView.totalHeight)
+        let frame = SnippetMenuLayout.frame(area: area, rows: 6)
+        XCTAssertEqual(frame.minX, KeyboardView.padding)
+        XCTAssertEqual(frame.maxX, 340)
+        XCTAssertEqual(frame.minY, KeyboardView.padding)
+        XCTAssertLessThanOrEqual(frame.maxY, KeyboardView.totalHeight - KeyboardView.padding)
+        // Over the globe key nothing is selected; to its left, the row at the finger's height
+        XCTAssertNil(SnippetMenuLayout.index(at: CGPoint(x: 370, y: 64), area: area, rows: 6))
+        XCTAssertEqual(SnippetMenuLayout.index(at: CGPoint(x: 200, y: 64), area: area, rows: 6), 1)
+        // A short list is next to the key
+        XCTAssertEqual(SnippetMenuLayout.frame(area: area, rows: 1).maxY, key.maxY + KeyboardView.spacing)
     }
 
     func testSnippetStoreRoundTrip() {
