@@ -74,6 +74,19 @@ class AppUITestCase: XCTestCase {
         if swiped { Thread.sleep(forTimeInterval: 1) }
     }
 
+    /// After scrollTo, the target can be at the very bottom of the screen, where a drag on it does not arrive and the rows
+    /// below it are not on screen. Drag the list (without flinging it) so that the target is in the upper half
+    func liftFromBottom(_ target: XCUIElement) {
+        let distance = target.frame.midY - app.frame.midY
+        guard distance > 0 else { return }
+        // From the margin beside the rows, so that no control takes the drag
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
+            withVelocity: .slow, thenHoldForDuration: 0.3
+        )
+    }
+
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -158,6 +171,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let slider = app.sliders["flick-distance"]
         scrollTo(slider)
         assertExists(slider, "フリックの感度のスライダーが出ない")
+        liftFromBottom(slider)
         slider.adjust(toNormalizedSliderPosition: 1)
         assertExists(element("flick-distance-reset"), "鈍くしたのに「ふつうに戻す」が出ない")
 
