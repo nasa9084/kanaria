@@ -205,9 +205,11 @@ jobs:
             fi
             plutil -lint "$ent"
             codesign --force --sign - --timestamp=none --entitlements "$ent" "$bundle"
-            # Check that the signature carries exactly these entitlements
+            # Check that the signature carries exactly these entitlements (the order within a list, such as the App Groups,
+            # has no meaning and may change when signing)
             codesign -d --xml --entitlements "$work/actual.plist" "$bundle"
-            if [ "$(plutil -convert json -o - "$ent" | jq -S .)" != "$(plutil -convert json -o - "$work/actual.plist" | jq -S .)" ]; then
+            normalized() { plutil -convert json -o - "$1" | jq -S 'walk(if type == "array" then sort else . end)'; }
+            if ! diff <(normalized "$ent") <(normalized "$work/actual.plist"); then
               echo "::error::Entitlements of $name differ from $src_ent"
               exit 1
             fi
