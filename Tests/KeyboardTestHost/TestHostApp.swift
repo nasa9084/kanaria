@@ -82,8 +82,12 @@ struct HostContent: View {
     @StateObject private var proxy = FakeTextProxy()
 
     /// HOST_WIDTH: the width in which to place the keyboard (to try a wide screen such as the inner screen of the iPhone Duo).
-    /// If wider than the screen, it is shrunk to fit the screen width
+    /// If wider than the screen, it is shrunk to fit
     private let hostWidth = ProcessInfo.processInfo.environment["HOST_WIDTH"].flatMap(Double.init).map { CGFloat($0) }
+
+    /// The width the screen leaves for the content. Not the screen's own width: on the iPhone Duo the safe area takes a
+    /// strip at the side, and a keyboard as wide as the screen would stick out of it
+    @State private var availableWidth: CGFloat = 0
 
     /// SCREENSHOT=1: a plain note screen for the App Store screenshots (Tests/Screenshots). In the simulator, the
     /// real keyboard's candidate bar comes out blurred, so the keyboard screens are taken here
@@ -166,12 +170,18 @@ struct HostContent: View {
 
     @ViewBuilder private var keyboard: some View {
         if let hostWidth {
-            let scale = min(1, UIScreen.main.bounds.width / hostWidth)
-            KeyboardView(state: state)
-                .frame(width: hostWidth, height: state.keyboardHeight)
-                .scaleEffect(scale, anchor: .topLeading)
-                .frame(width: hostWidth * scale, height: state.keyboardHeight * scale, alignment: .topLeading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            let scale = availableWidth > 0 ? min(1, availableWidth / hostWidth) : 1
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 0)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+                KeyboardView(state: state)
+                    .frame(width: hostWidth, height: state.keyboardHeight)
+                    .scaleEffect(scale, anchor: .topLeading)
+                    .frame(width: hostWidth * scale, height: state.keyboardHeight * scale, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         } else {
             KeyboardView(state: state)
                 .frame(height: state.keyboardHeight)
