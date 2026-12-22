@@ -467,6 +467,26 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForExistence("key-q")
     }
 
+    /// The arrangement chosen in the settings: "+" and "-" swapped across the pages, and symbols added to flicks
+    func testArrangedSymbolKeys() {
+        let layout = #"{"0-1-0": ["+", "", "=", "", "*"], "1-0-8": ["-", "", "", "", ""], "1-0-9": ["=", "", "", "≠", ""]}"#
+        launch(settings: ["LAYOUT": "qwerty", "SYMBOL_LAYOUT": layout], waitFor: "key-q")
+        app.buttons["123"].tap()
+        waitForExistence("key-+")
+        element("key-+").tap()
+        flick("key-+", dy: -40)
+        flick("key-+", dy: 40)
+        // A direction without a symbol enters the key's own
+        flick("key-+", dx: 40)
+        waitForCommitted("+=*+|")
+        app.buttons["#+="].tap()
+        waitForExistence("key--")
+        element("key--").tap()
+        // The key at the right end, flicked toward the edge of the screen (only a little more than that is left there)
+        flick("key-=", dx: 18)
+        waitForCommitted("+=*+-≠|")
+    }
+
     func testEmojiPickerInsertsAndCloses() {
         launchQwerty()
         app.buttons["123"].tap()

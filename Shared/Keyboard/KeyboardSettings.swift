@@ -183,6 +183,20 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickUppercaseKey)) }
     }
 
+    private static let symbolLayoutKey = "symbolLayout"
+
+    /// The symbols on the keys of the QWERTY numbers/symbols pages (only the changed keys are stored)
+    static var symbolLayout: SymbolLayout {
+        get { SymbolLayout(changes: storage.decode([String: [String]].self, symbolLayoutKey) ?? [:]) }
+        set {
+            if newValue.changes.isEmpty {
+                storage.defaults.removeObject(forKey: storage.key(symbolLayoutKey))
+            } else {
+                storage.encode(newValue.changes, symbolLayoutKey)
+            }
+        }
+    }
+
     // MARK: - Flick sensitivity (character keys)
 
     private static let flickDistanceKey = "flickDistance"
