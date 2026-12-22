@@ -18,6 +18,14 @@ struct KanariaDevApp: App {
                     .id(model.settingsVersion)
                     .tabItem { Label("キーボード", systemImage: "keyboard") }
                 Group {
+                    if let store = InputRecordStore.own {
+                        InputRecordView(store: store)
+                    } else {
+                        Text("記録を置く場所を開けませんでした。")
+                    }
+                }
+                .tabItem { Label("入力の記録", systemImage: "text.badge.checkmark") }
+                Group {
                     if let copy = model.copy {
                         DataCopyView(copy: copy)
                     } else {

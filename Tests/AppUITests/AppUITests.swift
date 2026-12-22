@@ -628,3 +628,21 @@ final class DataCopyUITests: AppUITestCase {
         XCTAssertTrue(start.isEnabled)
     }
 }
+
+/// Kanaria Dev's record of what was typed
+final class InputRecordUITests: AppUITestCase {
+    func testPauseAndDelete() {
+        launch("input-record")
+        let toggle = app.switches["record-toggle"]
+        assertExists(toggle, "記録のスイッチがない")
+        XCTAssertEqual(toggle.value as? String, "1", "はじめから記録していない")
+        XCTAssertTrue(element("record-export").exists, "書き出すボタンがない")
+
+        element("record-delete").tap()
+        assertExists(app.staticTexts["2件の記録を削除しますか？"], "件数つきの確認が出ない")
+        // The dialog's button has the same label as the one on the screen, which comes first
+        let buttons = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "削除", "record-delete"))
+        buttons.firstMatch.tap()
+        assertExists(element("record-empty"), "削除しても記録が残っている")
+    }
+}

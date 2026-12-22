@@ -48,8 +48,9 @@ final class MozcEngine: ConversionEngine {
         if let scorer = zenzaiScorer(enabled: request.zenzai) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
         }
+        let readings = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
         return arranged.map {
-            ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id))
+            ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id), reading: readings[$0.id])
         }
     }
 

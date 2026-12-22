@@ -40,6 +40,8 @@ struct ConversionCandidate {
     let composingCount: ComposingCount
     /// What the engine needs back when the candidate is committed
     let source: Source
+    /// The reading the engine gave it (hiragana from Mozc, katakana from azooKey), which can go beyond what was typed or differ from it
+    var reading: String?
 
     enum Source {
         case azooKey(Candidate)
