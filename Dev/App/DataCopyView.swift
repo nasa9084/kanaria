@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// Copy the user's data between Kanaria and Kanaria Dev

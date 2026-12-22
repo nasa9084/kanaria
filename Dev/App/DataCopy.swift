@@ -205,7 +205,7 @@ final class DataCopy: ObservableObject {
 
     private static func readSettings(from file: URL) -> [String: Any]? {
         guard let data = try? Data(contentsOf: file) else { return nil }
-        return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        return try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any]
     }
 
     private func settingsFile(_ direction: Direction) -> URL {
