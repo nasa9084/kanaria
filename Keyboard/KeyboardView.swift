@@ -612,10 +612,10 @@ struct FlickBubble: View {
     @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        GeometryReader { geometry in
             ForEach(model.entries) { entry in
                 let preview = entry.preview
-                let cell = Self.targetCell(preview, spacing: metrics.spacing)
+                let cell = Self.targetCell(preview, spacing: metrics.spacing, keyboardWidth: geometry.size.width)
                 let shape = preview.frame.union(cell)
                 RoundedRectangle(cornerRadius: metrics.cornerRadius)
                     .fill(accent)
@@ -628,12 +628,11 @@ struct FlickBubble: View {
                     .position(x: cell.midX, y: cell.midY)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     /// The cell that shows the character to be entered (adjacent in the flicked direction; the key itself if center).
     /// spacing is the gap between keys in the chosen look, so the cell lands on the neighboring key
-    static func targetCell(_ preview: FlickPreview, spacing: CGFloat) -> CGRect {
+    static func targetCell(_ preview: FlickPreview, spacing: CGFloat, keyboardWidth: CGFloat = .infinity) -> CGRect {
         let frame = preview.frame
         let stepX = frame.width + spacing
         let stepY = frame.height + spacing
@@ -649,6 +648,11 @@ struct FlickBubble: View {
         let top: CGFloat = 2
         if cell.minY < top {
             cell = CGRect(x: cell.minX, y: top, width: cell.width, height: cell.maxY - top)
+        }
+        // A key at the left or right end flicked outward (a symbol chosen in the settings) has no neighbor there:
+        // show the character over the key itself, or it would be off the screen
+        if cell.minX < 0 || cell.maxX > keyboardWidth {
+            cell = frame
         }
         return cell
     }

@@ -32,6 +32,8 @@ struct KeyboardBackup: Codable, Equatable {
         var halfWidthKatakana: Bool? = nil
         /// How the keys look, only when not standard (older files do not have it)
         var keyStyle: String? = nil
+        /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
+        var symbolLayout: [String: [String]]? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -74,7 +76,8 @@ struct KeyboardBackup: Codable, Equatable {
                 flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides,
                 quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime,
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
-                keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue
+                keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
+                symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes
             ),
             userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
         )
@@ -126,6 +129,9 @@ struct KeyboardBackup: Codable, Equatable {
         if let time = backup.settings.quickTapTime, !QuickTap.isValid(time) {
             backup.settings.quickTapTime = nil
         }
+        // Keep only keys that exist and symbols that can be put on a key
+        let symbolChanges = SymbolLayout(changes: backup.settings.symbolLayout ?? [:]).changes
+        backup.settings.symbolLayout = symbolChanges.isEmpty ? nil : symbolChanges
         // Keep only keys that exist and values within the range
         backup.settings.flickDistanceOverrides = backup.settings.flickDistanceOverrides?.filter {
             FlickSensitivity.allKeyIDs.contains($0.key) && FlickSensitivity.isValid($0.value, for: $0.key)
@@ -199,6 +205,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let style = settings.keyStyle.flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) {
             KeyboardSettings.keyStyle = style
+        }
+        if let changes = settings.symbolLayout {
+            KeyboardSettings.symbolLayout = SymbolLayout(changes: changes)
         }
     }
 }

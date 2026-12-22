@@ -38,6 +38,11 @@ enum TestSettings {
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
         // QWERTY_FLICK_UPPERCASE=1: uppercase by flicking QWERTY letters up
         KeyboardSettings.qwertyFlickUppercase = environment["QWERTY_FLICK_UPPERCASE"] == "1"
+        // SYMBOL_LAYOUT: the changed keys of the numbers/symbols pages (SymbolLayout.changes as JSON)
+        let symbolChanges = environment["SYMBOL_LAYOUT"].flatMap {
+            try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
+        }
+        KeyboardSettings.symbolLayout = SymbolLayout(changes: symbolChanges ?? [:])
         // FLICK_DISTANCE: the flick distance of all character keys. FLICK_DISTANCE_KEYS: per-key distances ("kana/あ=32|kana/か=8")
         KeyboardSettings.flickDistance =
             environment["FLICK_DISTANCE"].flatMap(Double.init) ?? FlickSensitivity.defaultDistance

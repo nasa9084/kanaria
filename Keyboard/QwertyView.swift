@@ -35,41 +35,24 @@ struct QwertyKeys: View {
         ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
         ["z", "x", "c", "v", "b", "n", "m", ",", "."],
     ]
-    private static let symbols = [
-        [
-            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-            ["-", "/", ":", ";", "(", ")", "¥", "&", "@", "\""],
-            [".", ",", "?", "!", "'", "`"],
-        ],
-        [
-            ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
-            ["_", "\\", "|", "~", "<", ">", "$", "€", "£", "…"],
-            [".", ",", "?", "!", "'", "§", "†"],
-        ],
-    ]
 
     /// Flick of the "." key. [center, left, up, right, down]
     private static let periodFlicks = [".", ",", ":", "", ";"]
     /// The digit entered by flicking down each key of the top letter row (when turned on in the settings)
     static let topRowDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
-    private var rows: [[String]] {
-        if state.tab == .number { return Self.symbols[state.symbolPage] }
-        return isWide || side != .whole ? Self.wideLetters : Self.letters
-    }
+    private var letterRows: [[String]] { isWide || side != .whole ? Self.wideLetters : Self.letters }
 
     /// Whether to show the number row above the letters (turned on in the settings).
     /// The numbers/symbols page already has digits in its top row, so there the row is left out and the four rows grow to fill its space
     private var showsNumberRow: Bool { state.showsNumberRow && state.tab != .number }
 
     private var topRowDigits: [String]? {
-        state.tab != .number && state.qwertyFlickDigits ? Self.topRowDigits : nil
+        state.qwertyFlickDigits ? Self.topRowDigits : nil
     }
 
     /// Whether letter keys enter their uppercase letter when flicked up
-    private var flicksUppercase: Bool {
-        state.tab != .number && state.qwertyFlickUppercase
-    }
+    private var flicksUppercase: Bool { state.qwertyFlickUppercase }
 
     /// Flick labels of a letter key, [center, left, up, right, down]: the letter, the uppercase letter up
     /// (when turned on) and the digit down (top row, when turned on). nil when the key does not flick
@@ -98,11 +81,11 @@ struct QwertyKeys: View {
                 if showsNumberRow {
                     numberRow
                 }
-                letterRow(rows[0], digits: topRowDigits)
-                letterRow(rows[1])
+                characterRow(0)
+                characterRow(1)
                 HStack(spacing: spacing) {
                     modeKey
-                    letterRow(rows[2])
+                    characterRow(2)
                     emojiKey
                     deleteKey
                 }
@@ -129,18 +112,18 @@ struct QwertyKeys: View {
                 }
             }
             HStack(spacing: spacing) {
-                letterRow(rows[0], digits: topRowDigits)
+                characterRow(0)
                 deleteKey
             }
             HStack(spacing: spacing) {
                 // Letters are shifted half a key to the right, as on a full-size keyboard
-                letterRow(rows[1])
+                characterRow(1)
                     .padding(.leading, state.tab == .number ? 0 : unit / 2)
                 returnKey
             }
             HStack(spacing: spacing) {
                 modeKey
-                letterRow(rows[2])
+                characterRow(2)
                 emojiKey
                 rightModeKey
             }
@@ -156,15 +139,15 @@ struct QwertyKeys: View {
 
     // MARK: - Halves (the wide layout split in the middle, one half for each thumb)
 
-    /// How many keys of each row belong to the left half. The third row of the numbers/symbols page has fewer keys
-    static func leftCount(row: Int, isNumber: Bool) -> Int { row == 2 && isNumber ? 4 : 5 }
-
-    private func leftKeys(_ row: Int) -> [String] {
-        Array(rows[row].prefix(Self.leftCount(row: row, isNumber: state.tab == .number)))
-    }
-
-    private func rightKeys(_ row: Int) -> [String] {
-        Array(rows[row].dropFirst(Self.leftCount(row: row, isNumber: state.tab == .number)))
+    /// The keys of a row on this side (all of them when the keyboard is in one piece).
+    /// The left half has 5 of each row, or 4 of the third row of the numbers/symbols page, which has fewer keys
+    private func onThisSide<Key>(_ keys: [Key], row: Int) -> [Key] {
+        let leftCount = row == 2 && state.tab == .number ? 4 : 5
+        return switch side {
+        case .whole: keys
+        case .left: Array(keys.prefix(leftCount))
+        case .right: Array(keys.dropFirst(leftCount))
+        }
     }
 
     /// The shift to the right of the second row, as on a full-size keyboard
@@ -176,12 +159,12 @@ struct QwertyKeys: View {
             if showsNumberRow {
                 digitRow(Self.topRowDigits.prefix(5))
             }
-            letterRow(leftKeys(0), digits: topRowDigits.map { Array($0.prefix(5)) })
-            letterRow(leftKeys(1))
+            characterRow(0)
+            characterRow(1)
                 .padding(.leading, secondRowIndent)
             HStack(spacing: spacing) {
                 modeKey.frame(width: bottomSideWidth)
-                letterRow(leftKeys(2))
+                characterRow(2)
             }
             HStack(spacing: spacing) {
                 switchKey
@@ -200,16 +183,16 @@ struct QwertyKeys: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: spacing) {
-                letterRow(rightKeys(0), digits: topRowDigits.map { Array($0.suffix(5)) })
+                characterRow(0)
                 deleteKey
             }
             HStack(spacing: spacing) {
-                letterRow(rightKeys(1))
+                characterRow(1)
                 returnKey
             }
             .padding(.leading, secondRowIndent)
             HStack(spacing: spacing) {
-                letterRow(rightKeys(2))
+                characterRow(2)
                 emojiKey
                 rightModeKey.frame(width: bottomSideWidth)
             }
@@ -291,6 +274,40 @@ struct QwertyKeys: View {
         FunctionKey(label: .symbol("return"), id: "return") { state.enter() }
     }
 
+    /// The character keys of a row: letters, or on the numbers/symbols page the symbols chosen in the settings
+    @ViewBuilder private func characterRow(_ row: Int) -> some View {
+        if state.tab == .number {
+            symbolRow(onThisSide(SymbolLayout.positions(page: state.symbolPage)[row], row: row))
+        } else {
+            letterRow(
+                onThisSide(letterRows[row], row: row),
+                digits: row == 0 ? topRowDigits.map { onThisSide($0, row: row) } : nil
+            )
+        }
+    }
+
+    /// Keys are identified by their place, because the same symbol can be on more than one key
+    private func symbolRow(_ positions: [SymbolLayout.Position]) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(positions, id: \.self) { position in
+                let key = state.symbolLayout[position]
+                if key.flicks.isEmpty {
+                    LetterKey(label: key.center, flick: state.flick) { state.inputQwerty(key.center) }
+                        .frame(width: unit)
+                } else {
+                    FlickKey(
+                        labels: key.labels,
+                        cornerHint: key.flicks.joined(),
+                        identifier: "key-\(key.center)",
+                        page: .qwerty,
+                        flick: state.flick
+                    ) { state.inputQwerty($0) }
+                    .frame(width: unit)
+                }
+            }
+        }
+    }
+
     private func letterRow(_ keys: [String], digits: [String]? = nil) -> some View {
         HStack(spacing: spacing) {
             ForEach(Array(keys.enumerated()), id: \.element) { index, key in
@@ -310,7 +327,7 @@ struct QwertyKeys: View {
                         state.inputQwerty(Self.letterFlickText(typed: typed, key: key, digit: digit))
                     }
                     .frame(width: unit)
-                } else if key == ".", state.tab != .number {
+                } else if key == "." {
                     // Only the "." on the letter page can type commonly used symbols by flicking.
                     // It is the rightmost key, so right-flick is not used (the extended display would go off screen)
                     FlickKey(labels: Self.periodFlicks, page: .qwerty, flick: state.flick) {

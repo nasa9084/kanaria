@@ -36,6 +36,7 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.halfWidthKatakana = true
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
         KeyboardSettings.keyStyle = .standard
+        KeyboardSettings.symbolLayout = SymbolLayout()
         SnippetStore.save([])
         UserDictionaryStore.save([])
     }
@@ -48,6 +49,26 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.keyStyle = .standard
         read.apply()
         XCTAssertEqual(KeyboardSettings.keyStyle, .outline)
+    }
+
+    func testSymbolLayoutIsCarriedOnlyWhenChanged() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.symbolLayout)
+        var layout = SymbolLayout()
+        layout.swap(.init(page: 0, row: 1, column: 0), .init(page: 1, row: 0, column: 8))
+        KeyboardSettings.symbolLayout = layout
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        KeyboardSettings.symbolLayout = SymbolLayout()
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.symbolLayout, layout)
+    }
+
+    func testInvalidSymbolKeysAreNotImported() throws {
+        var backup = KeyboardBackup.current()
+        backup.settings.symbolLayout = ["0-0-0": ["+", "", "", "", ""], "9-0-0": ["+", "", "", "", ""], "0-0-1": ["ab", "", "", "", ""]]
+        XCTAssertEqual(try KeyboardBackup.decode(backup.fileData()).settings.symbolLayout, ["0-0-0": ["+", "", "", "", ""]])
+        // Nothing valid: the current arrangement is kept
+        backup.settings.symbolLayout = ["9-0-0": ["+", "", "", "", ""]]
+        XCTAssertNil(try KeyboardBackup.decode(backup.fileData()).settings.symbolLayout)
     }
 
     /// Includes "tile", a look that is no longer offered: it reads as standard

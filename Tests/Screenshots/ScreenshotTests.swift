@@ -44,6 +44,36 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["定型文"].firstMatch.waitForExistence(timeout: 30))
         sleep(1)
         snapshot("04-settings")
+
+        // The arranged QWERTY symbols, on the keyboard and in the settings. For checking, like the other key looks
+        takeSymbolLayoutScreenshots(host: host)
+    }
+
+    private func takeSymbolLayoutScreenshots(host: XCUIApplication) {
+        app.terminate()
+        app.launch()
+        let link = element("symbol-layout")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        sleep(1)
+        link.tap()
+        let key = element("symbol-key-0-1-0")
+        XCTAssertTrue(key.waitForExistence(timeout: 15), "記号の並びの画面が出ない")
+        key.tap()
+        sleep(1)
+        snapshot("symbols-settings")
+        app.terminate()
+
+        host.launchEnvironment = [
+            "SCREENSHOT": "1", "LAYOUT": "qwerty",
+            "SYMBOL_LAYOUT": #"{"0-1-0": ["+", "", "=", "", "*"], "1-0-8": ["-", "", "", "", ""]}"#,
+        ]
+        host.launch()
+        XCTAssertTrue(host.buttons["123"].waitForExistence(timeout: 60), "QWERTY のキーボードが出ない")
+        host.buttons["123"].tap()
+        XCTAssertTrue(element("key-+", in: host).waitForExistence(timeout: 15), "並びが変わっていない")
+        sleep(1)
+        snapshot("symbols-qwerty")
+        host.terminate()
     }
 
     /// The two keyboard screens (flick, QWERTY) with the keys in the given look (KEY_STYLE: standard / flat / outline)

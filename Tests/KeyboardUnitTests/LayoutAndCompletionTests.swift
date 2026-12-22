@@ -363,6 +363,29 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(FlickBubble.targetCell(preview(0), spacing: 0), frame)
     }
 
+    /// A key at the edge flicked outward shows the character over itself, not off the screen
+    func testFlickBubbleStaysInsideTheKeyboard() {
+        let left = CGRect(x: 6, y: 100, width: 30, height: 50)
+        let right = CGRect(x: 354, y: 100, width: 30, height: 50)
+        func cell(_ frame: CGRect, _ direction: Int) -> CGRect {
+            FlickBubble.targetCell(FlickPreview(frame: frame, direction: direction, text: "x"), spacing: 7, keyboardWidth: 390)
+        }
+        XCTAssertEqual(cell(left, 1), left)
+        XCTAssertEqual(cell(right, 3), right)
+        XCTAssertEqual(cell(left, 3).minX, 43)
+        XCTAssertEqual(cell(right, 1).minX, 317)
+    }
+
+    func testReloadSettingsPicksUpSymbolLayout() {
+        defer { KeyboardSettings.symbolLayout = SymbolLayout() }
+        XCTAssertEqual(state.symbolLayout, SymbolLayout())
+        var layout = SymbolLayout()
+        layout.swap(.init(page: 0, row: 1, column: 0), .init(page: 1, row: 0, column: 8))
+        KeyboardSettings.symbolLayout = layout
+        state.reloadSettings()
+        XCTAssertEqual(state.symbolLayout[.init(page: 0, row: 1, column: 0)].center, "+")
+    }
+
     func testReloadSettingsPicksUpAccentAndAlignment() {
         KeyboardSettings.accentColor = "34C759"
         KeyboardSettings.wideAlignment = .trailing
