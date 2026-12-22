@@ -1,8 +1,10 @@
 // Checks the C interface with the real model on the build machine: kanaria_zenz_smoke <model.gguf>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "kanaria_zenz.h"
@@ -43,7 +45,10 @@ int main(int argc, char **argv) {
     return 2;
   }
   Check(kanaria_zenz_create("/nonexistent.gguf", 6, 4) == nullptr, "a missing model gives NULL");
-  KanariaZenz *zenz = kanaria_zenz_create(argv[1], 6, 4);
+  // As many as the app uses. More threads than free cores make each step wait for the scheduler (seconds, not milliseconds)
+  const int threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 8);
+  std::printf("threads: %d\n", threads);
+  KanariaZenz *zenz = kanaria_zenz_create(argv[1], 6, threads);
   if (zenz == nullptr) {
     Check(false, "the model loads");
     return 1;
