@@ -147,6 +147,7 @@ targets:
     sources:
       - Apps/KanariaDev
       - Dev/App
+      - Dev/Shared
     dependencies:
       - target: KanariaDevExtension
     settings:
@@ -159,10 +160,15 @@ targets:
 
   KanariaDevExtension:
     templates: [KeyboardExtension]
+    sources:
+      - Dev/Keyboard
+      - Dev/Shared
     info:
       path: Apps/KanariaDevExtension/Info.plist
       properties:
         CFBundleDisplayName: Kanaria Dev
+        NSExtension:
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).DevKeyboardViewController
     settings:
       base:
         KEYBOARD_APP_BUNDLE_ID: tech.web-apps.kanaria-dev
@@ -178,6 +184,9 @@ targets:
       - path: Keyboard
         excludes: [Info.plist]
       - Shared
+      # What only Kanaria Dev's keyboard has is tested here too
+      - Dev/Keyboard
+      - Dev/Shared
       - Tests/KeyboardTestHost
       - path: Resources/Zenzai
         optional: true
@@ -233,6 +242,7 @@ targets:
       - Shared
       # Kanaria Dev's own screens and logic are tested here too
       - Dev/App
+      - Dev/Shared
       - Tests/AppTestHost
     settings:
       base:

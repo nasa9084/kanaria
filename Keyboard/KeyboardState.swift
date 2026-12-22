@@ -240,6 +240,34 @@ final class KeyboardState: ObservableObject {
     }
     private var composing = ComposingText()
 
+    /// Hears what is committed and deleted (only in Kanaria Dev and tests)
+    static var conversionObserver: (any ConversionObserver)?
+    /// For the observer: the number of the composition, and the text before it. The text is read before anything is
+    /// shown as composing (afterwards the field mixes the two), and grows with each part committed
+    private var compositionNumber = 0
+    private var contextBeforeComposition = ""
+
+    private func noteCompositionStart() {
+        guard Self.conversionObserver != nil, !isComposing else { return }
+        compositionNumber += 1
+        contextBeforeComposition = proxy?.documentContextBeforeInput ?? ""
+    }
+
+    /// Tell the observer about a commit. Call before `composing` changes
+    private func notifyCommit(of text: String, chosen: Int?) {
+        guard let observer = Self.conversionObserver, !isSensitiveField else { return }
+        observer.didCommit(ConversionCommit(
+            composition: compositionNumber, composing: composing, leftContext: contextBeforeComposition, text: text,
+            chosen: chosen, candidates: appliedGeneration == requestedGeneration ? candidates : [], usesZenzai: usesZenzai
+        ))
+        contextBeforeComposition += text
+    }
+
+    private func notifyDelete(toLineStart: Bool) {
+        guard let observer = Self.conversionObserver, !isSensitiveField else { return }
+        observer.willDelete(toLineStart: toLineStart, textBefore: proxy?.documentContextBeforeInput ?? "")
+    }
+
     /// Where learning data is saved (the keyboard extension's own area; writable without Full Access)
     static let learningDirectory = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -462,6 +490,7 @@ final class KeyboardState: ObservableObject {
         playSound(.input)
         resetCompletion()
         reconcileCompositionWithField()
+        noteCompositionStart()
         composing.insertAtCursorPosition(text, inputStyle: .direct)
         refresh()
     }
@@ -984,6 +1013,7 @@ final class KeyboardState: ObservableObject {
         playSound(.delete)
         reconcileCompositionWithField()
         guard isComposing else {
+            notifyDelete(toLineStart: false)
             proxy?.deleteBackward()
             didInsertSpaceAfterCompletion = false
             if symbolVariantBase != nil {
@@ -1029,9 +1059,11 @@ final class KeyboardState: ObservableObject {
             return
         }
         if let proxy, let before = proxy.documentContextBeforeInput, before.last == "\n" {
+            notifyDelete(toLineStart: false)
             proxy.deleteBackward()
             return
         }
+        notifyDelete(toLineStart: true)
         deleteBackwardToLineStart(remainingPasses: 20, previous: nil)
     }
 
@@ -1186,6 +1218,7 @@ final class KeyboardState: ObservableObject {
     private func choose(_ index: Int) {
         guard candidates.indices.contains(index) else { return }
         var candidate = candidates[index]
+        var index = index
         if appliedGeneration < requestedGeneration {
             // The candidates on screen are for an earlier state of the text (a request for what was typed since is still
             // running), so how much of the reading they cover may not match any more. Wait for the new candidates and
@@ -1194,14 +1227,16 @@ final class KeyboardState: ObservableObject {
             waitForCandidates()
             if candidates.indices.contains(index), candidates[index].text == tapped {
                 candidate = candidates[index]
-            } else if let same = candidates.first(where: { $0.text == tapped }) {
-                candidate = same
+            } else if let same = candidates.firstIndex(where: { $0.text == tapped }) {
+                candidate = candidates[same]
+                index = same
             } else {
                 KeyboardLog.add(.candidateBar, "候補のタップを無視（入力が変わって、その候補がなくなった）")
                 return
             }
         }
         commitMarkedText(as: candidate.text)
+        notifyCommit(of: candidate.text, chosen: index)
         // Conversions chosen in fields such as passwords and card numbers are not kept in learning (so they do not show up later as predictions)
         let learns = !isSensitiveField
         Self.converterQueue.sync {
@@ -1346,6 +1381,7 @@ final class KeyboardState: ObservableObject {
     func commitAsIs() {
         guard isComposing else { return }
         commitMarkedText(as: composing.convertTarget)
+        notifyCommit(of: composing.convertTarget, chosen: nil)
         finishComposition()
     }
 

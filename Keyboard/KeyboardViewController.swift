@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The keyboard extension's entry point. Hosts the SwiftUI keyboard screen
-final class KeyboardViewController: UIInputViewController {
+/// The keyboard extension's entry point. Hosts the SwiftUI keyboard screen (Kanaria Dev's is a subclass)
+class KeyboardViewController: UIInputViewController {
     /// Created right before the keyboard is first shown, not with the controller.
     /// iOS creates and loads keyboard controllers it never shows, and keeps some of them alive for the life of the process
     /// (they are never released, so nothing here can free them). Those must not each hold a KeyboardState

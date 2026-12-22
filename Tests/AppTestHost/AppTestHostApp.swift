@@ -20,6 +20,8 @@ struct AppTestHostApp: App {
             } else if environment["CAPSULET"] == "data-copy" {
                 // Kanaria Dev's screen
                 DataCopyView(copy: AppTestSetup.dataCopy())
+            } else if environment["CAPSULET"] == "input-record" {
+                InputRecordView(store: AppTestSetup.inputRecords())
             } else {
                 Text("AppTestHost")
             }
@@ -39,6 +41,23 @@ enum AppTestSetup {
             return LearningTransfer(defaults: UserDefaults(suiteName: suite)!, container: container)
         }
         return DataCopy(kanaria: side("kanaria"), dev: side("dev"))
+    }
+
+    /// Kanaria Dev's record with two commits in it
+    static func inputRecords() -> InputRecordStore {
+        let store = InputRecordStore(folder: FileManager.default.temporaryDirectory.appendingPathComponent("AppTestHost-InputRecords"))
+        try? FileManager.default.removeItem(at: store.folder)
+        InputRecordStore.isPaused = false
+        for (index, (reading, text)) in [("きょう", "今日"), ("かんじ", "漢字")].enumerated() {
+            var record = InputRecord(event: .commit, at: Date(), commit: "\(index)", build: "1.0 (1)")
+            record.reading = reading
+            record.target = reading
+            record.text = text
+            record.rank = 1
+            record.engine = "azooKey"
+            try? store.append(record)
+        }
+        return store
     }
 
     static func apply(_ environment: [String: String]) {

@@ -169,8 +169,11 @@ jobs:
           expect "$EXT" CFBundleIdentifier tech.web-apps.kanaria-dev.keyboard
           expect "$APP" CFBundleDisplayName "Kanaria Dev"
           expect "$EXT" CFBundleDisplayName "Kanaria Dev"
+          # Its own controller, which starts the record of what is typed
+          expect "$EXT" NSExtension:NSExtensionPrincipalClass KanariaDevExtension.DevKeyboardViewController
           # The keyboard cannot carry the converter's framework itself (see the check of Kanaria above)
           [ -d "$APP/Frameworks/llama.framework" ] || { echo "::error::KanariaDev.app に llama.framework がない"; fail=1; }
           # The check above that Kanaria has none of it works only if such names can be found at all
           strings -a "$APP/KanariaDev" | grep -w DataCopyView >/dev/null || { echo "::error::開発版の型の名前がバイナリに見つからない（Kanariaに入っていないことの確認が効かない）"; fail=1; }
+          strings -a "$EXT/KanariaDevExtension" | grep -w InputRecorder >/dev/null || { echo "::error::開発版のキーボードに入力の記録が入っていない"; fail=1; }
           exit $fail
