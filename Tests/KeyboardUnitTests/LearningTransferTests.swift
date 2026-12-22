@@ -66,9 +66,10 @@ final class LearningTransferTests: KeyboardStateTestCase {
         var chosen = ""
         try autoreleasepool {
             let engine = try XCTUnwrap(MozcEngine(profileDirectory: learned.appendingPathComponent("Mozc", isDirectory: true)))
-            // Choose a conversion that is not first, so that learning shows
+            // Choose a conversion that is not first, so that learning shows. By name, because Mozc also offers words with
+            // another reading (がん), which it does not learn
             let candidates = self.candidates("かんじ", engine)
-            let pick = try XCTUnwrap(candidates.dropFirst(2).first { $0.text.count == 2 && $0.text != candidates[0].text })
+            let pick = try XCTUnwrap(candidates.dropFirst().first { ["漢字", "感じ", "幹事"].contains($0.text) })
             chosen = pick.text
             engine.commit(pick, learns: true)
             engine.endComposition()
