@@ -29,6 +29,9 @@ packages:
     # Zenzai (neural conversion), on the CPU. Used only when turned on in the settings
     traits:
       - ZenzaiCPU
+  # Zenzai for the engines without their own (Mozc): zenz with a llama.cpp apart from azooKey's (zenz/)
+  Zenz:
+    path: Packages/Zenz
 # What Kanaria and Kanaria Dev have in common. A change here reaches both
 targetTemplates:
   # The app: try-typing, settings, snippets, user dictionary, log
@@ -91,6 +94,7 @@ targetTemplates:
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
+      - package: Zenz
       # Mozc, a conversion engine to choose instead of azooKey (a static library with a C interface; mozc/)
       - framework: Vendor/Mozc/KanariaMozc.xcframework
         embed: false
@@ -196,6 +200,7 @@ targets:
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
+      - package: Zenz
       - framework: Vendor/Mozc/KanariaMozc.xcframework
         embed: false
     settings:

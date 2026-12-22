@@ -368,7 +368,7 @@ final class KeyboardState: ObservableObject {
         let zenzai = KeyboardSettings.zenzaiEnabled
         if zenzai != usesZenzai {
             usesZenzai = zenzai
-            if zenzai, AzooKeyEngine.zenzaiModelURL == nil {
+            if zenzai, ZenzaiModel.url == nil {
                 KeyboardLog.add("Zenzai がオンだが、このビルドにはモデルが入っていない")
             }
         }

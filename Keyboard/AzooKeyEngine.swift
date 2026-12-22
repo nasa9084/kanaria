@@ -17,9 +17,6 @@ final class AzooKeyEngine: ConversionEngine {
     /// How many candidates of the typed reading go right after the first candidate
     static let exactCandidateCount = 3
 
-    /// The Zenzai model bundled with the keyboard (nil if this build does not have it)
-    static let zenzaiModelURL = Bundle.main.url(forResource: "zenz-v3-small", withExtension: "gguf")
-
     /// How many characters before the composing text Zenzai reads
     static let maxLeftContextLength = 20
 
@@ -86,7 +83,7 @@ final class AzooKeyEngine: ConversionEngine {
     private func options(for request: ConversionRequest) -> ConvertRequestOptions {
         var options = baseOptions
         options.requireJapanesePrediction = request.prediction
-        if request.zenzai, let model = Self.zenzaiModelURL {
+        if request.zenzai, let model = ZenzaiModel.url {
             // The text before the composing text is given as context (it reads the sentence so far)
             options.zenzaiMode = .on(
                 weight: model,

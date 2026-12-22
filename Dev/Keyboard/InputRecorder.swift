@@ -65,7 +65,7 @@ final class InputRecorder: ConversionObserver {
         record.candidates = Array(candidates.prefix(Self.maxCandidates))
         record.engine = commit.candidates.lazy.compactMap { Self.engine($0.source) }.first
         if commit.usesZenzai {
-            record.model = AzooKeyEngine.zenzaiModelURL?.deletingPathExtension().lastPathComponent
+            record.model = ZenzaiModel.url?.deletingPathExtension().lastPathComponent
         }
         if let previous, previous.deleted > 0, date.timeIntervalSince(previous.at) <= Self.deletionWindow {
             record.retypes = previous.id

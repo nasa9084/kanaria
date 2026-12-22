@@ -1,5 +1,6 @@
 import KanaKanjiConverterModuleWithDefaultDictionary
 import XCTest
+import Zenz
 @testable import KeyboardTestHost
 
 final class MozcEngineTests: XCTestCase {
@@ -225,7 +226,7 @@ final class MozcZenzaiTests: XCTestCase {
     /// With the bundled data and model: the sentence so far decides between words with the same reading
     func testContextDecidesTheFirstCandidate() throws {
         try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
-        try XCTSkipIf(AzooKeyEngine.zenzaiModelURL == nil, "このビルドには Zenzai のモデルがない")
+        try XCTSkipIf(ZenzaiModel.url == nil, "このビルドには Zenzai のモデルがない")
         executionTimeAllowance = 600
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcZenzaiTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
