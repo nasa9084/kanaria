@@ -25,7 +25,7 @@ final class CandidateHitAreaUITests: KeyboardUITestCase {
     /// From the launch settings, work out the ratio at which the test app shrinks the keyboard
     func scale(_ settings: [String: String]) -> CGFloat {
         guard let width = settings["HOST_WIDTH"].flatMap(Double.init) else { return 1 }
-        return min(1, app.windows.firstMatch.frame.width / CGFloat(width))
+        return min(1, element("keyboard-area").frame.width / CGFloat(width))
     }
 
     /// A position inside the cell (pt from the cell's top-left)
