@@ -29,14 +29,13 @@ packages:
     # Zenzai (neural conversion), on the CPU. Used only when turned on in the settings
     traits:
       - ZenzaiCPU
-targets:
-  # Kanaria (the app): try-typing, settings, snippets, user dictionary, log
-  KeyboardApp:
+# What Kanaria and Kanaria Dev have in common. A change here reaches both
+targetTemplates:
+  # The app: try-typing, settings, snippets, user dictionary, log
+  App:
     type: application
     platform: iOS
     sources:
-      - path: Apps/KeyboardApp
-        excludes: [PrivacyInfo.xcprivacy]
       - path: Apps/KeyboardApp/PrivacyInfo.xcprivacy
         buildPhase: resources
       # LINE Seed JP (SIL OFL 1.1) for the app's screens, with its license text. Not in the keyboard extension
@@ -49,7 +48,6 @@ targets:
       - Shared/AppGroup.swift
       - Shared/Keyboard
     dependencies:
-      - target: KeyboardAppExtension
       # Only so that the app embeds the converter's dynamic frameworks (llama.framework for Zenzai) in its Frameworks
       # folder. The keyboard extension links them but an app extension cannot embed frameworks itself; without this the
       # keyboard fails to launch. The product without the dictionary keeps the app from carrying a second copy of it
@@ -58,12 +56,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(KEYBOARD_APP_BUNDLE_ID)
-        CODE_SIGN_ENTITLEMENTS: Entitlements/KeyboardApp.entitlements
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: $(APP_STORE_TEAM_ID)
         GENERATE_INFOPLIST_FILE: YES
-        # The name is "Kanaria" in every language (no localized InfoPlist.strings)
-        INFOPLIST_KEY_CFBundleDisplayName: Kanaria
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         # The project-wide "1" above did not take effect for this target (the archive built for iPhone and iPad), so pin it here.
@@ -71,10 +66,9 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         # Uses no encryption (the export-compliance declaration. It lets us skip the App Store Connect question)
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
-  # The keyboard extension (the keyboard itself) inside Kanaria
-  KeyboardAppExtension:
+  # The keyboard extension (the keyboard itself) inside the app
+  KeyboardExtension:
     type: app-extension
     platform: iOS
     sources:
@@ -101,10 +95,7 @@ targets:
       - framework: Vendor/Mozc/KanariaMozc.xcframework
         embed: false
     info:
-      path: Apps/KeyboardAppExtension/Info.plist
       properties:
-        # Name shown in the Keyboards list in the Settings app ("Kanaria" in every language)
-        CFBundleDisplayName: Kanaria
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -124,6 +115,57 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: $(APP_STORE_TEAM_ID)
         TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  # Kanaria
+  KeyboardApp:
+    templates: [App]
+    sources:
+      - path: Apps/KeyboardApp
+        excludes: [PrivacyInfo.xcprivacy]
+    dependencies:
+      - target: KeyboardAppExtension
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Entitlements/KeyboardApp.entitlements
+        # The name is "Kanaria" in every language (no localized InfoPlist.strings)
+        INFOPLIST_KEY_CFBundleDisplayName: Kanaria
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  KeyboardAppExtension:
+    templates: [KeyboardExtension]
+    info:
+      path: Apps/KeyboardAppExtension/Info.plist
+      properties:
+        # Name shown in the Keyboards list in the Settings app ("Kanaria" in every language)
+        CFBundleDisplayName: Kanaria
+
+  # Kanaria Dev: Kanaria with what is needed to develop it (Dev/). A separate app with its own Bundle ID and App Group,
+  # so both can be installed, and nothing in Dev/ is in Kanaria. Given out on TestFlight only (docs/kanaria-dev.md)
+  KanariaDev:
+    templates: [App]
+    sources:
+      - Apps/KanariaDev
+      - Dev/App
+    dependencies:
+      - target: KanariaDevExtension
+    settings:
+      base:
+        KEYBOARD_APP_BUNDLE_ID: tech.web-apps.kanaria-dev
+        # Also in Kanaria's App Group, to copy data between the two
+        CODE_SIGN_ENTITLEMENTS: Entitlements/KanariaDev.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: Kanaria Dev
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIconDev
+
+  KanariaDevExtension:
+    templates: [KeyboardExtension]
+    info:
+      path: Apps/KanariaDevExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Kanaria Dev
+    settings:
+      base:
+        KEYBOARD_APP_BUNDLE_ID: tech.web-apps.kanaria-dev
 
   # ---- Below here is for tests (not included in the distributed app). Test Bundle IDs are tech.web-apps.kanaria.tests.* ----
 
@@ -189,6 +231,8 @@ targets:
     sources:
       - Sources/Capsulets
       - Shared
+      # Kanaria Dev's own screens and logic are tested here too
+      - Dev/App
       - Tests/AppTestHost
     settings:
       base:
@@ -269,6 +313,14 @@ schemes:
     build:
       targets:
         KeyboardApp: all
+    archive:
+      config: Release
+
+  # Kanaria Dev (testflight.yml archives it when chosen; build.yml builds it when something of its own changed)
+  KanariaDev:
+    build:
+      targets:
+        KanariaDev: all
     archive:
       config: Release
 

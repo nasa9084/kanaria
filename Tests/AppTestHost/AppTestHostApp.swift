@@ -17,6 +17,9 @@ struct AppTestHostApp: App {
             // The variable name is kept from Capsulets so the UI tests did not have to change
             if environment["CAPSULET"] == "keyboard" {
                 KeyboardGuideView()
+            } else if environment["CAPSULET"] == "data-copy" {
+                // Kanaria Dev's screen
+                DataCopyView(copy: AppTestSetup.dataCopy())
             } else {
                 Text("AppTestHost")
             }
@@ -26,6 +29,18 @@ struct AppTestHostApp: App {
 
 /// Settings passed from the UI test at launch (environment variables)
 enum AppTestSetup {
+    /// Kanaria Dev's copy, with empty folders and settings standing in for the two apps
+    @MainActor
+    static func dataCopy() -> DataCopy {
+        func side(_ name: String) -> LearningTransfer {
+            let suite = "AppTestHost-\(name)"
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            let container = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+            return LearningTransfer(defaults: UserDefaults(suiteName: suite)!, container: container)
+        }
+        return DataCopy(kanaria: side("kanaria"), dev: side("dev"))
+    }
+
     static func apply(_ environment: [String: String]) {
         // When KEEP_DATA=1, keep what was saved by the previous launch (to check that it was saved)
         if environment["KEEP_DATA"] != "1" {

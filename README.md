@@ -28,6 +28,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル。フォルダ名は分ける前（Capsulets）のまま
+- `Dev/`・`Apps/KanariaDev/` — 開発版の別アプリ「Kanaria Dev」だけに入るコード（`docs/kanaria-dev.md`）
 - `Tests/` — テスト（`docs/testing.md`）
 - `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き、`docs/distribution.md` — 自分でビルドして TestFlight・App Store に出す手順
 - `website/` — サポートページ（https://kanaria.web-apps.tech/、`pages.yml` で公開）
@@ -36,7 +37,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 
 - `.github/workflows/build.yml` — PR と main への push で、署名なしの Release ビルドと、アプリ・拡張機能の Info.plist の確認。何も配布しない
 - `.github/workflows/test.yml` — PR と push では `unit smoke`、毎晩と手動の `all` ですべてのスイート（`docs/testing.md`）
-- `.github/workflows/testflight.yml` — 手動でだけ動く。main から署名して TestFlight へ送る（Environment `testflight` の秘密の値を使う）。ビルド番号は実行番号＋100
+- `.github/workflows/testflight.yml` — 手動でだけ動く。main から署名して TestFlight へ送る（Kanaria か Kanaria Dev を選ぶ）（Environment `testflight` の秘密の値を使う）。ビルド番号は実行番号＋100
 
 ## 履歴
 

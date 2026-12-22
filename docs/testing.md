@@ -16,6 +16,7 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 - `KeyboardTestHost` は、キーボードの画面を入力欄のまね（`FakeTextProxy`）と一緒にふつうのアプリに置いたもの
 - `AppTestHost` は、アプリ本体の画面をキーボード拡張機能なしで置いたもの。変換エンジンを使わない
 - どちらもテスト用で、配布するアプリには入らない。Bundle ID は `tech.web-apps.kanaria.tests.*`（シミュレータでだけ使う）
+- 開発版（Kanaria Dev）だけのコード（`Dev/App`）も `AppTestHost` に載せてテストする。`build.yml` は、開発版に関わるファイルが変わったときだけ開発版もビルドする
 - `KeyboardApp` を起動するテストは、起動するアプリをテストのターゲット（`project.yml` の dependencies）で決める（`XCUIApplication()`）。
   Bundle ID はテストに書かないので、`project.yml` の先頭で ID を変えてもテストは直さなくてよい
 - `KeyboardApp` を起動するテストは、PR で使う `Tests` スキームとは別のスキーム（`KeyboardAppTests`、`ExtensionE2E`）でビルドする
