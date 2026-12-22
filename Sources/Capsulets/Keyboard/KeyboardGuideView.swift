@@ -16,6 +16,7 @@ struct KeyboardGuideView: View {
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+    @State private var symbolChangeCount = KeyboardSettings.symbolLayout.changes.count
     @State private var halfWidthKatakana = KeyboardSettings.halfWidthKatakana
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
@@ -135,6 +136,7 @@ struct KeyboardGuideView: View {
                 .onChange(of: qwertyFlickUppercase) { _, isOn in
                     KeyboardSettings.qwertyFlickUppercase = isOn
                 }
+                SymbolLayoutSection(changeCount: $symbolChangeCount)
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 QuickTapSection(time: $quickTapTime)
                 Section {
@@ -312,6 +314,7 @@ struct KeyboardGuideView: View {
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+        symbolChangeCount = KeyboardSettings.symbolLayout.changes.count
         halfWidthKatakana = KeyboardSettings.halfWidthKatakana
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count

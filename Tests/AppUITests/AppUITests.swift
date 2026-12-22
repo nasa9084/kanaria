@@ -64,6 +64,16 @@ class AppUITestCase: XCTestCase {
         if swiped { Thread.sleep(forTimeInterval: 1) }
     }
 
+    /// Scroll back up until it appears
+    func scrollBackTo(_ target: XCUIElement) {
+        var swiped = false
+        for _ in 0..<8 where !(target.exists && target.isHittable) {
+            app.swipeDown()
+            swiped = true
+        }
+        if swiped { Thread.sleep(forTimeInterval: 1) }
+    }
+
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
@@ -178,6 +188,54 @@ final class KeyboardSettingsUITests: AppUITestCase {
             "キーごとの感度が保存されていない"
         )
         XCTAssertTrue(element("flick-distance-reset").exists, "すべてのキーの感度が保存されていない")
+    }
+
+    /// Arranging the symbols: swap two keys across the pages, add a flick, and put everything back
+    func testSymbolLayout() {
+        launch("keyboard")
+        let link = element("symbol-layout")
+        scrollTo(link)
+        link.tap()
+        let minus = element("symbol-key-0-1-0")
+        assertExists(minus, "キーの絵が出ない")
+        minus.tap()
+
+        // Swap "-" with "+" on the other page
+        let swap = element("symbol-swap")
+        scrollTo(swap)
+        swap.tap()
+        let pages = app.segmentedControls["symbol-page"]
+        scrollBackTo(pages)
+        pages.buttons["#+="].tap()
+        let plus = element("symbol-key-1-0-8")
+        assertExists(plus, "もう一方のページのキーが出ない")
+        plus.tap()
+        XCTAssertEqual(plus.label, "-")
+
+        // The moved key is chosen: add a symbol to its up flick
+        let up = element("symbol-direction-2")
+        scrollTo(up)
+        up.tap()
+        let choice = element("symbol-choice-/")
+        scrollTo(choice)
+        choice.tap()
+        XCTAssertEqual(up.value as? String, "/")
+
+        relaunch("keyboard")
+        scrollTo(link)
+        XCTAssertTrue(app.staticTexts["2個変更"].exists || link.label.contains("2個変更"), "並びが保存されていない")
+        link.tap()
+        assertExists(minus, "キーの絵が出ない")
+        XCTAssertEqual(minus.label, "+")
+
+        let resetAll = element("symbol-reset-all")
+        scrollTo(resetAll)
+        resetAll.tap()
+        let confirm = element("symbol-reset-all-confirm")
+        assertExists(confirm, "戻す前の確認が出ない")
+        confirm.tap()
+        assertGone(resetAll, "標準の並びに戻らない")
+        XCTAssertEqual(minus.label, "-")
     }
 
     func testSnippetCrud() {

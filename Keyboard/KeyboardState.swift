@@ -81,6 +81,8 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Flick up on a QWERTY letter key for its uppercase letter (read from the app's settings)
     @Published private(set) var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+    /// The symbols on the keys of the QWERTY numbers/symbols pages (read from the app's settings)
+    @Published private(set) var symbolLayout = KeyboardSettings.symbolLayout
     /// Whether the conversion candidates are spread over the whole keyboard (opened with the "convert" key while typing)
     @Published private(set) var isCandidatePanelOpen = false
     /// The candidate selected with "convert" / "next candidate"
@@ -261,6 +263,10 @@ final class KeyboardState: ObservableObject {
         }
         if KeyboardSettings.qwertyFlickUppercase != qwertyFlickUppercase {
             qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+        }
+        let symbols = KeyboardSettings.symbolLayout
+        if symbols != symbolLayout {
+            symbolLayout = symbols
         }
         let alignment = KeyboardSettings.wideAlignment
         if alignment != flickWideAlignment {
