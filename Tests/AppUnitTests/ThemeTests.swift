@@ -65,7 +65,7 @@ final class ThemeTests: XCTestCase {
 
     /// Saved by the first version: must be readable whatever is added to KeyboardTheme later
     func testReadsThemeSavedByFirstVersion() throws {
-        let saved = #"{"id":"a","name":"b","light":{"background":"111111","key":"222222","functionKey":"333333","accent":"444444"},"photoFade":0.2,"keyOpacity":1}"#
+        let saved = #"{"id":"a","name":"b","light":{"background":"111111","key":"222222","functionKey":"333333","accent":"444444"},"hasBackground":true,"photoFade":0.2,"keyOpacity":1}"#
         let theme = try JSONDecoder().decode(KeyboardTheme.self, from: Data(saved.utf8))
         XCTAssertEqual(theme.light.key, "222222")
         XCTAssertNil(theme.dark)
@@ -84,6 +84,15 @@ final class ThemeTests: XCTestCase {
         KeyboardSettings.customThemes = [custom(photo: "b.jpg")]
         try KeyboardBackup.decode(data).apply()
         XCTAssertEqual(KeyboardSettings.customThemes, [custom(photo: "b.jpg")])
+    }
+
+    /// A photo needs the background even in a theme that colors only the keys
+    func testPhotoAlwaysHasBackground() {
+        var theme = custom()
+        theme.hasBackground = false
+        XCTAssertFalse(theme.drawsBackground)
+        theme.photo = "a.jpg"
+        XCTAssertTrue(theme.drawsBackground)
     }
 
     func testSanitizedRejectsBadColorsAndLimitsNumbers() {

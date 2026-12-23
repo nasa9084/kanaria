@@ -85,7 +85,7 @@ struct KeyboardView: View {
         // Even when iOS makes the keyboard taller than specified, align it to the top without leaving a gap above
         .frame(maxHeight: .infinity, alignment: .top)
         .background {
-            if let theme = state.theme {
+            if let theme = state.theme, theme.drawsBackground {
                 ThemeBackground(
                     theme: theme, colors: theme.colors(isDark: colorScheme == .dark), photo: state.themePhoto,
                     cornerRadius: metrics.themeCornerRadius
@@ -118,7 +118,7 @@ struct KeyboardView: View {
         }
         .environment(\.keyboardAccent, themeColors.map { Color(hex: $0.accent) } ?? state.accent)
         .environment(\.keyMetrics, metrics)
-        // What follows light and dark mode (secondary text, dividers) goes by the theme's background instead
+        // What follows light and dark mode (secondary text, dividers) goes by the theme's background instead, if it has one
         .environment(\.colorScheme, contentColorScheme)
     }
 
@@ -129,13 +129,13 @@ struct KeyboardView: View {
 
     /// The panels fill the keyboard, so they are cut to the theme's background
     private var panelShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: state.theme == nil ? 0 : metrics.themeCornerRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: state.theme?.drawsBackground == true ? metrics.themeCornerRadius : 0, style: .continuous)
     }
 
     private var themeColors: KeyboardTheme.Colors? { state.theme?.colors(isDark: colorScheme == .dark) }
 
     private var contentColorScheme: ColorScheme {
-        guard let themeColors else { return colorScheme }
+        guard let themeColors, state.theme?.drawsBackground == true else { return colorScheme }
         return ThemeColor.readableText(on: themeColors.background) == "FFFFFF" ? .dark : .light
     }
 

@@ -61,7 +61,7 @@ struct ThemeListView: View {
                             choose(theme.id)
                         } label: {
                             HStack(spacing: 12) {
-                                ThemeSwatch(colors: theme.colors(isDark: isPreviewDark))
+                                ThemeSwatch(theme: theme, isDark: isPreviewDark)
                                     .frame(width: 44, height: 30)
                                 Text(theme.name).foregroundStyle(Color.primary)
                                 Spacer()
@@ -112,7 +112,7 @@ struct ThemeListView: View {
             choose(theme?.id)
         } label: {
             VStack(spacing: 5) {
-                ThemeSwatch(colors: theme?.colors(isDark: isPreviewDark))
+                ThemeSwatch(theme: theme, isDark: isPreviewDark)
                     .frame(height: 48)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8)
@@ -180,11 +180,15 @@ struct ThemePreviewWithModes: View {
     }
 }
 
-/// A theme's colors in small: the background with a function key, two character keys and the accent (nil: the standard colors)
+/// A theme's colors in small: the background with a function key, two character keys and the accent (nil: the standard colors).
+/// Without a background of its own, the keys are on gray, as on the keyboard
 private struct ThemeSwatch: View {
-    let colors: KeyboardTheme.Colors?
+    let theme: KeyboardTheme?
+    let isDark: Bool
 
     var body: some View {
+        let colors = theme?.colors(isDark: isDark)
+        let background = theme?.drawsBackground == true ? colors?.background : nil
         let keys: [Color] = colors.map { [Color(hex: $0.functionKey), Color(hex: $0.key), Color(hex: $0.key), Color(hex: $0.accent)] }
             ?? [Color(.systemGray4), Color(.systemBackground), Color(.systemBackground), Color(hex: KeyboardSettings.accentColor)]
         HStack(spacing: 4) {
@@ -193,7 +197,7 @@ private struct ThemeSwatch: View {
             }
         }
         .padding(8)
-        .background(colors.map { Color(hex: $0.background) } ?? Color(.systemGray5), in: RoundedRectangle(cornerRadius: 8))
+        .background(background.map { Color(hex: $0) } ?? Color(.systemGray5), in: RoundedRectangle(cornerRadius: 8))
         .accessibilityHidden(true)
     }
 }

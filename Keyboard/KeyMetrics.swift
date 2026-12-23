@@ -100,37 +100,41 @@ struct KeyMetrics: Equatable {
         if let theme { apply(theme, colors: theme.colors(isDark: isDark)) }
     }
 
-    /// Replaces the colors with the theme's, keeping the look's shapes
+    /// Replaces the colors with the theme's, keeping the look's shapes.
+    /// Without the theme's background, what is not on a key keeps the system's colors, which suit the gray iOS draws
     private mutating func apply(_ theme: KeyboardTheme, colors: KeyboardTheme.Colors) {
         let keyText = colors.text(on: colors.key)
-        let backgroundText = colors.text(on: colors.background)
         let hasFunctionFill = borderWidth == 0
-        // On an outlined function key the background is seen
-        let functionText = hasFunctionFill ? colors.text(on: colors.functionKey) : backgroundText
         let opacity = theme.keyOpacity
+
+        if theme.drawsBackground {
+            backgroundTextColor = Color(hex: colors.text(on: colors.background))
+            panelColor = Color(hex: colors.background)
+            panelItemColor = Color(hex: colors.key)
+            panelGapColor = Color(hex: colors.functionKey)
+            panelTabColor = Color(hex: colors.functionKey)
+            if !hasFunctionFill { borderColor = backgroundTextColor.opacity(0.25) }
+        }
 
         normalColor = Color(hex: colors.key).opacity(opacity)
         pressedColor = tintsPressedKey ? normalColor : Color(hex: ThemeColor.mix(colors.key, keyText, 0.15)).opacity(opacity)
         if hasFunctionFill {
+            let functionText = colors.text(on: colors.functionKey)
+            functionTextColor = Color(hex: functionText)
             functionColor = Color(hex: colors.functionKey).opacity(opacity)
             functionPressedColor = Color(hex: ThemeColor.mix(colors.functionKey, functionText, 0.15)).opacity(opacity)
         } else {
+            // What is behind the keyboard is seen on the function keys
+            functionTextColor = backgroundTextColor
             functionPressedColor = functionColor
-            borderColor = Color(hex: backgroundText).opacity(0.25)
         }
         // A shadow shows through a see-through key as a gray smudge
         if opacity < 1 { shadow = .none }
 
         textColor = Color(hex: keyText)
         secondaryTextColor = textColor.opacity(0.6)
-        functionTextColor = Color(hex: functionText)
         // Not the theme's own text color: that is chosen for the keys
         accentTextColor = Color(hex: ThemeColor.accentText(on: colors.accent))
-        backgroundTextColor = Color(hex: backgroundText)
-        panelColor = Color(hex: colors.background)
-        panelItemColor = Color(hex: colors.key)
-        panelGapColor = Color(hex: colors.functionKey)
-        panelTabColor = Color(hex: colors.functionKey)
     }
 
     /// The gap between the two arrow keys of QWERTY, which are drawn close together as one unit

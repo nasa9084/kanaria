@@ -30,6 +30,8 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
     var light: Colors
     /// In dark mode. nil: the same colors as in light mode
     var dark: Colors?
+    /// Lay the background color behind the keys. false: only the keys are colored, and they lie on the gray iOS draws
+    var hasBackground = true
     /// The file name of the photo (ThemePhotoStore)
     var photo: String?
     /// How much the background color is laid over the photo, so the candidates on it can be read
@@ -48,6 +50,9 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
     /// What has to be bought to use this theme on the keyboard
     var feature: PaidFeature { Self.soldAlone[id] ?? .basicThemes }
 
+    /// A photo is always on the background, whatever hasBackground is
+    var drawsBackground: Bool { hasBackground || photo != nil }
+
     func colors(isDark: Bool) -> Colors { isDark ? dark ?? light : light }
 
     /// A theme from a file, if every value can be used. The photo is not in the file
@@ -62,12 +67,14 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
 
     // MARK: - The themes that come with the app
 
+    /// The warm colors and the dark one have a background: on iOS's gray alone they look dull, or the confirm key is lost.
+    /// The cool ones are close to that gray, so coloring the keys is enough
     static let presets: [KeyboardTheme] = [
-        preset("navy", "ネイビー", ("DDE4F0", "FFFFFF", "BFCBE0", "27467F"), ("0F1A2E", "2A3B5C", "1B2944", "6C9BEF")),
+        preset("navy", "ネイビー", ("DDE4F0", "FFFFFF", "BFCBE0", "27467F"), ("0F1A2E", "2A3B5C", "1B2944", "6C9BEF"), hasBackground: false),
         preset("sakura", "桜", ("FBE6EC", "FFFFFF", "F4C9D5", "C94F78"), ("2E1C23", "553541", "41272F", "EE8FAE")),
         preset("matcha", "抹茶", ("E4EBD8", "FBFCF7", "C8D5B3", "5B7A36"), ("1C2416", "3B4A2F", "2A3621", "A3C776")),
-        preset("lavender", "ラベンダー", ("E9E4F5", "FFFFFF", "D1C7EA", "7253B5"), ("211B2F", "44395E", "312944", "B399EC")),
-        preset("soda", "ソーダ", ("D9F1F3", "FFFFFF", "B2DFE4", "13808C"), ("10262A", "28494F", "1B363B", "5FCAD6")),
+        preset("lavender", "ラベンダー", ("E9E4F5", "FFFFFF", "D1C7EA", "7253B5"), ("211B2F", "44395E", "312944", "B399EC"), hasBackground: false),
+        preset("soda", "ソーダ", ("D9F1F3", "FFFFFF", "B2DFE4", "13808C"), ("10262A", "28494F", "1B363B", "5FCAD6"), hasBackground: false),
         preset("cream", "クリーム", ("F3EADB", "FFFBF3", "E2D2B8", "9A6B2F"), ("28211A", "4C4033", "392F25", "DFAE6B")),
         preset("coral", "コーラル", ("FFE8E0", "FFFFFF", "FFC9B8", "D5532F"), ("301D18", "5A3930", "442A22", "FF9477")),
         preset("mono", "モノクロ", ("1C1C1E", "3F3F42", "2C2C2E", "D0D0D5"), nil),
@@ -75,11 +82,13 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
 
     private typealias Values = (background: String, key: String, functionKey: String, accent: String)
 
-    private static func preset(_ id: String, _ name: String, _ light: Values, _ dark: Values?) -> KeyboardTheme {
+    private static func preset(
+        _ id: String, _ name: String, _ light: Values, _ dark: Values?, hasBackground: Bool = true
+    ) -> KeyboardTheme {
         func colors(_ values: Values) -> Colors {
             Colors(background: values.background, key: values.key, functionKey: values.functionKey, accent: values.accent)
         }
-        return KeyboardTheme(id: id, name: name, light: colors(light), dark: dark.map(colors))
+        return KeyboardTheme(id: id, name: name, light: colors(light), dark: dark.map(colors), hasBackground: hasBackground)
     }
 }
 

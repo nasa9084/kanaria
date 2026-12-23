@@ -17,7 +17,7 @@ struct ThemePreview: View {
 
     var body: some View {
         let colors = theme?.colors(isDark: isDark) ?? standardColors
-        let background = Color(hex: colors.background)
+        let background = Color(hex: drawsBackground ? colors.background : standardColors.background)
         VStack(spacing: 0) {
             HStack(spacing: 22) {
                 Text("今日は").padding(.horizontal, 6).background(Color(hex: colors.accent).opacity(0.3), in: RoundedRectangle(cornerRadius: 6))
@@ -26,7 +26,7 @@ struct ThemePreview: View {
                 Spacer(minLength: 0)
             }
             .font(.system(size: 15))
-            .foregroundStyle(Color(hex: colors.text(on: colors.background)))
+            .foregroundStyle(Color(hex: backgroundText(colors)))
             .padding(.horizontal, 10)
             .frame(height: 30)
             .background { if photo != nil { background.opacity(0.55) } }
@@ -55,6 +55,13 @@ struct ThemePreview: View {
         .accessibilityIdentifier("theme-preview")
     }
 
+    /// Without a background, only the keys are colored and lie on iOS's gray
+    private var drawsBackground: Bool { theme?.drawsBackground ?? true }
+
+    private func backgroundText(_ colors: KeyboardTheme.Colors) -> String {
+        drawsBackground ? colors.text(on: colors.background) : ThemeColor.readableText(on: standardColors.background)
+    }
+
     /// About the colors of the standard keyboard on iOS's own background
     private var standardColors: KeyboardTheme.Colors {
         isDark
@@ -66,7 +73,8 @@ struct ThemePreview: View {
         let isConfirm = label == "確定"
         let isUnfilled = isFunction && !isConfirm && style == .outline
         let surface = isConfirm ? colors.accent : isUnfilled ? colors.background : isFunction ? colors.functionKey : colors.key
-        let text = isConfirm && theme == nil ? "FFFFFF" : isConfirm ? ThemeColor.accentText(on: surface) : colors.text(on: surface)
+        let text = isUnfilled ? backgroundText(colors)
+            : !isConfirm ? colors.text(on: surface) : theme == nil ? "FFFFFF" : ThemeColor.accentText(on: surface)
         let shape = RoundedRectangle(cornerRadius: style == .outline ? 7 : 9, style: .continuous)
         let opacity = isConfirm ? 1 : theme?.keyOpacity ?? 1
         return shape
@@ -74,7 +82,7 @@ struct ThemePreview: View {
             .shadow(color: .black.opacity(style == .standard && opacity == 1 ? 0.15 : 0), radius: 1, y: 1)
             .overlay {
                 if style == .outline {
-                    shape.strokeBorder(Color(hex: colors.text(on: colors.background)).opacity(0.25), lineWidth: 1)
+                    shape.strokeBorder(Color(hex: backgroundText(colors)).opacity(0.25), lineWidth: 1)
                 }
             }
             .overlay {

@@ -30,4 +30,4 @@ iOS 26から、iOSは他社キーボードを自分のグレーの板の上に�
 
 - iPhone Duoの実機（2026年12月のスクリーンショット）では、左右が約7pt、上が約12pt、下が約32pt。Kanariaのアプリでも他社アプリでも同じ
 - 上の余白は、直前のキーボードによって17pt増えることがある（iOS 27.2 RCでも残っている。[843093](https://developer.apple.com/forums/thread/843093)）
-- 着せ替えの背景は、端まで塗れないことを前提に角を丸める（`ThemeBackground`）。アプリの見本（`ThemePreview`）にもグレーの余白を描き、買う前に実際の見え方が分かるようにする
+- 着せ替えの背景は、端まで塗れないことを前提に、角を丸める（`ThemeBackground`）か、塗らずにキーだけに色を付ける（`KeyboardTheme.hasBackground`）。アプリの見本（`ThemePreview`）にもグレーの余白を描き、買う前に実際の見え方が分かるようにする

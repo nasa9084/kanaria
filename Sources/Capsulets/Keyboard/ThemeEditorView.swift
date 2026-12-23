@@ -40,7 +40,11 @@ struct ThemeEditorView: View {
                     get: { theme.dark != nil }, set: { theme.dark = $0 ? theme.dark ?? theme.light : nil }
                 ))
                 .accessibilityIdentifier("theme-separate-dark")
-                picker("背景", \.background)
+                if theme.photo == nil {
+                    Toggle("キーの後ろにも色を付ける", isOn: $theme.hasBackground)
+                        .accessibilityIdentifier("theme-background")
+                }
+                if theme.drawsBackground { picker("背景", \.background) }
                 picker("文字のキー", \.key)
                 picker("機能キー", \.functionKey)
                 picker("アクセント", \.accent)
@@ -97,7 +101,8 @@ struct ThemeEditorView: View {
     private var isHardToRead: Bool {
         let colors = colors.wrappedValue
         guard let text = colors.text else { return false }
-        return [colors.key, colors.functionKey, colors.background].contains { ThemeColor.contrast(text, $0) < 3 }
+        let surfaces = [colors.key, colors.functionKey] + (theme.drawsBackground ? [colors.background] : [])
+        return surfaces.contains { ThemeColor.contrast(text, $0) < 3 }
     }
 
     private func picker(_ title: String, _ path: WritableKeyPath<KeyboardTheme.Colors, String>) -> some View {

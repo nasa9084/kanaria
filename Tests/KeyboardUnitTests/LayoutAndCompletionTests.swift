@@ -350,6 +350,20 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         }
     }
 
+    /// Without a background, the candidates and the panels keep the system's colors
+    func testThemeWithoutBackgroundColorsOnlyTheKeys() throws {
+        var theme = try XCTUnwrap(KeyboardTheme.presets.first { $0.id == "sakura" })
+        theme.hasBackground = false
+        for style in KeyboardSettings.KeyStyle.allCases {
+            let plain = KeyMetrics(style: style)
+            let themed = KeyMetrics(style: style, theme: theme, isDark: false)
+            XCTAssertEqual(themed.normalColor, Color(hex: theme.light.key).opacity(1))
+            XCTAssertEqual(themed.backgroundTextColor, plain.backgroundTextColor)
+            XCTAssertEqual(themed.panelColor, plain.panelColor)
+            XCTAssertEqual(themed.panelItemColor, plain.panelItemColor)
+        }
+    }
+
     func testReloadSettingsPicksUpKeyStyle() {
         XCTAssertEqual(state.keyStyle, .standard)
         let height = state.keyboardHeight
