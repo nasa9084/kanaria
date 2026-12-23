@@ -100,6 +100,7 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(name("佐藤", "さとう", .personName), "人名")
         XCTAssertEqual(name("雲母坂", "きららざか", .placeName), "地名")
         XCTAssertEqual(name("よろしく", "よろ", .shortcut), "短縮よみ")
+        XCTAssertEqual(name("記者", "きしゃ", .suppressed), "抑制単語")
         XCTAssertEqual(name("具具る", "ぐぐる", .godanVerb), "動詞ラ行五段")
         XCTAssertEqual(name("書く", "かく", .godanVerb), "動詞カ行五段")
         XCTAssertEqual(name("模得る", "もえる", .ichidanVerb), "動詞一段")

@@ -16,15 +16,19 @@ enum PartOfSpeech: String, CaseIterable {
     case adjective
     /// An abbreviation (よろ → よろしくお願いします): offered only when exactly the reading is typed, never inside a sentence
     case shortcut
+    /// Not a word to offer but one to keep out of the candidates (抑制単語): SuppressedWords
+    case suppressed
 
     var isVerb: Bool { self == .godanVerb || self == .ichidanVerb }
 
     /// Whether the word can be used as this part of speech. Verbs and adjectives must be in the dictionary form, with the
-    /// word and the reading ending in the same kana, as the inflected forms replace that kana in both
+    /// word and the reading ending in the same kana, as the inflected forms replace that kana in both.
+    /// The reading itself, in hiragana or katakana, cannot be suppressed: it could not be typed any more
     func accepts(word: String, reading: String) -> Bool {
         let endings: String
         switch self {
         case .noun, .personName, .placeName, .shortcut: return true
+        case .suppressed: return UserDictionary.normalizedReading(word) != reading
         case .godanVerb: endings = "うくぐすつぬぶむる"
         case .ichidanVerb: endings = "る"
         case .adjective: endings = "い"
@@ -62,7 +66,7 @@ enum PartOfSpeech: String, CaseIterable {
         guard accepts(word: word, reading: reading), let last = word.last else { return [] }
         let stem = String(word.dropLast())
         switch self {
-        case .noun, .personName, .placeName, .shortcut:
+        case .noun, .personName, .placeName, .shortcut, .suppressed:
             return []
         case .ichidanVerb:
             return ["ない", "た", "れば"].map { stem + $0 }
