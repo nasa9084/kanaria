@@ -235,8 +235,8 @@ final class MozcEngine: ConversionEngine {
 
     /// Mozc's name of the part of speech (user_pos.def). Mozc inflects verbs and adjectives itself
     static func partOfSpeechName(_ entry: UserDictionaryEntry) -> String {
-        // する can follow it, unlike 名詞 (デプロイする)
-        let noun = "名詞サ変"
+        // する can follow it, unlike 名詞 (デプロイする), and a short reading does not get in the way inside a sentence
+        let noun = "品詞なし"
         guard entry.partOfSpeech.accepts(word: entry.word, reading: entry.reading) else { return noun }
         switch entry.partOfSpeech {
         case .noun: return noun
