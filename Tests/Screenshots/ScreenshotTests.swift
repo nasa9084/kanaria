@@ -66,7 +66,7 @@ final class ScreenshotTests: XCTestCase {
     /// The settings for the wide screen, shown as on the iPhone Duo: flick on both sides, QWERTY narrowed
     private func takeWideScreenSettingsScreenshot() {
         app.terminate()
-        app.launchEnvironment["SIMULATOR_MODEL_IDENTIFIER"] = "iPhone19,4"
+        app.launchEnvironment["DEVICE_MODEL"] = "iPhone19,4"
         app.launch()
         for identifier in ["wide-alignment-flick-both", "wide-alignment-qwerty-trailing", "wide-width-qwerty"] {
             let target = element(identifier)
@@ -78,7 +78,7 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         snapshot("wide-settings")
         app.terminate()
-        app.launchEnvironment["SIMULATOR_MODEL_IDENTIFIER"] = nil
+        app.launchEnvironment["DEVICE_MODEL"] = nil
     }
 
     private func takeSnippetMenuScreenshot(host: XCUIApplication) {

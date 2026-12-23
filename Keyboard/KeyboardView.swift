@@ -714,7 +714,8 @@ struct TapKey: View {
             color: metrics.normalColor, pressedColor: metrics.pressedColor,
             identifier: nil, accessibilityLabel: label, kind: "文字キー", action: action
         ) {
-            Text(label).font(.system(size: 17))
+            // One line even on the narrow keys of a side ("both") with a wide space in the middle
+            Text(label).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }
@@ -745,7 +746,7 @@ struct FunctionKey: View {
         ) {
             switch label {
             case .text(let text):
-                Text(text).font(.system(size: 15))
+                Text(text).font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.6)
             case .symbol(let name):
                 Image(systemName: name).font(.system(size: 18))
             }

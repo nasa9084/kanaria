@@ -5,7 +5,9 @@ enum DeviceModel {
     /// The model identifier such as "iPhone16,1" (on the simulator, that of the simulated model)
     static let identifier: String = {
         #if targetEnvironment(simulator)
-        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        let environment = ProcessInfo.processInfo.environment
+        // DEVICE_MODEL: another model to stand in for, passed by the screenshot test
+        if let simulated = environment["DEVICE_MODEL"] ?? environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
         #endif
         var systemInfo = utsname()
         uname(&systemInfo)
