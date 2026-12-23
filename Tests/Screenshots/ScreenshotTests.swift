@@ -30,6 +30,9 @@ final class ScreenshotTests: XCTestCase {
         takeWidthScreenshot(host: host, name: "outer-flick", ["LAYOUT": "flick", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "flick-あ")
         takeWidthScreenshot(host: host, name: "outer-qwerty", ["LAYOUT": "qwerty", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "key-q")
 
+        // The snippet list with an open category (for checking)
+        takeSnippetMenuScreenshot(host: host)
+
         // 3. Snippets registered in the app
         app.launch()
         let snippets = app.buttons["定型文"].firstMatch
@@ -52,6 +55,20 @@ final class ScreenshotTests: XCTestCase {
         takeSymbolLayoutScreenshots(host: host)
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
+    }
+
+    private func takeSnippetMenuScreenshot(host: XCUIApplication) {
+        host.launchEnvironment = [
+            "SCREENSHOT": "1", "LAYOUT": "flick",
+            "SNIPPETS": "仕事>お世話になっております。|仕事>よろしくお願いいたします。|仕事>承知しました。|家>今から帰ります|おはようございます|ありがとうございます",
+            // Onto the first category's row, then into its second snippet
+            "SNIPPET_MENU": "90,125 250,160",
+        ]
+        host.launch()
+        XCTAssertTrue(element("flick-あ", in: host).waitForExistence(timeout: 60), "テスト用アプリのキーボードが出ない")
+        sleep(1)
+        snapshot("snippets-flick")
+        host.terminate()
     }
 
     private func takeFunctionKeyScreenshots(host: XCUIApplication) {

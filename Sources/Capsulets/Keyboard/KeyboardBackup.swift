@@ -54,6 +54,8 @@ struct KeyboardBackup: Codable, Equatable {
     var settings: Settings
     /// Registered words (not in version 1 files)
     var userDictionary: [Word]? = nil
+    /// The categories of the snippets, by the snippet's text, only when any (older files do not have it)
+    var snippetCategories: [String: String]? = nil
 
     /// The shape of a word put in the file (no ID; one is assigned again on import)
     struct Word: Codable, Equatable {
@@ -91,9 +93,13 @@ struct KeyboardBackup: Codable, Equatable {
 
     /// The current snippets and settings
     static func current(date: Date = Date()) -> KeyboardBackup {
-        KeyboardBackup(
+        let snippets = SnippetStore.load()
+        let categories = Dictionary(
+            snippets.compactMap { snippet in snippet.category.map { (snippet.text, $0) } }, uniquingKeysWith: { first, _ in first }
+        )
+        return KeyboardBackup(
             exportedAt: date.timeIntervalSince1970,
-            snippets: SnippetStore.load().map(\.text),
+            snippets: snippets.map(\.text),
             settings: Settings(
                 accentColor: KeyboardSettings.accentColor,
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
@@ -115,7 +121,8 @@ struct KeyboardBackup: Codable, Equatable {
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
                 functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes
             ),
-            userDictionary: UserDictionaryStore.load().map(Word.init)
+            userDictionary: UserDictionaryStore.load().map(Word.init),
+            snippetCategories: categories.isEmpty ? nil : categories
         )
     }
 
@@ -141,6 +148,8 @@ struct KeyboardBackup: Codable, Equatable {
         }
         backup.version = currentVersion
         backup.snippets = backup.snippets.filter { !$0.isEmpty }
+        let categories = (backup.snippetCategories ?? [:]).compactMapValues(Snippet.categoryName)
+        backup.snippetCategories = categories.isEmpty ? nil : categories
         if let color = backup.settings.accentColor,
            !KeyboardSettings.accentColorChoices.contains(where: { $0.hex == color }) {
             backup.settings.accentColor = nil
@@ -191,7 +200,7 @@ struct KeyboardBackup: Codable, Equatable {
         var texts = Set(existing.map(\.text))
         var result = existing
         for text in snippets where texts.insert(text).inserted {
-            result.append(Snippet(text: text))
+            result.append(Snippet(text: text, category: snippetCategories?[text]))
         }
         return result
     }
