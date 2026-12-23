@@ -24,6 +24,9 @@ final class AzooKeyEngine: ConversionEngine {
     /// Created on the first request, so the dictionary is not loaded twice before anything is typed
     private var exactStorage: KanaKanjiConverter?
     private var userDictionary: AzooKeyUserDictionary?
+    private var suppressedWords = SuppressedWords()
+    /// What stands in for a suppressed word, by reading (katakana). Kept during a composition
+    private var replacements: [String: Candidate?] = [:]
     private var zenzaiLogged = false
     /// For the Zenzai log: requests since the composition started, whether a part was committed just before,
     /// and how many first candidates were set aside as predictions since the last line about a real mismatch
@@ -82,7 +85,106 @@ final class AzooKeyEngine: ConversionEngine {
             result = AzooKeyUserDictionary.withoutUnfinishedPredictions(result, typed: typed)
             result = userDictionary.addingShortcuts(to: result, typed: typed)
         }
+        return withoutSuppressedWords(result, composing: composing, options: options)
+    }
+
+    // MARK: - Suppressed words
+
+    /// Drops the candidates that use a suppressed word. azooKey has no way to leave a word out of its conversion, and gives
+    /// only a few conversions of the whole text, which can all have the word. So when its best one is dropped, that one with
+    /// another word in its place takes its position
+    private func withoutSuppressedWords(_ candidates: [Candidate], composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
+        guard !suppressedWords.isEmpty else { return candidates }
+        let length = composing.convertTarget.count
+        var lookup = SuppressedWords.Lookup(suppressedWords)
+        var result: [Candidate] = []
+        // The conversions of the whole text dropped before one was kept, and where the first of them was
+        var dropped: [Candidate] = []
+        var position: Int?
+        var hasConversion = false
+        for candidate in candidates {
+            let reading = Self.reading(of: candidate)
+            // A single word needs no replacement: the other words of its reading are candidates too
+            let isConversion = !hasConversion && candidate.data.count > 1 && reading.count == length
+            if lookup.isUsed(in: candidate.text, reading: reading)
+                || lookup.mayBeUsed(reading: reading) && suppressedWords.range(in: Self.segments(candidate.data)) != nil {
+                if isConversion {
+                    dropped.append(candidate)
+                    position = position ?? result.count
+                }
+            } else {
+                if isConversion { hasConversion = true }
+                result.append(candidate)
+            }
+        }
+        if let position, let replaced = replacingSuppressedWords(inFirstOf: dropped, composing: composing, options: options) {
+            result.removeAll { $0.text == replaced.text }
+            result.insert(replaced, at: min(position, result.count))
+        }
         return result
+    }
+
+    private static func segments(_ data: [DicdataElement]) -> [(word: String, reading: String)] {
+        data.map { ($0.word, $0.ruby) }
+    }
+
+    /// The first of the candidates whose suppressed words can be replaced by others of the same reading, with those in place
+    private func replacingSuppressedWords(
+        inFirstOf candidates: [Candidate], composing: ComposingText, options: ConvertRequestOptions
+    ) -> Candidate? {
+        candidates: for candidate in candidates {
+            var data = candidate.data
+            var lastMid = candidate.lastMid
+            while true {
+                if let range = suppressedWords.range(in: Self.segments(data)) {
+                    guard let other = replacement(reading: data[range].map(\.ruby).joined(), composing: composing, options: options)
+                    else { continue candidates }
+                    if range.upperBound == data.count { lastMid = other.lastMid }
+                    data.replaceSubrange(range, with: other.data)
+                } else if let index = data.firstIndex(where: { suppressedWords.use(in: $0.word, reading: $0.ruby) != nil }),
+                          let use = suppressedWords.use(in: data[index].word, reading: data[index].ruby) {
+                    // azooKey's dictionary also has words with particles (は雨)
+                    guard let other = replacement(reading: use.reading, composing: composing, options: options) else { continue candidates }
+                    let old = data[index]
+                    var word = Array(old.word)
+                    word.replaceSubrange(use.range, with: Array(other.text))
+                    data[index] = DicdataElement(
+                        word: String(word), ruby: old.ruby, lcid: old.lcid, rcid: old.rcid, mid: old.mid, value: old.value()
+                    )
+                } else {
+                    break
+                }
+            }
+            let text = data.map(\.word).joined()
+            guard !suppressedWords.isUsed(in: text, reading: data.map(\.ruby).joined()) else { continue }
+            return Candidate(text: text, value: candidate.value, composingCount: candidate.composingCount, lastMid: lastMid, data: data)
+        }
+        return nil
+    }
+
+    /// The best word of the reading that is not suppressed (nil if there is none)
+    private func replacement(reading: String, composing: ComposingText, options: ConvertRequestOptions) -> Candidate? {
+        let ruby = reading.applyingTransform(.hiraganaToKatakana, reverse: false) ?? reading
+        if let known = replacements[ruby] { return known }
+        var options = options
+        options.zenzaiMode = .off
+        options.requireJapanesePrediction = false
+        options.needTypoCorrection = false
+        options.learningType = .onlyOutput
+        var word = ComposingText()
+        word.insertAtCursorPosition(UserDictionary.normalizedReading(reading), inputStyle: .direct)
+        let found = exact.requestCandidates(word, options: options).mainResults.first {
+            Self.reading(of: $0) == ruby && suppressedWords.range(in: Self.segments($0.data)) == nil
+                && !suppressedWords.isUsed(in: $0.text, reading: ruby)
+        }
+        // The converter works out the next request from its last one, which has to be the text being typed
+        _ = exact.requestCandidates(composing, options: options)
+        replacements[ruby] = .some(found)
+        return found
+    }
+
+    private static func reading(of candidate: Candidate) -> String {
+        candidate.data.map(\.ruby).joined()
     }
 
     /// The converter's options for a request
@@ -273,6 +375,7 @@ final class AzooKeyEngine: ConversionEngine {
     func endComposition() {
         requestsInComposition = 0
         afterPartialCommit = false
+        replacements = [:]
         correcting.stopComposition()
         exactStorage?.stopComposition()
         saveLearning()
@@ -295,6 +398,8 @@ final class AzooKeyEngine: ConversionEngine {
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
         let dictionary = AzooKeyUserDictionary(entries)
         userDictionary = dictionary
+        suppressedWords = SuppressedWords(entries)
+        replacements = [:]
         correcting.importDynamicUserDictionary(dictionary.elements)
         exactStorage?.importDynamicUserDictionary(dictionary.elements)
     }

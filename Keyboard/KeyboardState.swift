@@ -435,6 +435,8 @@ final class KeyboardState: ObservableObject {
     /// The words already put into the current conversion engine, as "reading<TAB>word" (not re-added if unchanged).
     /// Accessed only on `converterQueue`
     private static var importedUserDictionary: [String]?
+    /// The words among them to keep out of the candidates. Accessed only on `converterQueue`
+    private static var suppressedWords = SuppressedWords()
 
     /// Set the words iOS gave (requestSupplementaryLexicon) and put them into the conversion engine with the app's words
     func setSystemLexicon(_ pairs: [(input: String, word: String)]) {
@@ -462,6 +464,7 @@ final class KeyboardState: ObservableObject {
         let keys = entries.map { "\($0.reading)\t\($0.word)\t\($0.partOfSpeech.rawValue)" }
         guard Self.importedUserDictionary != keys else { return }
         converter.setUserDictionary(entries)
+        Self.suppressedWords = SuppressedWords(entries)
         Self.importedUserDictionary = keys
         KeyboardLog.add("ユーザー辞書を読み込んだ（Kanaria \(Self.userDictionary.count)語、iOS \(entries.count - Self.userDictionary.count)語）")
     }
@@ -1544,6 +1547,7 @@ final class KeyboardState: ObservableObject {
             let conversionStart = Date()
             var results = converter.candidates(for: target, request: request)
             Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.engineKind)
+            results = Self.suppressedWords.removed(from: results)
             if halfWidth {
                 results = HalfWidthKatakana.adding(to: results, reading: target.convertTarget)
             }

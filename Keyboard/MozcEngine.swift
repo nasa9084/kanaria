@@ -237,7 +237,7 @@ final class MozcEngine: ConversionEngine {
     static func partOfSpeechName(_ entry: UserDictionaryEntry) -> String {
         // する can follow it, unlike 名詞 (デプロイする), and a short reading does not get in the way inside a sentence
         let noun = "品詞なし"
-        guard entry.partOfSpeech.accepts(word: entry.word, reading: entry.reading) else { return noun }
+        guard entry.partOfSpeech == .suppressed || entry.partOfSpeech.accepts(word: entry.word, reading: entry.reading) else { return noun }
         switch entry.partOfSpeech {
         case .noun: return noun
         case .personName: return "人名"
@@ -245,6 +245,8 @@ final class MozcEngine: ConversionEngine {
         case .ichidanVerb: return "動詞一段"
         case .adjective: return "形容詞"
         case .shortcut: return "短縮よみ"
+        // Mozc leaves it out of the conversion, the predictions and what it learned, and uses another word instead
+        case .suppressed: return "抑制単語"
         case .godanVerb:
             let rows: [Character: String] = [
                 "う": "ワ", "く": "カ", "ぐ": "ガ", "す": "サ", "つ": "タ", "ぬ": "ナ", "ぶ": "バ", "む": "マ", "る": "ラ",
