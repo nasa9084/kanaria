@@ -16,7 +16,7 @@
       "internalID" : "4B414E01",
       "localizations" : [
         {
-          "description" : "桜・抹茶・クリーム・コーラルの4色",
+          "description" : "桜・若草・陽だまり・桃の4色",
           "displayName" : "着せ替え 春セット",
           "locale" : "ja"
         }
@@ -31,7 +31,7 @@
       "internalID" : "4B414E02",
       "localizations" : [
         {
-          "description" : "夜空・氷・雪明かり・炭火の4色",
+          "description" : "夜空・氷・雪明かり・暖炉の4色",
           "displayName" : "着せ替え 冬セット",
           "locale" : "ja"
         }
