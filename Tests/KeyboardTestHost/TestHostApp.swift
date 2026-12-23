@@ -71,12 +71,10 @@ enum TestSettings {
         KeyboardSettings.deleteFlickDistance =
             environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
         // SNIPPETS: snippets (separated by |, newlines written as ⏎, in a category: "category>text")
-        let snippets = environment["SNIPPETS"].map {
-            $0.split(separator: "|").map { item in
-                let parts = item.replacingOccurrences(of: "⏎", with: "\n").split(separator: ">", maxSplits: 1).map(String.init)
-                return parts.count == 2 ? Snippet(text: parts[1], category: parts[0]) : Snippet(text: parts[0])
-            }
-        } ?? []
+        let snippets = (environment["SNIPPETS"] ?? "").replacingOccurrences(of: "⏎", with: "\n").split(separator: "|").map { item -> Snippet in
+            let parts = item.split(separator: ">", maxSplits: 1).map(String.init)
+            return parts.count == 2 ? Snippet(text: parts[1], category: parts[0]) : Snippet(text: parts[0])
+        }
         SnippetStore.save(snippets)
     }
 }
