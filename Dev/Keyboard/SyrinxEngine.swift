@@ -40,7 +40,21 @@ final class SyrinxEngine: ConversionEngine {
     }
 
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
-        converter.userWords = entries.map { UserWord(reading: UserDictionary.normalizedReading($0.reading), text: $0.word) }
+        converter.userWords = entries.map {
+            UserWord(reading: UserDictionary.normalizedReading($0.reading), text: $0.word, kind: Self.kind($0.partOfSpeech))
+        }
+    }
+
+    private static func kind(_ partOfSpeech: PartOfSpeech) -> UserWord.Kind {
+        switch partOfSpeech {
+        case .noun: .noun
+        case .personName: .personName
+        case .placeName: .placeName
+        case .godanVerb: .godanVerb
+        case .ichidanVerb: .ichidanVerb
+        case .adjective: .adjective
+        case .shortcut: .shortcut
+        }
     }
 
     // Nothing is learned yet

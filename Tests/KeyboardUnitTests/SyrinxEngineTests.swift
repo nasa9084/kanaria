@@ -56,6 +56,22 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertTrue(state.candidates.contains { $0.text == "〜" }, "\(state.candidates.map(\.text))")
     }
 
+    func testInflectsTheUserDictionarysVerbs() {
+        UserDictionaryStore.save([UserDictionaryEntry(word: "ググる", reading: "ぐぐる", partOfSpeech: .godanVerb)])
+        state.reloadSettings()
+        type("じぶんでぐぐった")
+        XCTAssertEqual(state.candidates.first?.text, "自分でググった")
+    }
+
+    func testOffersAShortcutOnlyForItsWholeReading() {
+        UserDictionaryStore.save([UserDictionaryEntry(word: "よろしくお願いします", reading: "よろ", partOfSpeech: .shortcut)])
+        state.reloadSettings()
+        type("よろ")
+        XCTAssertEqual(state.candidates.first?.text, "よろしくお願いします")
+        type("こぶ")
+        XCTAssertFalse(state.candidates.contains { $0.text.hasPrefix("よろしくお願いします") })
+    }
+
     /// Kanaria itself does not have it: a copied setting falls back to azooKey
     func testAppWithoutItUsesAzooKey() {
         KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc]
