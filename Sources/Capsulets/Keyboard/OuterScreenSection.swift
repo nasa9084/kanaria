@@ -8,6 +8,12 @@ struct OuterScreenSection: View {
     @Binding var qwertyWidth: Double
     let accentHex: String
 
+    /// The width is only explained while there is a slider for it
+    private var footer: String {
+        let width = alignment.isNarrowed || qwertyAlignment.isNarrowed ? "400ptで、iPhone 18 Proとほぼ同じ幅になります。" : ""
+        return "iPhone Duoの外側の画面のとき。\(width)次にキーボードを出したときから変わります。"
+    }
+
     var body: some View {
         Section {
             WideAlignmentPicker(
@@ -28,7 +34,7 @@ struct OuterScreenSection: View {
         } header: {
             Text("外側の画面での位置と幅")
         } footer: {
-            Text("iPhone Duoの外側の画面のとき。400ptで、iPhone 18 Proとほぼ同じ幅になります。次にキーボードを出したときから変わります。")
+            Text(footer)
         }
         // QWERTY follows the flick keyboard until it is chosen on its own (the position and the width separately)
         .onChange(of: alignment) { _, alignment in
