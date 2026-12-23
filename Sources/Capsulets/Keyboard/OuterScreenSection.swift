@@ -14,15 +14,17 @@ struct OuterScreenSection: View {
                 title: "フリック", layout: .flick, screen: .outer(keyboardWidth: width),
                 selection: $alignment, accentHex: accentHex, identifier: "outer-alignment-flick"
             )
-            // The width has no effect while the keyboard uses the full width
-            OuterWidthSlider(title: "フリックの幅", width: $width, identifier: "outer-width-flick")
-                .disabled(!alignment.isNarrowed)
+            // The width has no effect while the keyboard uses the full width, so it is not shown then
+            if alignment.isNarrowed {
+                OuterWidthSlider(title: "フリックの幅", width: $width, identifier: "outer-width-flick")
+            }
             WideAlignmentPicker(
                 title: "QWERTY", layout: .qwerty, screen: .outer(keyboardWidth: qwertyWidth),
                 selection: $qwertyAlignment, accentHex: accentHex, identifier: "outer-alignment-qwerty"
             )
-            OuterWidthSlider(title: "QWERTYの幅", width: $qwertyWidth, identifier: "outer-width-qwerty")
-                .disabled(!qwertyAlignment.isNarrowed)
+            if qwertyAlignment.isNarrowed {
+                OuterWidthSlider(title: "QWERTYの幅", width: $qwertyWidth, identifier: "outer-width-qwerty")
+            }
         } header: {
             Text("外側の画面での位置と幅")
         } footer: {
