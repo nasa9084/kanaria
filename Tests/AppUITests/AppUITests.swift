@@ -487,6 +487,20 @@ final class UserDictionaryUITests: AppUITestCase {
         assertExists(text(containing: "Moeらない"), "選んだ活用が保存されていない")
     }
 
+    func testSuppressedWordIsAdded() {
+        launchDictionary()
+        element("user-dictionary-add").tap()
+        fill(word: "Sapporo", reading: "さっぽろ")
+        element("user-dictionary-part-of-speech").tap()
+        let suppressed = app.buttons["抑制単語"]
+        assertExists(suppressed, "品詞の選択肢が出ない")
+        suppressed.tap()
+        assertExists(text(containing: "候補に出さない"), "抑制単語の説明が出ない")
+        element("user-dictionary-save").tap()
+        assertExists(row(0), "追加した単語が出ない")
+        XCTAssertTrue(row(0).label.contains("抑制単語"), "抑制単語と分からない: \(row(0).label)")
+    }
+
     func testIOSWordsAreShown() {
         launch("keyboard", environment: [
             "USER_DICTIONARY": "Sapporo=さっぽろ", "SYSTEM_DICTIONARY": "Sapporo=さっぽろ|Hakodate=はこだて",

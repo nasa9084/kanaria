@@ -55,12 +55,15 @@ final class SyrinxEngine: ConversionEngine {
     }
 
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
-        converter.userWords = entries.map {
-            UserWord(reading: UserDictionary.normalizedReading($0.reading), text: $0.word, kind: Self.kind($0.partOfSpeech))
+        converter.userWords = entries.compactMap { entry in
+            Self.kind(entry.partOfSpeech).map {
+                UserWord(reading: UserDictionary.normalizedReading(entry.reading), text: entry.word, kind: $0)
+            }
         }
     }
 
-    private static func kind(_ partOfSpeech: PartOfSpeech) -> UserWord.Kind {
+    /// nil for suppressed words: Syrinx cannot leave them out yet, so only the candidates with them are dropped (SuppressedWords)
+    private static func kind(_ partOfSpeech: PartOfSpeech) -> UserWord.Kind? {
         switch partOfSpeech {
         case .noun: .noun
         case .personName: .personName
@@ -69,6 +72,7 @@ final class SyrinxEngine: ConversionEngine {
         case .ichidanVerb: .ichidanVerb
         case .adjective: .adjective
         case .shortcut: .shortcut
+        case .suppressed: nil
         }
     }
 

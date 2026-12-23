@@ -41,7 +41,7 @@ struct UserDictionaryListView: View {
                     entries.remove(atOffsets: offsets)
                 }
             } footer: {
-                Text("よみを打つと、登録した単語が変換の候補に出ます。よみの途中まで打ったときにも、候補に出ることがあります。\(UserDictionary.maxEntries)語まで登録できます。")
+                Text("よみを打つと、登録した単語が変換の候補に出ます。よみの途中まで打ったときにも、候補に出ることがあります。品詞で「抑制単語」を選ぶと、反対に、その単語を候補に出さないようにできます。\(UserDictionary.maxEntries)語まで登録できます。")
             }
             systemSection
         }
@@ -120,6 +120,7 @@ extension PartOfSpeech {
         case .godanVerb, .ichidanVerb: "動詞"
         case .adjective: "形容詞"
         case .shortcut: "短縮よみ"
+        case .suppressed: "抑制単語"
         }
     }
 
@@ -188,6 +189,7 @@ struct UserDictionaryEditor: View {
         case .godanVerb, .ichidanVerb: return "「ググる」のように、言い切りの形で入れます。「ググった」などの活用した形も候補に出ます。"
         case .adjective: return "「エモい」のように、「い」で終わる形で入れます。「エモかった」などの活用した形も候補に出ます。"
         case .shortcut: return "よみをそのまま打ったときだけ候補に出ます。文の途中では使われません。"
+        case .suppressed: return "この単語を候補に出さないようにします。文の途中や予測変換にも出なくなります。「使う」「使った」のように活用する語は、消したい形をそれぞれ登録します。"
         }
     }
 
