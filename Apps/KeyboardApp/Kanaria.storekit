@@ -16,13 +16,13 @@
       "internalID" : "4B414E01",
       "localizations" : [
         {
-          "description" : "キーボード全体の色と背景の写真を変えられます",
-          "displayName" : "着せ替え",
+          "description" : "基本のテーマと、色や写真を選んで作る自分のテーマを使えます",
+          "displayName" : "着せ替え 基本セット",
           "locale" : "ja"
         }
       ],
-      "productID" : "tech.web_apps.kanaria.themes",
-      "referenceName" : "Themes",
+      "productID" : "tech.web_apps.kanaria.theme.basic",
+      "referenceName" : "Basic themes",
       "type" : "NonConsumable"
     }
   ],

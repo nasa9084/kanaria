@@ -327,7 +327,7 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         KeyboardSettings.themeID = "sakura"
         state.reloadSettings()
         XCTAssertNil(state.theme)
-        PaidFeatures.unlocked = [.themes]
+        PaidFeatures.unlocked = [.basicThemes]
         state.reloadSettings()
         XCTAssertEqual(state.theme?.id, "sakura")
         PaidFeatures.unlocked = []

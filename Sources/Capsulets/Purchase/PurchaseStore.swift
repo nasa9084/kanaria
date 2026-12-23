@@ -10,8 +10,13 @@ final class PurchaseStore {
     /// The products in App Store Connect and what each unlocks. A product can unlock several features, and a feature can be
     /// in several products (on its own and in a set)
     static let products: [String: Set<PaidFeature>] = [
-        "tech.web_apps.kanaria.themes": [.themes],
+        "tech.web_apps.kanaria.theme.basic": [.basicThemes],
     ]
+
+    /// The product that sells only this feature
+    static func productID(for feature: PaidFeature) -> String? {
+        products.first { $0.value == [feature] }?.key
+    }
 
     /// The products loaded from the App Store, by ID
     private(set) var loaded: [String: Product] = [:]

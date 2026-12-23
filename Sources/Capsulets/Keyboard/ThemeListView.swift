@@ -16,8 +16,6 @@ struct ThemeSection: View {
 /// Choosing a theme, with a picture of the keyboard in it. Everything can be tried here before buying;
 /// the keyboard itself uses the theme once it is bought (KeyboardSettings.activeTheme)
 struct ThemeListView: View {
-    static let productID = "tech.web_apps.kanaria.themes"
-
     @Environment(PurchaseStore.self) private var purchases
     @Environment(\.colorScheme) private var colorScheme
     @State private var themeID = KeyboardSettings.themeID
@@ -26,8 +24,10 @@ struct ThemeListView: View {
     @State private var previewsDark: Bool?
     @State private var editing: KeyboardTheme?
 
-    private var isUnlocked: Bool { purchases.isUnlocked(.themes) }
     private var chosen: KeyboardTheme? { (KeyboardTheme.presets + customThemes).first { $0.id == themeID } }
+    /// What the chosen theme needs (with the standard colors: what the basic themes need)
+    private var feature: PaidFeature { chosen?.feature ?? .basicThemes }
+    private var isUnlocked: Bool { purchases.isUnlocked(feature) }
 
     var body: some View {
         Form {
@@ -42,8 +42,10 @@ struct ThemeListView: View {
                     Text("見本です。キーボードで使うには購入が必要です。")
                 }
             }
-            if !isUnlocked {
-                PurchaseSection(feature: .themes, productID: Self.productID)
+            if !isUnlocked, let productID = PurchaseStore.productID(for: feature) {
+                PurchaseSection(feature: feature, productID: productID)
+                    // The messages of one product must not stay when a theme of another is chosen
+                    .id(productID)
             }
             Section("テーマ") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {

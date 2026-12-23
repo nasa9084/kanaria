@@ -32,6 +32,7 @@ struct PurchaseSection: View {
                         .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 }
                 if !isUnlocked {
+                    if let product { Text("\(product.displayName): \(product.description)") }
                     Text("買い切りです。同じApple Accountのほかの端末でも、「購入を復元」で使えます。")
                 }
             }

@@ -1,7 +1,11 @@
 import Foundation
 
-/// Colors for the whole keyboard, and optionally a photo behind the keys. A paid feature (PaidFeature.themes).
-/// The shape of the keys is a setting of its own (KeyboardSettings.KeyStyle) and works with every theme
+/// Colors for the whole keyboard, and optionally a photo behind the keys. A paid feature (KeyboardTheme.feature).
+/// The shape of the keys is a setting of its own (KeyboardSettings.KeyStyle) and works with every theme.
+///
+/// The user's own themes are saved in this form, so a value added later must be optional: those saved before do not have it.
+/// What only a theme that comes with the app has (such as pictures for the keys) is looked up by its ID, not saved here:
+/// a theme the user makes from it then has its colors only
 struct KeyboardTheme: Codable, Hashable, Identifiable {
     /// Hex RGB ("3478F6")
     struct Colors: Codable, Hashable {
@@ -37,6 +41,12 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
     static let keyOpacityRange = 0.3...1.0
     static let maxNameLength = 20
     static let maxCustomThemes = 30
+
+    /// The themes sold on their own, by ID, and what unlocks each. They work without the basic themes being bought
+    private static let soldAlone: [String: PaidFeature] = [:]
+
+    /// What has to be bought to use this theme on the keyboard
+    var feature: PaidFeature { Self.soldAlone[id] ?? .basicThemes }
 
     func colors(isDark: Bool) -> Colors { isDark ? dark ?? light : light }
 
@@ -170,7 +180,7 @@ extension KeyboardSettings {
 
     /// The theme the keyboard uses: the chosen one, once bought
     static var activeTheme: KeyboardTheme? {
-        PaidFeatures.isUnlocked(.themes) ? chosenTheme : nil
+        chosenTheme.flatMap { PaidFeatures.isUnlocked($0.feature) ? $0 : nil }
     }
 }
 

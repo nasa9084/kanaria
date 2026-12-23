@@ -48,10 +48,27 @@ final class ThemeTests: XCTestCase {
         KeyboardSettings.themeID = "sakura"
         XCTAssertEqual(KeyboardSettings.chosenTheme?.id, "sakura")
         XCTAssertNil(KeyboardSettings.activeTheme)
-        PaidFeatures.unlocked = [.themes]
+        PaidFeatures.unlocked = [.basicThemes]
         XCTAssertEqual(KeyboardSettings.activeTheme?.id, "sakura")
         KeyboardSettings.themeID = "gone"
         XCTAssertNil(KeyboardSettings.activeTheme)
+    }
+
+    /// Every theme can be bought on its own, and the user's own ones come with the basic themes
+    @MainActor
+    func testEveryThemeHasAProduct() {
+        for theme in KeyboardTheme.presets {
+            XCTAssertNotNil(PurchaseStore.productID(for: theme.feature), theme.name)
+        }
+        XCTAssertEqual(custom().feature, .basicThemes)
+    }
+
+    /// Saved by the first version: must be readable whatever is added to KeyboardTheme later
+    func testReadsThemeSavedByFirstVersion() throws {
+        let saved = #"{"id":"a","name":"b","light":{"background":"111111","key":"222222","functionKey":"333333","accent":"444444"},"photoFade":0.2,"keyOpacity":1}"#
+        let theme = try JSONDecoder().decode(KeyboardTheme.self, from: Data(saved.utf8))
+        XCTAssertEqual(theme.light.key, "222222")
+        XCTAssertNil(theme.dark)
     }
 
     func testBackupCarriesThemesWithoutPhotos() throws {
