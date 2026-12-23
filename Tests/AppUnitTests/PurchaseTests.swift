@@ -47,8 +47,13 @@ final class PurchaseTests: XCTestCase {
 
         await store.loadProducts()
         XCTAssertEqual(Set(store.loaded.keys), Set(PurchaseStore.products.keys))
-        let outcome = try await store.purchase(Self.productID)
-        XCTAssertEqual(outcome, .purchased)
+        // Bought while the store is running, and found through Transaction.updates (as with Ask to Buy or another device).
+        // Not store.purchase(): on the iOS 27.2 simulator Product.purchase() never returns, even with disableDialogs
+        // (the same as https://developer.apple.com/forums/thread/830493), so the button itself is checked by hand
+        _ = try await session.buyProduct(identifier: Self.productID)
+        for _ in 0..<50 where !store.isUnlocked(.springThemes) {
+            try await Task.sleep(for: .milliseconds(100))
+        }
         // Only what was bought
         XCTAssertEqual(PaidFeatures.unlocked, [.springThemes])
         XCTAssertTrue(store.isUnlocked(.springThemes))
