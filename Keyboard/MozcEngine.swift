@@ -1,6 +1,7 @@
 import Foundation
 import KanaKanjiConverterModuleWithDefaultDictionary
 import KanariaMozc
+import Zenz
 
 /// The Mozc conversion engine (ConversionEngine), through the C interface in mozc/kanaria (KanariaMozc).
 ///
@@ -81,7 +82,7 @@ final class MozcEngine: ConversionEngine {
             }
             return nil
         }
-        if scorer == nil, !scorerFailed, let model = AzooKeyEngine.zenzaiModelURL {
+        if scorer == nil, !scorerFailed, let model = ZenzaiModel.url {
             let start = Date()
             scorer = ZenzaiScorer(modelURL: model)
             scorerFailed = scorer == nil

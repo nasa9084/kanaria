@@ -26,6 +26,8 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Apps/KeyboardApp/` — アプリの `@main`、プライバシーマニフェスト
 - `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェスト（`Info.plist` は XcodeGen が作る）
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
+- `mozc/` — 変換エンジンのMozcのビルド、`zenz/` — Zenzaiのモデルで候補に点数を付ける部品（llama.cpp）のビルド
+- `Packages/Zenz/` — `zenz/`をSwiftから使うパッケージ。変換エンジンには依存しない
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル。フォルダ名は分ける前（Capsulets）のまま
 - `Dev/`・`Apps/KanariaDev/` — 開発版の別アプリ「Kanaria Dev」だけに入るコード（`docs/kanaria-dev.md`）
@@ -37,6 +39,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 
 - `.github/workflows/build.yml` — PR と main への push で、署名なしの Release ビルドと、アプリ・拡張機能の Info.plist の確認。何も配布しない
 - `.github/workflows/test.yml` — PR と push では `unit smoke`、毎晩と手動の `all` ですべてのスイート（`docs/testing.md`）
+- `.github/workflows/mozc.yml`・`zenz.yml` — `mozc/`・`zenz/`を変えたときにビルドし、mainではプレリリースとして公開する
 - `.github/workflows/testflight.yml` — 手動でだけ動く。main から署名して TestFlight へ送る（Kanaria か Kanaria Dev を選ぶ）（Environment `testflight` の秘密の値を使う）。ビルド番号は実行番号＋100
 
 ## 履歴

@@ -546,7 +546,7 @@ final class PunctuationCandidateTests: KeyboardStateTestCase {
 final class ZenzaiConversionTests: KeyboardStateTestCase {
     override func setUp() async throws {
         try await super.setUp()
-        try XCTSkipIf(AzooKeyEngine.zenzaiModelURL == nil, "このビルドには Zenzai のモデルがない")
+        try XCTSkipIf(ZenzaiModel.url == nil, "このビルドには Zenzai のモデルがない")
         // Loading the model and running it on the simulator's CPU takes a while
         executionTimeAllowance = 600
         KeyboardSettings.zenzaiEnabled = true
@@ -686,7 +686,7 @@ final class MozcConversionTests: KeyboardStateTestCase {
     func testHiraganaWordComesFirst() {
         // Loading the Zenzai model and running it on the simulator's CPU takes a while
         executionTimeAllowance = 600
-        for zenzai in [false, true] where !zenzai || AzooKeyEngine.zenzaiModelURL != nil {
+        for zenzai in [false, true] where !zenzai || ZenzaiModel.url != nil {
             KeyboardSettings.zenzaiEnabled = zenzai
             state.reloadSettings()
             for reading in ["どれくらい", "どれくらい？"] {
