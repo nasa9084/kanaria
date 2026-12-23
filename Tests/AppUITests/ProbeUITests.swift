@@ -14,7 +14,7 @@ final class ProbeUITests: AppUITestCase {
     }
 
     func testProbe() {
-        for round in 1...3 {
+        for round in 1...4 {
             launch("keyboard")
             let link = element("flick-symbols")
             scrollTo(link)
@@ -34,12 +34,7 @@ final class ProbeUITests: AppUITestCase {
                 log("\(round) after tap \(wait): left=\(left.exists ? "\(left.value ?? "nil") \(left.frame)" : "none") selected=\(choice.isSelected) choice=\(choice.frame)")
             }
             shot("round\(round)-after")
-            if !choice.isSelected {
-                choice.tap()
-                log("\(round) second tap: selected=\(choice.isSelected) choice=\(choice.frame)")
-                shot("round\(round)-second")
-            }
+            XCTAssertTrue(choice.isSelected, "round \(round): the tap was lost")
         }
-        XCTFail("probe done")
     }
 }

@@ -57,11 +57,37 @@ class AppUITestCase: XCTestCase {
     func scrollTo(_ target: XCUIElement) {
         var swiped = false
         for _ in 0..<8 where !(target.exists && target.isHittable) {
+            // One swipe can fling it from below the screen to above it. More swipes would only take it further away
+            if swiped, isAboveList(target) { break }
             app.swipeUp()
             swiped = true
         }
+        guard swiped else { return }
         // A tap while the list is still gliding only stops it, so let it settle first
-        if swiped { Thread.sleep(forTimeInterval: 1) }
+        Thread.sleep(forTimeInterval: 1)
+        // An element above the screen can still be reported as hittable, and the tap then lands on the status bar,
+        // which scrolls the list to the top. Drag the list back (without flinging it) until the target is in the middle
+        for _ in 0..<4 where isAboveList(target) {
+            let distance = min(app.frame.midY - target.frame.midY, app.frame.height * 0.6)
+            dragList(from: 0.25, by: distance)
+        }
+    }
+
+    /// Whether it went off the top of the list (under the navigation bar or above the screen)
+    private func isAboveList(_ target: XCUIElement) -> Bool {
+        guard target.exists, !target.frame.isEmpty else { return false }
+        let bar = app.navigationBars.firstMatch
+        return target.frame.midY < (bar.exists ? bar.frame.maxY : app.frame.minY)
+    }
+
+    /// Drag the list and hold at the end, so that it does not glide on
+    private func dragList(from startY: CGFloat, by distance: CGFloat) {
+        // From the margin beside the rows, so that no control takes the drag
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: startY))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+            withVelocity: .slow, thenHoldForDuration: 0.3
+        )
     }
 
     /// Scroll back up until it appears
@@ -79,12 +105,7 @@ class AppUITestCase: XCTestCase {
     func liftFromBottom(_ target: XCUIElement) {
         let distance = target.frame.midY - app.frame.midY
         guard distance > 0 else { return }
-        // From the margin beside the rows, so that no control takes the drag
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
-        start.press(
-            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)),
-            withVelocity: .slow, thenHoldForDuration: 0.3
-        )
+        dragList(from: 0.8, by: -distance)
     }
 
     func element(_ identifier: String) -> XCUIElement {
@@ -358,8 +379,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertFalse(element("flick-symbol-direction-2").isEnabled)
         let choice = element("flick-symbol-choice-（")
         scrollTo(choice)
-        // At the very bottom of the screen the tap may not arrive
-        liftFromBottom(choice)
         choice.tap()
         scrollBackTo(left)
         XCTAssertEqual(left.value as? String, "（")
@@ -372,7 +391,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
         q.tap()
         let digit = element("flick-symbol-choice-1")
         scrollTo(digit)
-        liftFromBottom(digit)
         digit.tap()
 
         relaunch("keyboard")
