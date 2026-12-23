@@ -2,18 +2,22 @@ import Foundation
 import Observation
 import StoreKit
 
-/// The one-time (non-consumable) purchase that unlocks the paid features.
+/// The one-time (non-consumable) purchases that unlock the paid features.
 /// What was bought is asked of StoreKit at every launch; the result is saved in PaidFeatures for the keyboard
 @Observable
 @MainActor
 final class PurchaseStore {
-    /// The product in App Store Connect
-    static let productID = "tech.web_apps.kanaria.plus"
+    /// The products in App Store Connect and what each unlocks. A product can unlock several features, and a feature can be
+    /// in several products (on its own and in a set)
+    static let products: [String: Set<PaidFeature>] = [
+        "tech.web_apps.kanaria.themes": [.themes],
+    ]
 
-    private(set) var product: Product?
-    private(set) var isUnlocked = PaidFeatures.isUnlocked
+    /// The products loaded from the App Store, by ID
+    private(set) var loaded: [String: Product] = [:]
+    private(set) var unlocked = PaidFeatures.unlocked
     private(set) var isPurchasing = false
-    /// The product could not be loaded (offline, or not set up in App Store Connect yet)
+    /// The products could not be loaded (offline, or not set up in App Store Connect yet)
     private(set) var loadFailed = false
 
     enum Outcome {
@@ -43,10 +47,13 @@ final class PurchaseStore {
         updates?.cancel()
     }
 
-    func loadProduct() async {
+    func isUnlocked(_ feature: PaidFeature) -> Bool { unlocked.contains(feature) }
+
+    func loadProducts() async {
         do {
-            product = try await Product.products(for: [Self.productID]).first
-            loadFailed = product == nil
+            let products = try await Product.products(for: Self.products.keys)
+            loaded = Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            loadFailed = loaded.isEmpty
         } catch {
             loadFailed = true
         }
@@ -54,23 +61,22 @@ final class PurchaseStore {
 
     /// Reads what this Apple Account has bought. StoreKit keeps a copy on the device, so it works offline too
     func refresh() async {
-        var unlocked = alwaysUnlocked
+        var features: Set<PaidFeature> = alwaysUnlocked ? Set(PaidFeature.allCases) : []
         for await result in Transaction.currentEntitlements {
-            if case let .verified(transaction) = result, transaction.productID == Self.productID,
-               transaction.revocationDate == nil {
-                unlocked = true
+            if case let .verified(transaction) = result, transaction.revocationDate == nil {
+                features.formUnion(Self.products[transaction.productID] ?? [])
             }
         }
-        isUnlocked = unlocked
-        PaidFeatures.isUnlocked = unlocked
+        unlocked = features
+        PaidFeatures.unlocked = features
     }
 
-    func purchase() async throws -> Outcome {
+    func purchase(_ productID: String) async throws -> Outcome {
         guard !isPurchasing else { return .cancelled }
         isPurchasing = true
         defer { isPurchasing = false }
-        if product == nil { await loadProduct() }
-        guard let product else { throw PurchaseError.unavailable }
+        if loaded[productID] == nil { await loadProducts() }
+        guard let product = loaded[productID] else { throw PurchaseError.unavailable }
         switch try await product.purchase() {
         case let .success(.verified(transaction)):
             await transaction.finish()

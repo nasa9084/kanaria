@@ -22,6 +22,14 @@ final class ScreenshotTests: XCTestCase {
         takeKeyboardScreenshots(host: host, style: "flat")
         takeKeyboardScreenshots(host: host, style: "outline")
 
+        // Themes: colors only, the outline look, and a photo behind the keys. For checking
+        for (name, settings) in [
+            ("sakura-flick", ["THEME": "sakura"]), ("navy-flick", ["THEME": "navy"]), ("mono-flick", ["THEME": "mono"]),
+            ("matcha-flick", ["THEME": "matcha", "KEY_STYLE": "outline"]), ("photo-flick", ["THEME": "navy", "THEME_PHOTO": "1"]),
+        ] {
+            takeWidthScreenshot(host: host, name: name, settings.merging(["LAYOUT": "flick"]) { $1 }, waitFor: "flick-あ")
+        }
+
         // The keys on both sides of a wide screen, shrunk to fit (the simulator cannot open the iPhone Duo).
         // Also in the artifact for checking, not for the App Store
         takeBothSidesScreenshot(host: host, layout: "flick", waitFor: "flick-あ")
@@ -52,6 +60,29 @@ final class ScreenshotTests: XCTestCase {
         takeSymbolLayoutScreenshots(host: host)
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
+        takeThemeScreenshots()
+    }
+
+    /// The theme screens in the app
+    private func takeThemeScreenshots() {
+        app.launch()
+        let link = element("themes")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        sleep(1)
+        link.tap()
+        let theme = element("theme-sakura")
+        XCTAssertTrue(theme.waitForExistence(timeout: 15), "着せ替えの画面が出ない")
+        for _ in 0..<4 where !theme.isHittable { app.swipeUp() }
+        theme.tap()
+        app.swipeDown()
+        sleep(1)
+        snapshot("themes-settings")
+        let add = element("theme-add")
+        for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }
+        add.tap()
+        sleep(2)
+        snapshot("editor-settings")
+        app.terminate()
     }
 
     private func takeFunctionKeyScreenshots(host: XCUIApplication) {

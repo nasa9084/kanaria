@@ -11,18 +11,18 @@
   ],
   "products" : [
     {
-      "displayPrice" : "500",
+      "displayPrice" : "300",
       "familyShareable" : false,
       "internalID" : "4B414E01",
       "localizations" : [
         {
-          "description" : "有料の機能をすべて使えるようにします",
-          "displayName" : "Kanaria Plus",
+          "description" : "キーボード全体の色と背景の写真を変えられます",
+          "displayName" : "着せ替え",
           "locale" : "ja"
         }
       ],
-      "productID" : "tech.web_apps.kanaria.plus",
-      "referenceName" : "Plus",
+      "productID" : "tech.web_apps.kanaria.themes",
+      "referenceName" : "Themes",
       "type" : "NonConsumable"
     }
   ],

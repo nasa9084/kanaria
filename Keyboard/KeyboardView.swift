@@ -4,6 +4,7 @@ import UIKit
 /// The whole keyboard. Conversion candidates on top, and below them the keys in 5 columns × 4 rows
 struct KeyboardView: View {
     @ObservedObject var state: KeyboardState
+    @Environment(\.colorScheme) private var colorScheme
 
     static let coordinateSpace = "keyboard"
 
@@ -83,6 +84,11 @@ struct KeyboardView: View {
         .frame(height: state.keyboardHeight)
         // Even when iOS makes the keyboard taller than specified, align it to the top without leaving a gap above
         .frame(maxHeight: .infinity, alignment: .top)
+        .background {
+            if let theme = state.theme {
+                ThemeBackground(theme: theme, colors: theme.colors(isDark: colorScheme == .dark), photo: state.themePhoto)
+            }
+        }
     }
 
     private func content(width: CGFloat, isOnBothSides: Bool) -> some View {
@@ -105,12 +111,23 @@ struct KeyboardView: View {
             SnippetMenu(model: state.snippetMenu)
                 .allowsHitTesting(false)
         }
-        .environment(\.keyboardAccent, state.accent)
+        .environment(\.keyboardAccent, themeColors.map { Color(hex: $0.accent) } ?? state.accent)
         .environment(\.keyMetrics, metrics)
+        // What follows light and dark mode (secondary text, dividers) goes by the theme's background instead
+        .environment(\.colorScheme, contentColorScheme)
     }
 
     /// The sizes of the keys for the chosen look
-    private var metrics: KeyMetrics { state.keyMetrics }
+    private var metrics: KeyMetrics {
+        KeyMetrics(style: state.keyStyle, theme: state.theme, isDark: colorScheme == .dark)
+    }
+
+    private var themeColors: KeyboardTheme.Colors? { state.theme?.colors(isDark: colorScheme == .dark) }
+
+    private var contentColorScheme: ColorScheme {
+        guard let themeColors else { return colorScheme }
+        return ThemeColor.readableText(on: themeColors.background) == "FFFFFF" ? .dark : .light
+    }
 
     /// Conversion candidates and keys
     ///
@@ -121,6 +138,10 @@ struct KeyboardView: View {
         VStack(spacing: 0) {
             CandidateBar(state: state)
                 .frame(height: Self.candidateBarHeight)
+                .background {
+                    // Keep the candidates readable over a photo
+                    if state.themePhoto != nil { metrics.panelColor.opacity(0.55) }
+                }
                 // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
                 .overlay(alignment: .bottom) {
                     Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
@@ -310,6 +331,7 @@ struct KeyboardView: View {
 struct CandidateBar: View {
     @ObservedObject var state: KeyboardState
     @Environment(\.keyboardAccent) private var accent
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         // When there are no candidates or completions, show a button to enter the clipboard's text
@@ -321,6 +343,7 @@ struct CandidateBar: View {
             showsClipboard: showsClipboard,
             clipboardConfirmation: confirmation,
             accent: accent,
+            textColor: metrics.backgroundTextColor,
             onSelect: { state.tapBarItem($0) },
             onClipboard: { state.insertClipboard() },
             onConfirmClipboard: { state.confirmClipboard() },
@@ -566,12 +589,12 @@ struct FlickKey: View {
                         .font(.system(size: title == nil ? 22 : 17))
                 }
             }
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(metrics.textColor)
             .overlay(alignment: .topTrailing) {
                 if let cornerHint {
                     Text(cornerHint)
                         .font(.system(size: 10))
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(metrics.secondaryTextColor)
                         .padding(.top, 3)
                         .padding(.trailing, 4)
                 }
@@ -659,7 +682,7 @@ struct FlickBubble: View {
                     .position(x: shape.midX, y: shape.midY)
                 Text(preview.text)
                     .font(.system(size: preview.text.count > 1 ? 20 : 28, weight: .medium))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(metrics.accentTextColor)
                     .position(x: cell.midX, y: cell.midY)
             }
         }
@@ -728,7 +751,7 @@ struct FunctionKey: View {
         PressKey(
             color: isProminent ? accent : metrics.functionColor,
             pressedColor: isProminent ? accent.opacity(0.6) : metrics.functionPressedColor,
-            textColor: isProminent ? Color.white : Color.primary,
+            textColor: isProminent ? metrics.accentTextColor : metrics.functionTextColor,
             identifier: id,
             accessibilityLabel: accessibilityText,
             action: action
@@ -770,7 +793,7 @@ struct FunctionKey: View {
 struct KeyButtonStyle: ButtonStyle {
     let color: Color
     let pressedColor: Color
-    var textColor = Color.primary
+    let textColor: Color
 
     func makeBody(configuration: Configuration) -> some View {
         KeyFace(color: configuration.isPressed ? pressedColor : color, isPressed: configuration.isPressed) {
@@ -810,7 +833,7 @@ struct DeleteKey: View {
             KeyFace(color: metrics.functionColor) {
                 Image(systemName: "delete.left").font(.system(size: 18))
             }
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(metrics.functionTextColor)
             .accessibilityHidden(true)
             .overlay {
                 KeyTouchSurface(

@@ -11,7 +11,7 @@ struct QwertyKeys: View {
     let menuMinX: CGFloat
     let menuMaxX: CGFloat
 
-    private var metrics: KeyMetrics { state.keyMetrics }
+    @Environment(\.keyMetrics) private var metrics
     private var spacing: CGFloat { metrics.spacing }
     /// On a wide screen with the keyboard stretched, lay the keys out like a full-size keyboard
     /// (delete at the right of the top row, return at the right of the second row, shift on both sides)
@@ -401,7 +401,7 @@ struct LetterKey: View {
             KeyFace(color: metrics.normalColor) {
                 Text(label).font(.system(size: 22))
             }
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(metrics.textColor)
             .accessibilityHidden(true)
             // Touches are received with UIKit (KeyTouch.swift). To accessibility and tests, this looks like a single key
             .overlay {

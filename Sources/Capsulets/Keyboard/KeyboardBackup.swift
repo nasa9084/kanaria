@@ -44,6 +44,10 @@ struct KeyboardBackup: Codable, Equatable {
         var symbolLayout: [String: [String]]? = nil
         /// The keyboards with moved function keys (FunctionKeyLayout.changes), only when any (older files do not have it)
         var functionKeyLayout: [String: [String]]? = nil
+        /// The chosen theme (KeyboardSettings.themeID), only when not the standard colors (older files do not have it)
+        var themeID: String? = nil
+        /// The user's own themes, without their photos (older files do not have it)
+        var customThemes: [KeyboardTheme]? = nil
     }
 
     /// A marker so that it is not mistaken for another data file
@@ -113,7 +117,13 @@ struct KeyboardBackup: Codable, Equatable {
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
                 keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
-                functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes
+                functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes,
+                themeID: KeyboardSettings.themeID,
+                customThemes: KeyboardSettings.customThemes.isEmpty ? nil : KeyboardSettings.customThemes.map { theme in
+                    var theme = theme
+                    theme.photo = nil
+                    return theme
+                }
             ),
             userDictionary: UserDictionaryStore.load().map(Word.init)
         )
@@ -174,6 +184,12 @@ struct KeyboardBackup: Codable, Equatable {
         // Keep only arrangements that have every key exactly once
         let functionKeyChanges = FunctionKeyLayout(changes: backup.settings.functionKeyLayout ?? [:]).changes
         backup.settings.functionKeyLayout = functionKeyChanges.isEmpty ? nil : functionKeyChanges
+        // Keep only themes whose every value can be used. A photo is never taken from a file
+        backup.settings.customThemes = backup.settings.customThemes?.prefix(KeyboardTheme.maxCustomThemes).compactMap { theme in
+            var theme = theme.sanitized
+            theme?.photo = nil
+            return theme
+        }
         // Keep only keys that exist and values within the range
         backup.settings.flickDistanceOverrides = backup.settings.flickDistanceOverrides?.filter {
             FlickSensitivity.allKeyIDs.contains($0.key) && FlickSensitivity.isValid($0.value, for: $0.key)
@@ -265,6 +281,17 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let changes = settings.functionKeyLayout {
             KeyboardSettings.functionKeyLayout = FunctionKeyLayout(changes: changes)
+        }
+        if let themes = settings.customThemes {
+            // The ones already here stay as they are (they may have a photo)
+            var merged = KeyboardSettings.customThemes
+            for theme in themes where !(KeyboardTheme.presets + merged).contains(where: { $0.id == theme.id }) {
+                merged.append(theme)
+            }
+            KeyboardSettings.customThemes = Array(merged.prefix(KeyboardTheme.maxCustomThemes))
+        }
+        if let id = settings.themeID, (KeyboardTheme.presets + KeyboardSettings.customThemes).contains(where: { $0.id == id }) {
+            KeyboardSettings.themeID = id
         }
     }
 }

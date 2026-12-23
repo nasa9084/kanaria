@@ -175,7 +175,7 @@ struct EmojiPicker: View {
                     .id(model.category)
                 }
             }
-            .background(Color(uiColor: .systemBackground))
+            .background(metrics.panelColor)
 
             HStack(spacing: 0) {
                 Button {
@@ -183,7 +183,7 @@ struct EmojiPicker: View {
                 } label: {
                     Text("戻る").font(.system(size: 15))
                 }
-                .buttonStyle(KeyButtonStyle(color: metrics.functionColor, pressedColor: metrics.functionPressedColor))
+                .buttonStyle(KeyButtonStyle(color: metrics.functionColor, pressedColor: metrics.functionPressedColor, textColor: metrics.functionTextColor))
                 .frame(width: 52)
 
                 ForEach(EmojiCategory.allCases, id: \.self) { category in
@@ -193,9 +193,9 @@ struct EmojiPicker: View {
                     } label: {
                         Image(systemName: category.symbol)
                             .font(.system(size: 18))
-                            .foregroundStyle(Color.primary)
+                            .foregroundStyle(metrics.backgroundTextColor)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(model.category == category ? KeyColor.function : Color.clear)
+                            .background(model.category == category ? metrics.panelTabColor : Color.clear)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -210,7 +210,7 @@ struct EmojiPicker: View {
                 .frame(width: 52)
             }
             .frame(height: Self.tabBarHeight)
-            .background(Color(uiColor: .systemBackground))
+            .background(metrics.panelColor)
         }
     }
 }

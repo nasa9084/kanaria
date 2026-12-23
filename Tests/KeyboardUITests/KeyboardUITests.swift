@@ -818,6 +818,16 @@ final class KeyboardKeyStyleUITests: KeyboardUITestCase {
         waitForMarked("あきそ")
     }
 
+    /// See-through keys over a photo still take touches, and the panel over the keys opens
+    func testThemeWithPhotoTypes() {
+        launch(settings: ["THEME": "navy", "THEME_PHOTO": "1"])
+        tapKey("あ")
+        flick("flick-か", dx: -40)
+        waitForMarked("あき")
+        app.buttons["変換"].firstMatch.tap()
+        XCTAssertTrue(element("panel-candidate-0").waitForExistence(timeout: 15), "候補の一覧が出ない")
+    }
+
     func testFlatQwertyTypes() {
         launch(settings: ["KEY_STYLE": "flat", "LAYOUT": "qwerty"], waitFor: "key-q")
         let (x, _, description) = gaps("key-q", "key-w", "key-a")

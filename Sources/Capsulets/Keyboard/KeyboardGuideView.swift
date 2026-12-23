@@ -102,6 +102,7 @@ struct KeyboardGuideView: View {
                 .onChange(of: keyStyle) { _, style in
                     KeyboardSettings.keyStyle = style
                 }
+                ThemeSection()
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,
