@@ -51,6 +51,11 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertEqual(state.candidates.first?.text, "Kanariaの設定")
     }
 
+    func testOffersSymbols() {
+        type("ー")
+        XCTAssertTrue(state.candidates.contains { $0.text == "〜" }, "\(state.candidates.map(\.text))")
+    }
+
     /// Kanaria itself does not have it: a copied setting falls back to azooKey
     func testAppWithoutItUsesAzooKey() {
         KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc]

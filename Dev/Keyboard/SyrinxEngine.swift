@@ -18,7 +18,10 @@ final class SyrinxEngine: ConversionEngine {
             return nil
         }
         do {
-            converter = Converter(dictionary: try ConversionDictionary(contentsOf: url))
+            let dictionary = try ConversionDictionary(contentsOf: url)
+            converter = Converter(dictionary: dictionary)
+            // The first conversions would wait for storage. The cache is the system's, not counted as the keyboard's memory
+            DispatchQueue.global(qos: .userInitiated).async { dictionary.prefetch() }
         } catch {
             KeyboardLog.add("Syrinx の辞書を読めなかった（\(error)）")
             return nil
