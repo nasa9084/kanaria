@@ -74,6 +74,13 @@ enum AppTestSetup {
         if let snippets = environment["SNIPPETS"] {
             SnippetStore.save(snippets.split(separator: "|").map { Snippet(text: String($0)) })
         }
+        // SYSTEM_DICTIONARY: words of iOS's user dictionary, as the keyboard saves them (same format as USER_DICTIONARY)
+        if let words = environment["SYSTEM_DICTIONARY"] {
+            SystemUserDictionaryStore.save(words.split(separator: "|").compactMap { pair in
+                let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+                return parts.count == 2 ? UserDictionaryEntry(word: parts[0], reading: parts[1]) : nil
+            })
+        }
         // USER_DICTIONARY: user dictionary words ("written form=reading", separated by |)
         if let words = environment["USER_DICTIONARY"] {
             UserDictionaryStore.save(words.split(separator: "|").compactMap { pair in

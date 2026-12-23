@@ -36,6 +36,7 @@ struct KeyboardSetupView: View {
                 FullAccessRow(title: "キーを押したときの音", detail: "")
                 FullAccessRow(title: "キーボードのログ", detail: "困ったときに見るための記録を、アプリと共有する場所に書きます。")
                 FullAccessRow(title: "「変換の学習を消す」が済んだかの表示", detail: "")
+                FullAccessRow(title: "iOSのユーザ辞書の表示", detail: "単語の登録の画面に並べて出します。変換の候補には、オフのままでも出ます。")
             } header: {
                 Text("フルアクセスで使えるようになるもの")
             } footer: {

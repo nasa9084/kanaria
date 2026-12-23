@@ -90,7 +90,55 @@ final class MozcEngineTests: XCTestCase {
             UserDictionaryEntry(word: "Kanaria", reading: "かなりあ"),
             UserDictionaryEntry(word: "タブ\tあり", reading: "たぶ"),
         ]
-        XCTAssertEqual(MozcEngine.userDictionaryTSV(entries), "かなりあ\tKanaria\t名詞\n")
+        XCTAssertEqual(MozcEngine.userDictionaryTSV(entries), "かなりあ\tKanaria\t名詞サ変\n")
+    }
+
+    func testUserDictionaryTSVPartsOfSpeech() {
+        func name(_ word: String, _ reading: String, _ partOfSpeech: PartOfSpeech) -> String {
+            MozcEngine.partOfSpeechName(UserDictionaryEntry(word: word, reading: reading, partOfSpeech: partOfSpeech))
+        }
+        XCTAssertEqual(name("佐藤", "さとう", .personName), "人名")
+        XCTAssertEqual(name("雲母坂", "きららざか", .placeName), "地名")
+        XCTAssertEqual(name("よろしく", "よろ", .shortcut), "短縮よみ")
+        XCTAssertEqual(name("具具る", "ぐぐる", .godanVerb), "動詞ラ行五段")
+        XCTAssertEqual(name("書く", "かく", .godanVerb), "動詞カ行五段")
+        XCTAssertEqual(name("模得る", "もえる", .ichidanVerb), "動詞一段")
+        XCTAssertEqual(name("絵模い", "えもい", .adjective), "形容詞")
+        XCTAssertEqual(name("具具", "ぐぐ", .godanVerb), "名詞サ変", "活用できない語は名詞にする")
+    }
+
+    /// The names are ones Mozc knows, and it inflects the verbs and adjectives
+    func testPartsOfSpeechWithTheBundledData() throws {
+        try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
+        engine.setUserDictionary([
+            UserDictionaryEntry(word: "具具る", reading: "ぐぐる", partOfSpeech: .godanVerb),
+            UserDictionaryEntry(word: "模得る", reading: "もえる", partOfSpeech: .ichidanVerb),
+            UserDictionaryEntry(word: "絵模い", reading: "えもい", partOfSpeech: .adjective),
+            UserDictionaryEntry(word: "綺羅々", reading: "きらら", partOfSpeech: .personName),
+            UserDictionaryEntry(word: "雲母坂", reading: "きららざか", partOfSpeech: .placeName),
+            UserDictionaryEntry(word: "具露衣", reading: "ぐろい"),
+            UserDictionaryEntry(word: "よろしくお願いします", reading: "よろ", partOfSpeech: .shortcut),
+        ])
+        let expected = [
+            "ぐぐった": "具具った", "ぐぐらない": "具具らない", "もえない": "模得ない", "もえた": "模得た", "えもかった": "絵模かった",
+            "きららさん": "綺羅々さん", "きららざか": "雲母坂", "ぐろいする": "具露衣する", "よろ": "よろしくお願いします",
+        ]
+        for (reading, word) in expected {
+            var composing = ComposingText()
+            composing.insertAtCursorPosition(reading, inputStyle: .direct)
+            var texts: [String] = []
+            for _ in 0..<50 where !texts.contains(word) {
+                texts = engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+                if !texts.contains(word) {
+                    Thread.sleep(forTimeInterval: 0.1)
+                }
+            }
+            XCTAssertTrue(texts.contains(word), "「\(reading)」で「\(word)」が出ない: \(texts.prefix(8))")
+            engine.endComposition()
+        }
     }
 
     /// With the bundled mozc.data: conversion, partial cover, and the user dictionary

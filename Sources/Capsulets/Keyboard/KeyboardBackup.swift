@@ -59,6 +59,27 @@ struct KeyboardBackup: Codable, Equatable {
     struct Word: Codable, Equatable {
         var word: String
         var reading: String
+        /// PartOfSpeech, only when not a noun (older files do not have it)
+        var partOfSpeech: String? = nil
+
+        init(word: String, reading: String, partOfSpeech: String? = nil) {
+            self.word = word
+            self.reading = reading
+            self.partOfSpeech = partOfSpeech
+        }
+
+        init(_ entry: UserDictionaryEntry) {
+            self.init(
+                word: entry.word, reading: entry.reading,
+                partOfSpeech: entry.partOfSpeech == .noun ? nil : entry.partOfSpeech.rawValue
+            )
+        }
+
+        var entry: UserDictionaryEntry {
+            UserDictionaryEntry(
+                word: word, reading: reading, partOfSpeech: partOfSpeech.flatMap(PartOfSpeech.init(rawValue:)) ?? .noun
+            )
+        }
     }
 
     static let currentVersion = 2
@@ -94,7 +115,7 @@ struct KeyboardBackup: Codable, Equatable {
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
                 functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes
             ),
-            userDictionary: UserDictionaryStore.load().map { Word(word: $0.word, reading: $0.reading) }
+            userDictionary: UserDictionaryStore.load().map(Word.init)
         )
     }
 
@@ -116,8 +137,7 @@ struct KeyboardBackup: Codable, Equatable {
         // Reject a file with too many words. Words that violate the rules and duplicates are not imported
         if let words = backup.userDictionary {
             guard words.count <= UserDictionary.maxEntries else { throw notBackup }
-            backup.userDictionary = UserDictionary.sanitized(words.map { UserDictionaryEntry(word: $0.word, reading: $0.reading) })
-                .map { Word(word: $0.word, reading: $0.reading) }
+            backup.userDictionary = UserDictionary.sanitized(words.map(\.entry)).map(Word.init)
         }
         backup.version = currentVersion
         backup.snippets = backup.snippets.filter { !$0.isEmpty }
@@ -177,7 +197,7 @@ struct KeyboardBackup: Codable, Equatable {
     }
 
     private var dictionaryEntries: [UserDictionaryEntry] {
-        (userDictionary ?? []).map { UserDictionaryEntry(word: $0.word, reading: $0.reading) }
+        (userDictionary ?? []).map(\.entry)
     }
 
     /// The number of words not yet present (words with the same written form and reading are considered present). Those beyond the limit are not counted

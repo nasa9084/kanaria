@@ -229,7 +229,27 @@ final class MozcEngine: ConversionEngine {
     static func userDictionaryTSV(_ entries: [UserDictionaryEntry]) -> String {
         entries
             .filter { !$0.reading.contains(where: { $0 == "\t" || $0 == "\n" }) && !$0.word.contains(where: { $0 == "\t" || $0 == "\n" }) }
-            .map { "\($0.reading)\t\($0.word)\t名詞\n" }
+            .map { "\($0.reading)\t\($0.word)\t\(partOfSpeechName($0))\n" }
             .joined()
+    }
+
+    /// Mozc's name of the part of speech (user_pos.def). Mozc inflects verbs and adjectives itself
+    static func partOfSpeechName(_ entry: UserDictionaryEntry) -> String {
+        // する can follow it, unlike 名詞 (デプロイする)
+        let noun = "名詞サ変"
+        guard entry.partOfSpeech.accepts(word: entry.word, reading: entry.reading) else { return noun }
+        switch entry.partOfSpeech {
+        case .noun: return noun
+        case .personName: return "人名"
+        case .placeName: return "地名"
+        case .ichidanVerb: return "動詞一段"
+        case .adjective: return "形容詞"
+        case .shortcut: return "短縮よみ"
+        case .godanVerb:
+            let rows: [Character: String] = [
+                "う": "ワ", "く": "カ", "ぐ": "ガ", "す": "サ", "つ": "タ", "ぬ": "ナ", "ぶ": "バ", "む": "マ", "る": "ラ",
+            ]
+            return entry.reading.last.flatMap { rows[$0] }.map { "動詞\($0)行五段" } ?? noun
+        }
     }
 }

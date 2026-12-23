@@ -232,7 +232,7 @@ final class DataCopyTests: XCTestCase {
             XCTAssertTrue(DataCopy.isSetting(key), key)
         }
         for key in ["keyboard.log.visibleProcess", "keyboard.log.record.keyTouch", "keyboard.learningResetRequestedAt",
-                    "keyboard.learningTransfer.request", "dev.copy.step", "AppleLanguages"] {
+                    "keyboard.learningTransfer.request", "keyboard.systemUserDictionary", "dev.copy.step", "AppleLanguages"] {
             XCTAssertFalse(DataCopy.isSetting(key), key)
         }
     }
