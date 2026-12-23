@@ -246,7 +246,10 @@ final class KeyboardSettingsUITests: AppUITestCase {
             app.staticTexts["1個"].exists || element("flick-distance-keys").label.contains("1個"),
             "キーごとの感度が保存されていない"
         )
-        XCTAssertTrue(element("flick-distance-reset").exists, "すべてのキーの感度が保存されていない")
+        // It is above the row scrolled to, which can leave it off the screen (and out of the accessibility tree)
+        let reset = element("flick-distance-reset")
+        scrollBackTo(reset)
+        XCTAssertTrue(reset.exists, "すべてのキーの感度が保存されていない")
     }
 
     /// Arranging the function keys: swap two keys, exchange the sides, and put them back
