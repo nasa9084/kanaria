@@ -684,7 +684,8 @@ final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
     }
 
     func testDigitsMatchTheTopRow() {
-        XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+        let digits = "qwertyuiop".map { FlickSymbols.qwertyOriginal(key: String($0), digits: true, uppercase: false)[4] }
+        XCTAssertEqual(digits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
     }
 }
 
