@@ -1475,15 +1475,13 @@ final class KeyboardState: ObservableObject {
         // While the range is being shrunk, do not show prediction candidates.
         // Predictions include readings beyond the range ("感じ" for "かん"), so choosing one would overlap the remaining text ("感じじ")
         var request = ConversionRequest(prediction: isWhole)
-        if usesZenzai {
-            request.zenzai = true
-            // The text before the composing text is given as context (it reads the sentence so far)
-            var context = proxy?.documentContextBeforeInput ?? ""
-            if context.hasSuffix(text) {
-                context.removeLast(text.count)
-            }
-            request.leftContext = context
+        request.zenzai = usesZenzai
+        // The text before the composing text is given as context (it reads the sentence so far)
+        var context = proxy?.documentContextBeforeInput ?? ""
+        if context.hasSuffix(text) {
+            context.removeLast(text.count)
         }
+        request.leftContext = context
         requestCandidates(for: target, request: request)
     }
 
