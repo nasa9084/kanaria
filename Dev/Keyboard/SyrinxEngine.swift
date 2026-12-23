@@ -4,12 +4,20 @@ import Syrinx
 
 /// Syrinx (https://github.com/nasa9084/syrinx), our own conversion engine, only in Kanaria Dev while it grows.
 ///
-/// It has no predictions and no learning yet, and does not use Zenzai. Not thread-safe: use one serial queue.
+/// It does not use Zenzai yet. Not thread-safe: use one serial queue.
 final class SyrinxEngine: ConversionEngine {
     /// The dictionary bundled with the keyboard (.github/scripts/fetch-syrinx-dictionary.sh)
     static let dictionaryURL = Bundle.main.url(forResource: "mozc", withExtension: "syrinxdict")
 
+    /// What was learned. Cleared and copied together with azooKey's files next to it (LearningReset, LearningTransfer)
+    static let historyURL = KeyboardState.learningDirectory.appendingPathComponent("syrinxHistory.json")
+
     private let converter: Converter
+    /// The text before the reading of the last request
+    private var context = ""
+    private var hasUnsavedLearning = false
+    /// Writes the file, so that the next conversion does not wait for it
+    private let saveQueue = DispatchQueue(label: "syrinx.save", qos: .utility)
 
     /// nil when the dictionary is missing or cannot be read
     init?() {
@@ -26,15 +34,22 @@ final class SyrinxEngine: ConversionEngine {
             KeyboardLog.add("Syrinx の辞書を読めなかった（\(error)）")
             return nil
         }
+        guard let saved = try? Data(contentsOf: Self.historyURL) else { return }
+        do {
+            converter.history = try JSONDecoder().decode(ConversionHistory.self, from: saved)
+        } catch {
+            KeyboardLog.add("Syrinx の学習を読めなかったので、最初から覚え直す（\(error)）")
+        }
     }
 
     func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
         let reading = composing.convertTarget
-        return converter.candidates(for: reading).map { candidate in
+        context = request.leftContext
+        return converter.candidates(for: reading, after: context, predicts: request.prediction).map { candidate in
             // Syrinx counts UTF-16 units, the keyboard characters
             let covered = String(decoding: reading.utf16.prefix(candidate.readingLength), as: UTF16.self)
             return ConversionCandidate(
-                text: candidate.text, composingCount: .surfaceCount(covered.count), source: .syrinx, reading: covered
+                text: candidate.text, composingCount: .surfaceCount(covered.count), source: .syrinx, reading: candidate.reading
             )
         }
     }
@@ -57,9 +72,37 @@ final class SyrinxEngine: ConversionEngine {
         }
     }
 
-    // Nothing is learned yet
-    func commit(_ candidate: ConversionCandidate, learns: Bool) {}
-    func endComposition() {}
-    func saveLearning() {}
-    func resetLearning() {}
+    // MARK: - Learning
+
+    func commit(_ candidate: ConversionCandidate, learns: Bool) {
+        guard learns, case .syrinx = candidate.source, let reading = candidate.reading else { return }
+        converter.learn(candidate.text, for: reading, after: context)
+        hasUnsavedLearning = true
+    }
+
+    func endComposition() {
+        guard hasUnsavedLearning else { return }
+        hasUnsavedLearning = false
+        let history = converter.history
+        saveQueue.async {
+            do {
+                try FileManager.default.createDirectory(at: KeyboardState.learningDirectory, withIntermediateDirectories: true)
+                try JSONEncoder().encode(history).write(to: Self.historyURL, options: .atomic)
+            } catch {
+                KeyboardLog.add("Syrinx の学習を保存できなかった（\(error)）")
+            }
+        }
+    }
+
+    func saveLearning() {
+        endComposition()
+        // The process may end right after this
+        saveQueue.sync {}
+    }
+
+    func resetLearning() {
+        converter.history = ConversionHistory()
+        hasUnsavedLearning = false
+        saveQueue.sync { try? FileManager.default.removeItem(at: Self.historyURL) }
+    }
 }

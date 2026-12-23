@@ -117,6 +117,7 @@ final class LearningResetTests: XCTestCase {
         for name in [
             "dictionary.loudstxt3", "memory.loudschars2", "memory.memorymetadata", "memory.louds",
             "x.loudstxt3.2", "x.loudschars2.2", "x.memorymetadata.2", "x.louds.2", "memory.pause", "learningMemory.txt",
+            "syrinxHistory.json",
         ] {
             XCTAssertTrue(LearningReset.isLearningFile(name), name)
         }

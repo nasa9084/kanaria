@@ -28,7 +28,7 @@ struct ConversionRequest {
     var prediction = true
     /// Use Zenzai (an engine without it ignores this)
     var zenzai = false
-    /// The text before the composing text, for engines that read the sentence so far (Zenzai)
+    /// The text before the composing text, for engines that read the sentence so far (Zenzai) or learn which word follows another (Syrinx)
     var leftContext = ""
 }
 

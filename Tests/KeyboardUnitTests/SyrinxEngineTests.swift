@@ -5,16 +5,23 @@ import XCTest
 /// Syrinx as the keyboard's engine (only in Kanaria Dev). Needs its dictionary, bundled by .github/scripts/fetch-syrinx-dictionary.sh
 @MainActor
 final class SyrinxEngineTests: KeyboardStateTestCase {
+    private var engine: SyrinxEngine!
+
     override func setUp() async throws {
         try await super.setUp()
         KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc, .syrinx]
-        KeyboardState.makeAdditionalEngine = { $0 == .syrinx ? SyrinxEngine() : nil }
+        try? FileManager.default.removeItem(at: SyrinxEngine.historyURL)
+        let engine = try XCTUnwrap(SyrinxEngine())
+        self.engine = engine
+        KeyboardState.makeAdditionalEngine = { $0 == .syrinx ? engine : nil }
         KeyboardSettings.conversionEngine = .syrinx
         state.reloadSettings()
     }
 
     override func tearDown() async throws {
         state.commitAsIs()
+        engine.resetLearning()
+        engine = nil
         UserDictionaryStore.save([])
         KeyboardSettings.conversionEngine = .azooKey
         KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc]
@@ -70,6 +77,34 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertEqual(state.candidates.first?.text, "よろしくお願いします")
         type("こぶ")
         XCTAssertFalse(state.candidates.contains { $0.text.hasPrefix("よろしくお願いします") })
+    }
+
+    func testPredictsAndCommitsAWholeWord() throws {
+        type("ありが")
+        let index = try XCTUnwrap(state.candidates.firstIndex { $0.text == "ありがとう" }, "\(state.candidates.map(\.text))")
+        state.tapCandidate(index)
+        XCTAssertEqual(proxy.committed, "ありがとう")
+        XCTAssertFalse(state.isComposing)
+    }
+
+    /// What was chosen comes first next time, also for another engine that reads the saved file
+    func testLearnsAndSavesWhatWasChosen() throws {
+        type("はし")
+        let index = try XCTUnwrap(state.candidates.lastIndex { $0.text == "端" }, "\(state.candidates.map(\.text))")
+        XCTAssertNotEqual(index, 0)
+        state.tapCandidate(index)
+        type("はし")
+        XCTAssertEqual(state.candidates.first?.text, "端")
+        state.commitAsIs()
+
+        engine.saveLearning()
+        var composing = ComposingText()
+        composing.insertAtCursorPosition("はし", inputStyle: .direct)
+        let other = try XCTUnwrap(SyrinxEngine())
+        XCTAssertEqual(other.candidates(for: composing, request: ConversionRequest()).first?.text, "端")
+
+        engine.resetLearning()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: SyrinxEngine.historyURL.path))
     }
 
     /// Kanaria itself does not have it: a copied setting falls back to azooKey

@@ -75,12 +75,13 @@ enum LearningReset {
     }
 
     /// Whether this is a learning file. Same set as LongTermLearningMemory.reset in the conversion engine (AzooKeyKanaKanjiConverter 0.11.2)
-    /// (learning data, temporary files being written, .pause, and learning files of older versions)
+    /// (learning data, temporary files being written, .pause, and learning files of older versions), and Syrinx's.
+    /// Kanaria can have Syrinx's too, copied from Kanaria Dev
     static func isLearningFile(_ name: String) -> Bool {
         let suffixes = [
             ".loudstxt3", ".loudschars2", ".memorymetadata", ".louds",
             ".loudstxt3.2", ".loudschars2.2", ".memorymetadata.2", ".louds.2",
-            ".pause", "learningMemory.txt",
+            ".pause", "learningMemory.txt", "syrinxHistory.json",
         ]
         return suffixes.contains { name.hasSuffix($0) }
     }
