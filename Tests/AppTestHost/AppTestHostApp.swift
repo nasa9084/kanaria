@@ -5,8 +5,11 @@ import SwiftUI
 @main
 struct AppTestHostApp: App {
     private let environment = ProcessInfo.processInfo.environment
-    // UNLOCKED=1: with the paid features bought
-    @State private var purchases = PurchaseStore(alwaysUnlocked: ProcessInfo.processInfo.environment["UNLOCKED"] == "1")
+    // UNLOCKED=1: with the paid features bought.
+    // Only made for the screen that uses it: in unit tests the app must not ask StoreKit anything before PurchaseTests
+    // has set up its local App Store
+    @State private var purchases = ProcessInfo.processInfo.environment["CAPSULET"] == "keyboard"
+        ? PurchaseStore(alwaysUnlocked: ProcessInfo.processInfo.environment["UNLOCKED"] == "1") : nil
 
     init() {
         // Before building the screen, delete the data saved by the previous test and put in the data the UI test passed

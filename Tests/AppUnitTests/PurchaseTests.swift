@@ -1,3 +1,4 @@
+import StoreKit
 import StoreKitTest
 import XCTest
 @testable import AppTestHost
@@ -15,6 +16,22 @@ final class PurchaseTests: XCTestCase {
         session.disableDialogs = true
         session.clearTransactions()
         PaidFeatures.unlocked = []
+        try await waitForLocalStore()
+    }
+
+    /// The local App Store starts answering a moment after the session is made
+    private func waitForLocalStore() async throws {
+        let start = Date()
+        var last = "空の応答"
+        while Date().timeIntervalSince(start) < 20 {
+            do {
+                if try await !Product.products(for: [Self.productID]).isEmpty { return }
+            } catch {
+                last = "\(error)"
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("ローカルのApp Storeが20秒たっても商品を返さない（\(last)）")
     }
 
     override func tearDown() async throws {
