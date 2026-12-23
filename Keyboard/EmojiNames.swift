@@ -18,9 +18,19 @@ enum EmojiNames {
         byName[name]
     }
 
-    /// Names starting with query come first, then those containing it elsewhere. Each emoji appears only once
-    static func search(_ query: String, limit: Int) -> [Entry] {
+    /// Names starting with query come first, then those containing it elsewhere. In both, the user's own names (aliases)
+    /// come before the ones in the table. Each emoji appears only once
+    static func search(_ query: String, aliases: [EmojiAlias] = [], limit: Int) -> [Entry] {
+        let own = matches(query, in: aliases.map { Entry(name: $0.name, emoji: $0.emoji) })
+        let table = matches(query, in: entries)
         var seen = Set<String>()
+        return (own.prefix + table.prefix + own.other + table.other)
+            .filter { seen.insert($0.emoji).inserted }
+            .prefix(limit)
+            .map { $0 }
+    }
+
+    private static func matches(_ query: String, in entries: [Entry]) -> (prefix: [Entry], other: [Entry]) {
         var prefixMatches: [Entry] = []
         var otherMatches: [Entry] = []
         for entry in entries where entry.name.contains(query) {
@@ -32,6 +42,6 @@ enum EmojiNames {
         }
         // The shorter the name, the closer it is to what was typed
         prefixMatches.sort { $0.name.count < $1.name.count }
-        return (prefixMatches + otherMatches).filter { seen.insert($0.emoji).inserted }.prefix(limit).map { $0 }
+        return (prefixMatches, otherMatches)
     }
 }

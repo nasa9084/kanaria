@@ -115,6 +115,8 @@ final class KeyboardState: ObservableObject {
     private var emojiQuery: String?
     /// Emoji matching the name, shown in the candidate bar
     private var emojiMatches: [EmojiNames.Entry] = []
+    /// The user's own names for emoji
+    private var emojiAliases: [EmojiAlias] = []
     /// The symbol just typed whose variants are shown in the candidate bar ("→" offers "←" "↑" "↓"; SymbolVariants)
     private var symbolVariantBase: String?
     private let textChecker = UITextChecker()
@@ -345,6 +347,7 @@ final class KeyboardState: ObservableObject {
         if qwertyWidth != qwertyOuterWidth {
             qwertyOuterWidth = qwertyWidth
         }
+        emojiAliases = EmojiAliasStore.load()
         let dictionary = UserDictionaryStore.load()
         let engine = KeyboardSettings.conversionEngine
         let composing = isComposing
@@ -957,7 +960,7 @@ final class KeyboardState: ObservableObject {
     private func updateCompletions() {
         // While typing ":name", show emoji matching the name
         if let query = emojiQuery, query.count >= 2 {
-            emojiMatches = EmojiNames.search(query, limit: 40)
+            emojiMatches = EmojiNames.search(query, aliases: emojiAliases, limit: 40)
                 .filter { EmojiModel.isSupported($0.emoji) }
                 .prefix(20)
                 .map { $0 }
@@ -1001,9 +1004,7 @@ final class KeyboardState: ObservableObject {
         }
         guard let query = emojiQuery else { return }
         let lowered = text.lowercased()
-        let isNameCharacter = lowered.count == 1 && lowered.unicodeScalars.allSatisfy {
-            ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" || $0 == "+" || $0 == "-"
-        }
+        let isNameCharacter = lowered.count == 1 && lowered.unicodeScalars.allSatisfy(EmojiAliases.isNameCharacter)
         // Do not offer candidates for times like "12:30", so names starting with a digit are excluded
         let startsWithDigit = query.isEmpty && lowered.first?.isNumber == true
         emojiQuery = isNameCharacter && !startsWithDigit ? query + lowered : nil
