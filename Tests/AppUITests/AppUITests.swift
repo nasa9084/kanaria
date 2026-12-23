@@ -339,6 +339,54 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertEqual(minus.label, "-")
     }
 
+    /// Choosing the symbols of the flicks: a kana key's symbol, a QWERTY letter's, and everything back
+    func testFlickSymbols() {
+        launch("keyboard")
+        let link = element("flick-symbols")
+        scrollTo(link)
+        link.tap()
+        let ya = element("flick-symbol-key-や")
+        assertExists(ya, "キーの絵が出ない")
+        XCTAssertFalse(element("flick-symbol-key-あ").isEnabled, "かなだけのキーは選べない")
+        ya.tap()
+        // The first direction that can be changed (left) is chosen; the kana on the others cannot be
+        let left = element("flick-symbol-direction-1")
+        scrollTo(left)
+        XCTAssertFalse(element("flick-symbol-direction-2").isEnabled)
+        let choice = element("flick-symbol-choice-（")
+        scrollTo(choice)
+        // At the very bottom of the screen the tap may not arrive
+        liftFromBottom(choice)
+        choice.tap()
+        scrollBackTo(left)
+        XCTAssertEqual(left.value as? String, "（")
+
+        let pages = app.segmentedControls["flick-symbols-page"]
+        scrollBackTo(pages)
+        pages.buttons["QWERTY"].tap()
+        let q = element("flick-symbol-key-q")
+        assertExists(q, "QWERTYの絵が出ない")
+        q.tap()
+        let digit = element("flick-symbol-choice-1")
+        scrollTo(digit)
+        liftFromBottom(digit)
+        digit.tap()
+
+        relaunch("keyboard")
+        scrollTo(link)
+        XCTAssertTrue(app.staticTexts["2個変更"].exists || link.label.contains("2個変更"), "記号が保存されていない")
+        link.tap()
+        assertExists(ya, "キーの絵が出ない")
+        XCTAssertEqual(ya.value as? String, "変更あり")
+        let resetAll = element("flick-symbols-reset-all")
+        scrollTo(resetAll)
+        resetAll.tap()
+        let confirm = element("flick-symbols-reset-all-confirm")
+        assertExists(confirm, "戻す前の確認が出ない")
+        confirm.tap()
+        assertGone(resetAll, "標準に戻らない")
+    }
+
     func testSnippetCrud() {
         launch("keyboard")
         app.buttons["定型文"].tap()

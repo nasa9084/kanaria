@@ -42,6 +42,10 @@ struct KeyboardBackup: Codable, Equatable {
         var keyStyle: String? = nil
         /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
         var symbolLayout: [String: [String]]? = nil
+        /// The changed flicks of the kana and QWERTY letter keys (FlickSymbols.changes), only when any (older files do not have it)
+        var flickSymbols: [String: String]? = nil
+        /// Showing the flick symbols on the keys (older files do not have it)
+        var flickSymbolHints: Bool? = nil
         /// The keyboards with moved function keys (FunctionKeyLayout.changes), only when any (older files do not have it)
         var functionKeyLayout: [String: [String]]? = nil
     }
@@ -119,6 +123,8 @@ struct KeyboardBackup: Codable, Equatable {
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
                 keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
+                flickSymbols: KeyboardSettings.flickSymbols.changes.isEmpty ? nil : KeyboardSettings.flickSymbols.changes,
+                flickSymbolHints: KeyboardSettings.flickSymbolHints ? true : nil,
                 functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes
             ),
             userDictionary: UserDictionaryStore.load().map(Word.init),
@@ -180,6 +186,8 @@ struct KeyboardBackup: Codable, Equatable {
         // Keep only keys that exist and symbols that can be put on a key
         let symbolChanges = SymbolLayout(changes: backup.settings.symbolLayout ?? [:]).changes
         backup.settings.symbolLayout = symbolChanges.isEmpty ? nil : symbolChanges
+        let flickChanges = FlickSymbols(changes: backup.settings.flickSymbols ?? [:]).changes
+        backup.settings.flickSymbols = flickChanges.isEmpty ? nil : flickChanges
         // Keep only arrangements that have every key exactly once
         let functionKeyChanges = FunctionKeyLayout(changes: backup.settings.functionKeyLayout ?? [:]).changes
         backup.settings.functionKeyLayout = functionKeyChanges.isEmpty ? nil : functionKeyChanges
@@ -271,6 +279,12 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let changes = settings.symbolLayout {
             KeyboardSettings.symbolLayout = SymbolLayout(changes: changes)
+        }
+        if let changes = settings.flickSymbols {
+            KeyboardSettings.flickSymbols = FlickSymbols(changes: changes)
+        }
+        if let hints = settings.flickSymbolHints {
+            KeyboardSettings.flickSymbolHints = hints
         }
         if let changes = settings.functionKeyLayout {
             KeyboardSettings.functionKeyLayout = FunctionKeyLayout(changes: changes)

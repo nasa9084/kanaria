@@ -53,6 +53,8 @@ final class ScreenshotTests: XCTestCase {
 
         // The arranged QWERTY symbols, on the keyboard and in the settings. For checking, like the other key looks
         takeSymbolLayoutScreenshots(host: host)
+        // The symbols on the flicks, shown on the keys
+        takeFlickSymbolScreenshots(host: host)
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
     }
@@ -95,6 +97,37 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "左右を入れ替えたキーボードが出ない")
             sleep(1)
             snapshot("mirrored-\(layout)")
+            host.terminate()
+        }
+    }
+
+    private func takeFlickSymbolScreenshots(host: XCUIApplication) {
+        app.launch()
+        let link = element("flick-symbols")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        sleep(1)
+        link.tap()
+        let key = element("flick-symbol-key-や")
+        XCTAssertTrue(key.waitForExistence(timeout: 15), "フリックの記号の画面が出ない")
+        key.tap()
+        sleep(1)
+        snapshot("hints-settings")
+        app.segmentedControls["flick-symbols-page"].buttons["QWERTY"].tap()
+        element("flick-symbol-key-q").tap()
+        sleep(1)
+        snapshot("hintsq-settings")
+        app.terminate()
+
+        let symbols = ##"{"kana/や/1": "（", "kana/や/3": "）", "qwerty/q/1": "@", "qwerty/w/1": "#", "qwerty/w/3": "&", "##
+            + ##""qwerty/m/1": "(", "qwerty/m/2": "[", "qwerty/m/3": ")", "qwerty/m/4": "]"}"##
+        for (layout, key) in [("flick", "flick-あ"), ("qwerty", "key-q")] {
+            host.launchEnvironment = [
+                "SCREENSHOT": "1", "LAYOUT": layout, "FLICK_SYMBOLS": symbols, "FLICK_SYMBOL_HINTS": "1", "QWERTY_FLICK_DIGITS": "1",
+            ]
+            host.launch()
+            XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "記号を出したキーボードが出ない")
+            sleep(1)
+            snapshot("hints-\(layout)")
             host.terminate()
         }
     }
