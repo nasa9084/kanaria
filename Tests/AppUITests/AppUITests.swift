@@ -358,6 +358,33 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(text(containing: "定型文がありません"), "削除できない")
     }
 
+    func testSnippetCategory() {
+        launch("keyboard")
+        app.buttons["定型文"].tap()
+        app.buttons["追加"].tap()
+        assertExists(app.textViews.firstMatch, "定型文の入力欄が出ない")
+        app.textViews.firstMatch.typeText("Hello")
+        element("snippet-category").tap()
+        let new = app.buttons["新しいカテゴリ…"]
+        assertExists(new, "カテゴリの選択肢が出ない")
+        new.tap()
+        let name = element("snippet-new-category")
+        assertExists(name, "カテゴリ名の欄が出ない")
+        XCTAssertFalse(app.buttons["保存"].isEnabled, "名前のないカテゴリで保存できる")
+        name.tap()
+        name.typeText("Work")
+        app.buttons["保存"].tap()
+        assertExists(app.buttons["Hello"], "追加した定型文が出ない")
+        assertExists(app.staticTexts["Work"], "カテゴリの見出しが出ない")
+
+        // Still there after relaunching, and gone with its last snippet
+        relaunch("keyboard")
+        app.buttons["定型文"].tap()
+        assertExists(app.staticTexts["Work"], "カテゴリが保存されていない")
+        swipeToDelete(app.buttons["Hello"])
+        assertGone(app.staticTexts["Work"], "空のカテゴリが残る")
+    }
+
     func testEmptySnippetCannotBeSaved() {
         launch("keyboard")
         app.buttons["定型文"].tap()

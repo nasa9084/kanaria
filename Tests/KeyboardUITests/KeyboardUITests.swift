@@ -555,6 +555,17 @@ final class KeyboardSnippetUITests: KeyboardUITestCase {
         XCTAssertTrue(element("flick-あ").exists, "長押しで配列が切り替わった")
     }
 
+    /// A category opens beside the list, and its snippet is entered by sliding on into it
+    func testSlideIntoCategory() {
+        launch(settings: ["SNIPPETS": "仕事>お世話に|仕事>以上です|おはよう"])
+        let start = element("globe").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(
+            forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 230, dy: -38)),
+            withVelocity: 200, thenHoldForDuration: 0.3
+        )
+        waitForCommitted("お世話に|")
+    }
+
     func testQwertyGlobeLongPressAlsoOpensSnippets() {
         launch(settings: ["SNIPPETS": "おはよう", "LAYOUT": "qwerty"], waitFor: "key-q")
         slideFromGlobe(dy: 0)

@@ -147,6 +147,66 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         XCTAssertEqual(AppGroup.id, "group." + (Bundle.main.bundleIdentifier ?? ""))
     }
 
+    /// Snippets saved before categories existed are in no category
+    func testSnippetsWithoutCategoryAreRead() {
+        AppGroup.defaults.set(Data(#"[{"id":"6F1B8A6E-6C3A-4B7E-9C39-0F6C2E1D5A11","text":"a"}]"#.utf8), forKey: "keyboard.snippets")
+        XCTAssertEqual(SnippetStore.load().map(\.text), ["a"])
+        XCTAssertNil(SnippetStore.load().first?.category)
+        let snippets = [Snippet(text: "a"), Snippet(text: "b", category: "仕事")]
+        SnippetStore.save(snippets)
+        XCTAssertEqual(SnippetStore.load(), snippets)
+    }
+
+    func testSnippetGroupsPutCategoriesFirst() {
+        let snippets = [
+            Snippet(text: "1"), Snippet(text: "2", category: "仕事"), Snippet(text: "3", category: "家"),
+            Snippet(text: "4", category: "仕事"), Snippet(text: "5"),
+        ]
+        XCTAssertEqual(snippets.groups.map(\.category), ["仕事", "家", nil])
+        XCTAssertEqual(snippets.groups.map { $0.snippets.map(\.text) }, [["2", "4"], ["3"], ["1", "5"]])
+        XCTAssertEqual([Snippet]().groups, [])
+        // Without categories the order does not change
+        let plain = [Snippet(text: "1"), Snippet(text: "2")]
+        XCTAssertEqual([Snippet](groups: plain.groups), plain)
+    }
+
+    func testPuttingASnippetInACategory() {
+        var snippets = [Snippet(text: "1", category: "仕事"), Snippet(text: "2", category: "仕事"), Snippet(text: "3")]
+        // Editing only the text keeps the place
+        snippets[0].text = "1a"
+        snippets.put(snippets[0])
+        XCTAssertEqual(snippets.map(\.text), ["1a", "2", "3"])
+        // A changed category puts it at the end of that category
+        var moved = snippets[2]
+        moved.category = "仕事"
+        snippets.put(moved)
+        snippets.put(Snippet(text: "4"))
+        snippets.put(Snippet(text: "5", category: "家"))
+        XCTAssertEqual(snippets.map(\.text), ["1a", "2", "3", "5", "4"])
+        XCTAssertEqual(snippets.categories, ["仕事", "家"])
+    }
+
+    func testMovingAndRenamingCategories() {
+        var snippets = [Snippet(text: "1", category: "仕事"), Snippet(text: "2", category: "家"), Snippet(text: "3")]
+        snippets.moveCategory("家", by: -1)
+        XCTAssertEqual(snippets.map(\.text), ["2", "1", "3"])
+        // Not past either end: the snippets in no category stay last
+        snippets.moveCategory("家", by: -1)
+        snippets.moveCategory("仕事", by: 1)
+        XCTAssertEqual(snippets.map(\.text), ["2", "1", "3"])
+        snippets.renameCategory("仕事", to: "会社")
+        XCTAssertEqual(snippets.categories, ["家", "会社"])
+        snippets.renameCategory("会社", to: "家")
+        XCTAssertEqual(snippets.categories, ["家"])
+        XCTAssertEqual(snippets.map(\.text), ["2", "1", "3"])
+    }
+
+    func testCategoryName() {
+        XCTAssertEqual(Snippet.categoryName(" 仕事\n用 "), "仕事 用")
+        XCTAssertNil(Snippet.categoryName(" \n"))
+        XCTAssertEqual(Snippet.categoryName(String(repeating: "x", count: 200))?.count, Snippet.maxCategoryLength)
+    }
+
     func testSnippetsBrokenDataLoadsAsEmpty() {
         AppGroup.defaults.set(Data("broken".utf8), forKey: "keyboard.snippets")
         XCTAssertEqual(SnippetStore.load(), [])
