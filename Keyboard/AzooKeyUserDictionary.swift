@@ -50,6 +50,9 @@ struct AzooKeyUserDictionary {
                 }
             case .noun:
                 add(word, ruby, cid: Self.nounCID)
+            case .suppressed:
+                // Kept out of the candidates by AzooKeyEngine
+                continue
             }
         }
         self.elements = elements
@@ -73,7 +76,7 @@ struct AzooKeyUserDictionary {
         case .godanVerb: godan[ending]
         case .ichidanVerb: ichidan
         case .adjective: adjective
-        case .noun, .personName, .placeName, .shortcut: nil
+        case .noun, .personName, .placeName, .shortcut, .suppressed: nil
         }
     }
 
