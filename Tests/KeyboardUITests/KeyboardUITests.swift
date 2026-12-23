@@ -697,15 +697,16 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
     /// The space between the two sides chosen in the settings: each keyboard has its own
     func testBothSidesGap() {
         let settings = ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both", "SIDE_GAP": "250", "QWERTY_SIDE_GAP": "50"]
-        // From the last key of the left side to the first key of the right side, without the margin beside each
-        func gap(from last: String, to first: String) -> CGFloat {
-            let scale = element("keyboard-area").frame.width / 790
-            return (key(first, in: "keys-right").frame.minX - key(last, in: "keys-left").frame.maxX) / scale - margin * 2
+        // Where the right side starts, by its leftmost key: after the left side (half of the rest) and the space.
+        // (The rows of QWERTY's left side end at different places, so it is not measured from there)
+        func start(of first: String) -> CGFloat {
+            let area = element("keyboard-area").frame
+            return (key(first, in: "keys-right").frame.minX - area.minX) / (area.width / 790) - margin
         }
         launch(settings: settings)
-        XCTAssertEqual(gap(from: "delete", to: "dismiss"), 250, accuracy: 6)
+        XCTAssertEqual(start(of: "dismiss"), (790 - 250) / 2 + 250, accuracy: 6)
         launch(settings: settings.merging(["LAYOUT": "qwerty"]) { $1 }, waitFor: "key-q")
-        XCTAssertEqual(gap(from: "key-t", to: "key-y"), 50, accuracy: 6)
+        XCTAssertEqual(start(of: "key-y"), (790 - 50) / 2 + 50, accuracy: 6)
     }
 
     private func key(_ identifier: String, in side: String) -> XCUIElement {
