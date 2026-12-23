@@ -107,19 +107,24 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(name("具具", "ぐぐ", .godanVerb), "品詞なし", "活用できない語は名詞にする")
     }
 
-    /// The readings are made up, so a word already in Mozc's dictionary does not come before these
+    /// The names are ones Mozc knows, and it inflects the verbs and adjectives. The readings are made up: for a reading as long
+    /// as the typed one Mozc gives only its best conversion, and a word already in its dictionary (ググった) would come before these
     func testPartsOfSpeechWithTheBundledData() throws {
         try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
         engine.setUserDictionary([
+            UserDictionaryEntry(word: "模猪る", reading: "もちょる", partOfSpeech: .godanVerb),
+            UserDictionaryEntry(word: "塗穂得る", reading: "ぬぽえる", partOfSpeech: .ichidanVerb),
+            UserDictionaryEntry(word: "比呂模い", reading: "ぴろもい", partOfSpeech: .adjective),
             UserDictionaryEntry(word: "穂丹世", reading: "ぽにょせ", partOfSpeech: .personName),
             UserDictionaryEntry(word: "雲母坂", reading: "きららざか", partOfSpeech: .placeName),
             UserDictionaryEntry(word: "具露衣", reading: "ぐろい"),
             UserDictionaryEntry(word: "よろしくお願いします", reading: "よろ", partOfSpeech: .shortcut),
         ])
         let expected = [
+            "もちょった": "模猪った", "もちょらない": "模猪らない", "ぬぽえない": "塗穂得ない", "ぬぽえた": "塗穂得た", "ぴろもかった": "比呂模かった",
             "ぽにょせさん": "穂丹世さん", "きららざか": "雲母坂", "ぐろいする": "具露衣する", "よろ": "よろしくお願いします",
         ]
         for (reading, word) in expected {
