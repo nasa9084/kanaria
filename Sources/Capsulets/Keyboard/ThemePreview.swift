@@ -46,7 +46,10 @@ struct ThemePreview: View {
                 .overlay { if let photo { Image(uiImage: photo).resizable().scaledToFill() } }
                 .overlay { if photo != nil { background.opacity(theme?.photoFade ?? 0) } }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        // The gray iOS draws around the keyboard. A theme cannot change it, so show it as it will be
+        .padding(EdgeInsets(top: 9, leading: 6, bottom: 20, trailing: 6))
+        .background(Color(hex: standardColors.background), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement()
         .accessibilityLabel("キーボードの見本 \(theme?.name ?? "標準")")
         .accessibilityIdentifier("theme-preview")

@@ -86,7 +86,10 @@ struct KeyboardView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background {
             if let theme = state.theme {
-                ThemeBackground(theme: theme, colors: theme.colors(isDark: colorScheme == .dark), photo: state.themePhoto)
+                ThemeBackground(
+                    theme: theme, colors: theme.colors(isDark: colorScheme == .dark), photo: state.themePhoto,
+                    cornerRadius: metrics.themeCornerRadius
+                )
             }
         }
     }
@@ -95,8 +98,10 @@ struct KeyboardView: View {
         Group {
             if state.isCandidatePanelOpen {
                 CandidatePanel(state: state)
+                    .clipShape(panelShape)
             } else if state.isEmojiVisible {
                 EmojiPicker(state: state, model: state.emoji)
+                    .clipShape(panelShape)
             } else {
                 keys(width: width, isOnBothSides: isOnBothSides)
             }
@@ -122,6 +127,11 @@ struct KeyboardView: View {
         KeyMetrics(style: state.keyStyle, theme: state.theme, isDark: colorScheme == .dark)
     }
 
+    /// The panels fill the keyboard, so they are cut to the theme's background
+    private var panelShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: state.theme == nil ? 0 : metrics.themeCornerRadius, style: .continuous)
+    }
+
     private var themeColors: KeyboardTheme.Colors? { state.theme?.colors(isDark: colorScheme == .dark) }
 
     private var contentColorScheme: ColorScheme {
@@ -138,10 +148,6 @@ struct KeyboardView: View {
         VStack(spacing: 0) {
             CandidateBar(state: state)
                 .frame(height: Self.candidateBarHeight)
-                .background {
-                    // Keep the candidates readable over a photo
-                    if state.themePhoto != nil { metrics.panelColor.opacity(0.55) }
-                }
                 // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
                 .overlay(alignment: .bottom) {
                     Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)

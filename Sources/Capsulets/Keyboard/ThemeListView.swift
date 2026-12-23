@@ -37,9 +37,9 @@ struct ThemeListView: View {
                 if chosen == nil {
                     Text("標準の色です。")
                 } else if isUnlocked {
-                    Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、テーマの色を使います。")
+                    Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、テーマの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
                 } else {
-                    Text("見本です。キーボードで使うには購入が必要です。")
+                    Text("見本です。キーボードで使うには購入が必要です。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
                 }
             }
             if !isUnlocked, let productID = PurchaseStore.productID(for: feature) {

@@ -136,6 +136,9 @@ struct KeyMetrics: Equatable {
     /// The gap between the two arrow keys of QWERTY, which are drawn close together as one unit
     var arrowSpacing: CGFloat { min(spacing, 1) }
 
+    /// The corners of a theme's background, following the key in the keyboard's corner
+    var themeCornerRadius: CGFloat { cornerRadius + padding }
+
     /// The width of one of `count` keys laid out in `width` with the gaps between them
     func keyWidth(in width: CGFloat, count: Int) -> CGFloat {
         (width - spacing * CGFloat(count - 1)) / CGFloat(count)
