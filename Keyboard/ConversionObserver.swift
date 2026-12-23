@@ -1,13 +1,16 @@
+import Foundation
 import KanaKanjiConverterModuleWithDefaultDictionary
 
 /// Hears what is committed and deleted. Kanaria has none (KeyboardState.conversionObserver stays nil);
 /// Kanaria Dev sets one that keeps a record for developing the conversion (Dev/Keyboard/InputRecorder.swift).
-/// Called on the main thread, and never for fields such as passwords
+/// didCommit and willDelete are called on the main thread, and never for fields such as passwords
 protocol ConversionObserver: AnyObject {
     func didCommit(_ commit: ConversionCommit)
     /// A character of the text field (toLineStart: everything up to the start of the line) is about to be deleted,
     /// with nothing being composed. textBefore: the text before the cursor, as far as iOS gives it
     func willDelete(toLineStart: Bool, textBefore: String)
+    /// The engine made candidates, which took `time`. Called on the converter queue
+    func didConvert(time: TimeInterval, engine: KeyboardSettings.ConversionEngineKind)
 }
 
 /// One commit: a candidate, or the text as typed

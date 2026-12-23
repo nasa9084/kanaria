@@ -20,4 +20,6 @@ unzip -q "$tmp/xcodegen.zip" -d "$tmp"
 "$(dirname "$0")/fetch-zenzai-model.sh"
 # Mozc (a conversion engine to choose instead of azooKey) is linked into the keyboard, so fetch it too
 "$(dirname "$0")/fetch-mozc.sh"
+# Syrinx's dictionary, for Kanaria Dev and the tests
+"$(dirname "$0")/fetch-syrinx-dictionary.sh"
 "$tmp/xcodegen/bin/xcodegen" generate

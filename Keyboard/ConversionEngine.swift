@@ -47,6 +47,8 @@ struct ConversionCandidate {
         case azooKey(Candidate)
         /// The id Mozc gave the candidate (valid until the next request)
         case mozc(id: Int32)
+        /// From Syrinx (only in Kanaria Dev; Dev/Keyboard/SyrinxEngine.swift)
+        case syrinx
         /// Added by the keyboard, not the engine (HalfWidthKatakana). The engine does not learn it
         case halfWidthKatakana
     }

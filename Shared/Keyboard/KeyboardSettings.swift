@@ -190,10 +190,15 @@ enum KeyboardSettings {
     }
 
     /// The kana-kanji conversion engine
-    enum ConversionEngineKind: String, CaseIterable, Identifiable {
+    enum ConversionEngineKind: String, Identifiable {
         case azooKey
         /// Experimental
         case mozc
+        /// Our own engine, only in Kanaria Dev (docs/kanaria-dev.md)
+        case syrinx
+
+        /// The engines this app has. Kanaria Dev adds its own when it starts, in the app and in the keyboard
+        static var available: [ConversionEngineKind] = [.azooKey, .mozc]
 
         var id: String { rawValue }
 
@@ -202,15 +207,20 @@ enum KeyboardSettings {
             switch self {
             case .azooKey: "azooKey"
             case .mozc: "Mozc（実験）"
+            case .syrinx: "Syrinx（開発中）"
             }
         }
     }
 
     private static let conversionEngineKey = "conversionEngine"
 
-    /// Which engine converts (azooKey unless Mozc was chosen). Takes effect the next time the keyboard appears
+    /// Which engine converts (azooKey unless another was chosen). Takes effect the next time the keyboard appears.
+    /// An engine this app does not have can be stored (settings copied from Kanaria Dev): azooKey then
     static var conversionEngine: ConversionEngineKind {
-        get { ConversionEngineKind(rawValue: storage.defaults.string(forKey: storage.key(conversionEngineKey)) ?? "") ?? .azooKey }
+        get {
+            let kind = ConversionEngineKind(rawValue: storage.defaults.string(forKey: storage.key(conversionEngineKey)) ?? "")
+            return kind.flatMap { ConversionEngineKind.available.contains($0) ? $0 : nil } ?? .azooKey
+        }
         set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
     }
 
