@@ -9,8 +9,11 @@ import StoreKit
 final class PurchaseStore {
     /// The products in App Store Connect and what each unlocks. A product can unlock several features, and a feature can be
     /// in several products (on its own and in a set)
+    /// Not registered yet: the IDs cannot be changed after that, so decide them first
     static let products: [String: Set<PaidFeature>] = [
-        "tech.web_apps.kanaria.theme.basic": [.basicThemes],
+        "tech.web_apps.kanaria.theme.set1": [.themeSet1],
+        "tech.web_apps.kanaria.theme.set2": [.themeSet2],
+        "tech.web_apps.kanaria.theme.custom": [.customThemes],
     ]
 
     /// The product that sells only this feature

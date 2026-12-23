@@ -11,18 +11,48 @@
   ],
   "products" : [
     {
-      "displayPrice" : "300",
+      "displayPrice" : "200",
       "familyShareable" : false,
       "internalID" : "4B414E01",
       "localizations" : [
         {
-          "description" : "基本のテーマと、色や写真を選んで作る自分のテーマを使えます",
-          "displayName" : "着せ替え 基本セット",
+          "description" : "桜・抹茶・クリーム・コーラルの4色",
+          "displayName" : "着せ替え 春セット",
           "locale" : "ja"
         }
       ],
-      "productID" : "tech.web_apps.kanaria.theme.basic",
-      "referenceName" : "Basic themes",
+      "productID" : "tech.web_apps.kanaria.theme.set1",
+      "referenceName" : "Theme set 1",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "200",
+      "familyShareable" : false,
+      "internalID" : "4B414E02",
+      "localizations" : [
+        {
+          "description" : "夜空・氷・雪明かり・炭火の4色",
+          "displayName" : "着せ替え 冬セット",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.theme.set2",
+      "referenceName" : "Theme set 2",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "300",
+      "familyShareable" : false,
+      "internalID" : "4B414E03",
+      "localizations" : [
+        {
+          "description" : "色と背景の写真を選んで、着せ替えを自分で作れます",
+          "displayName" : "着せ替え 自分のテーマ",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.theme.custom",
+      "referenceName" : "Custom themes",
       "type" : "NonConsumable"
     }
   ],

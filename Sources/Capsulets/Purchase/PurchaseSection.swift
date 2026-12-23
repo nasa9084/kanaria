@@ -1,11 +1,11 @@
 import StoreKit
 import SwiftUI
 
-/// The buttons to buy a paid feature and to restore the purchase, for a Form.
+/// The buttons to buy a paid feature and to restore the purchases, for a Form.
 /// What the feature is like is shown by the screen that has them
 struct PurchaseSection: View {
-    let feature: PaidFeature
-    let productID: String
+    /// The feature to buy (nil: nothing to buy here, only restoring)
+    let feature: PaidFeature?
     @Environment(PurchaseStore.self) private var store
     @State private var message: String?
     @State private var isError = false
@@ -13,41 +13,37 @@ struct PurchaseSection: View {
 
     var body: some View {
         Section {
-            if isUnlocked {
-                Label("購入済み", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .accessibilityIdentifier("purchase-done")
-            } else {
+            if feature != nil {
                 button(buyTitle, isBusy: store.isPurchasing, action: buy)
                     .disabled(isBusy || (product == nil && !store.loadFailed))
                     .accessibilityIdentifier("purchase-buy")
-                button("購入を復元", isBusy: isRestoring, action: restore)
-                    .disabled(isBusy)
-                    .accessibilityIdentifier("purchase-restore")
             }
+            button("購入を復元", isBusy: isRestoring, action: restore)
+                .disabled(isBusy)
+                .accessibilityIdentifier("purchase-restore")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 if let message {
                     Text(message)
                         .foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 }
-                if !isUnlocked {
+                if feature != nil {
                     if let product { Text("\(product.displayName): \(product.description)") }
                     Text("買い切りです。同じApple Accountのほかの端末でも、「購入を復元」で使えます。")
                 }
             }
         }
         .task {
-            if product == nil { await store.loadProducts() }
+            if store.loaded.isEmpty { await store.loadProducts() }
         }
     }
 
-    private var isUnlocked: Bool { store.isUnlocked(feature) }
-    private var product: Product? { store.loaded[productID] }
+    private var productID: String? { feature.flatMap { PurchaseStore.productID(for: $0) } }
+    private var product: Product? { productID.flatMap { store.loaded[$0] } }
     private var isBusy: Bool { store.isPurchasing || isRestoring }
 
     private var buyTitle: String {
-        if let product { return "\(product.displayPrice)で購入" }
+        if let product { return "「\(product.displayName)」を\(product.displayPrice)で購入" }
         return store.loadFailed ? "購入（商品の情報を取り直す）" : "商品の情報を取得しています"
     }
 
@@ -66,6 +62,7 @@ struct PurchaseSection: View {
     }
 
     private func buy() async {
+        guard let productID else { return }
         show(nil)
         do {
             switch try await store.purchase(productID) {
@@ -84,10 +81,12 @@ struct PurchaseSection: View {
         defer { isRestoring = false }
         do {
             try await store.restore()
-            if isUnlocked {
-                show("購入を復元しました。次にキーボードを出したときから使えます。")
-            } else {
+            if store.unlocked.isEmpty {
                 show("このApple Accountでの購入は見つかりませんでした。", isError: true)
+            } else if let feature, !store.isUnlocked(feature) {
+                show("購入を復元しました。選んでいるテーマの購入は見つかりませんでした。")
+            } else {
+                show("購入を復元しました。次にキーボードを出したときから使えます。")
             }
         } catch StoreKitError.userCancelled {
             // Closed the sign-in

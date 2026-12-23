@@ -44,11 +44,10 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
     static let maxNameLength = 20
     static let maxCustomThemes = 30
 
-    /// The themes sold on their own, by ID, and what unlocks each. They work without the basic themes being bought
-    private static let soldAlone: [String: PaidFeature] = [:]
-
     /// What has to be bought to use this theme on the keyboard
-    var feature: PaidFeature { Self.soldAlone[id] ?? .basicThemes }
+    var feature: PaidFeature {
+        Self.sets.first { $0.themes.contains { $0.id == id } }?.feature ?? .customThemes
+    }
 
     /// A photo is always on the background, whatever hasBackground is
     var drawsBackground: Bool { hasBackground || photo != nil }
@@ -67,18 +66,36 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
 
     // MARK: - The themes that come with the app
 
-    /// The warm colors and the dark one have a background: on iOS's gray alone they look dull, or the confirm key is lost.
-    /// The cool ones are close to that gray, so coloring the keys is enough
-    static let presets: [KeyboardTheme] = [
-        preset("navy", "ネイビー", ("DDE4F0", "FFFFFF", "BFCBE0", "27467F"), ("0F1A2E", "2A3B5C", "1B2944", "6C9BEF"), hasBackground: false),
-        preset("sakura", "桜", ("FBE6EC", "FFFFFF", "F4C9D5", "C94F78"), ("2E1C23", "553541", "41272F", "EE8FAE")),
-        preset("matcha", "抹茶", ("E4EBD8", "FBFCF7", "C8D5B3", "5B7A36"), ("1C2416", "3B4A2F", "2A3621", "A3C776")),
-        preset("lavender", "ラベンダー", ("E9E4F5", "FFFFFF", "D1C7EA", "7253B5"), ("211B2F", "44395E", "312944", "B399EC"), hasBackground: false),
-        preset("soda", "ソーダ", ("D9F1F3", "FFFFFF", "B2DFE4", "13808C"), ("10262A", "28494F", "1B363B", "5FCAD6"), hasBackground: false),
-        preset("cream", "クリーム", ("F3EADB", "FFFBF3", "E2D2B8", "9A6B2F"), ("28211A", "4C4033", "392F25", "DFAE6B")),
-        preset("coral", "コーラル", ("FFE8E0", "FFFFFF", "FFC9B8", "D5532F"), ("301D18", "5A3930", "442A22", "FF9477")),
-        preset("mono", "モノクロ", ("1C1C1E", "3F3F42", "2C2C2E", "D0D0D5"), nil),
+    /// Themes sold together. One sold on its own is a set of one
+    struct ThemeSet: Identifiable {
+        let feature: PaidFeature
+        let name: String
+        let themes: [KeyboardTheme]
+
+        var id: PaidFeature { feature }
+    }
+
+    /// The warm and the dark colors have a background: on iOS's gray alone they look dull, or cut off from it.
+    /// The pale cool ones are close to that gray, so coloring the keys is enough
+    static let sets: [ThemeSet] = [
+        ThemeSet(feature: .themeSet1, name: "春セット", themes: [
+            preset("sakura", "桜", ("FBE6EC", "FFFFFF", "F4C9D5", "C94F78"), ("2E1C23", "553541", "41272F", "EE8FAE")),
+            preset("matcha", "抹茶", ("E4EBD8", "FBFCF7", "C8D5B3", "5B7A36"), ("1C2416", "3B4A2F", "2A3621", "A3C776")),
+            preset("cream", "クリーム", ("F3EADB", "FFFBF3", "E2D2B8", "9A6B2F"), ("28211A", "4C4033", "392F25", "DFAE6B")),
+            preset("coral", "コーラル", ("FFE8E0", "FFFFFF", "FFC9B8", "D5532F"), ("301D18", "5A3930", "442A22", "FF9477")),
+        ]),
+        ThemeSet(feature: .themeSet2, name: "冬セット", themes: [
+            preset("nightsky", "夜空", ("14213D", "2F416B", "1E2D50", "F2C94C"), nil),
+            preset("ice", "氷", ("E3F2F7", "FFFFFF", "BADDEA", "2A7F9E"), ("13242C", "2C4753", "1D343E", "8AD4EC"), hasBackground: false),
+            preset("snowlight", "雪明かり", ("ECEBF6", "FFFFFF", "CBC8E8", "625CA8"), ("20202E", "43435E", "2D2D42", "B4AFF0"), hasBackground: false),
+            preset("charcoal", "炭火", ("1E1B1A", "433D3A", "2E2927", "E8703A"), nil),
+        ]),
     ]
+
+    static let presets = sets.flatMap(\.themes)
+
+    /// What a new theme starts from, unless it starts from another theme: about the standard colors
+    static let starter = preset("starter", "", ("E5E5EA", "FFFFFF", "D2D6DD", "3478F6"), ("2B2B2D", "55585E", "37393E", "3478F6"), hasBackground: false)
 
     private typealias Values = (background: String, key: String, functionKey: String, accent: String)
 

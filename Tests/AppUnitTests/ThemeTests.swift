@@ -48,19 +48,21 @@ final class ThemeTests: XCTestCase {
         KeyboardSettings.themeID = "sakura"
         XCTAssertEqual(KeyboardSettings.chosenTheme?.id, "sakura")
         XCTAssertNil(KeyboardSettings.activeTheme)
-        PaidFeatures.unlocked = [.basicThemes]
+        PaidFeatures.unlocked = [.themeSet1]
         XCTAssertEqual(KeyboardSettings.activeTheme?.id, "sakura")
         KeyboardSettings.themeID = "gone"
         XCTAssertNil(KeyboardSettings.activeTheme)
     }
 
-    /// Every theme can be bought on its own, and the user's own ones come with the basic themes
+    /// Every set and the user's own themes are each sold as a product of their own
     @MainActor
     func testEveryThemeHasAProduct() {
-        for theme in KeyboardTheme.presets {
-            XCTAssertNotNil(PurchaseStore.productID(for: theme.feature), theme.name)
+        for feature in PaidFeature.allCases {
+            XCTAssertNotNil(PurchaseStore.productID(for: feature), feature.rawValue)
         }
-        XCTAssertEqual(custom().feature, .basicThemes)
+        XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "sakura" }?.feature, .themeSet1)
+        XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "nightsky" }?.feature, .themeSet2)
+        XCTAssertEqual(custom().feature, .customThemes)
     }
 
     /// Saved by the first version: must be readable whatever is added to KeyboardTheme later

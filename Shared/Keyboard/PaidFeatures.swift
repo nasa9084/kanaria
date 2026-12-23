@@ -2,9 +2,10 @@ import Foundation
 
 /// The features that have to be bought. Which product unlocks which of them is in PurchaseStore.products
 enum PaidFeature: String, CaseIterable {
-    /// The basic themes, and the user's own made of colors and a photo (KeyboardTheme).
-    /// Not every theme: one sold on its own gets a case of its own (KeyboardTheme.feature)
-    case basicThemes
+    /// The sets of themes that come with the app (KeyboardTheme.sets)
+    case themeSet1, themeSet2
+    /// The user's own themes, made of colors and a photo
+    case customThemes
 }
 
 /// Which paid features are unlocked. The app writes it from the App Store's record (PurchaseStore) and the keyboard

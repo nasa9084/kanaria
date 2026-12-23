@@ -80,7 +80,7 @@ enum TestSettings {
     }
 
     private static func applyTheme(_ environment: [String: String]) {
-        PaidFeatures.unlocked = environment["THEME"] == nil ? [] : [.basicThemes]
+        PaidFeatures.unlocked = environment["THEME"] == nil ? [] : Set(PaidFeature.allCases)
         KeyboardSettings.themeID = environment["THEME"]
         KeyboardSettings.customThemes = []
         guard environment["THEME_PHOTO"] == "1", var theme = KeyboardSettings.chosenTheme else { return }

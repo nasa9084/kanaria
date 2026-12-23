@@ -24,8 +24,8 @@ final class ScreenshotTests: XCTestCase {
 
         // Themes: colors only, the outline look, and a photo behind the keys. For checking
         for (name, settings) in [
-            ("sakura-flick", ["THEME": "sakura"]), ("navy-flick", ["THEME": "navy"]), ("mono-flick", ["THEME": "mono"]),
-            ("matcha-flick", ["THEME": "matcha", "KEY_STYLE": "outline"]), ("photo-flick", ["THEME": "navy", "THEME_PHOTO": "1"]),
+            ("sakura-flick", ["THEME": "sakura"]), ("nightsky-flick", ["THEME": "nightsky"]), ("charcoal-flick", ["THEME": "charcoal"]), ("ice-flick", ["THEME": "ice"]),
+            ("matcha-flick", ["THEME": "matcha", "KEY_STYLE": "outline"]), ("photo-flick", ["THEME": "ice", "THEME_PHOTO": "1"]),
         ] {
             takeWidthScreenshot(host: host, name: name, settings.merging(["LAYOUT": "flick"]) { $1 }, waitFor: "flick-あ")
         }

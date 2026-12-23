@@ -820,7 +820,7 @@ final class KeyboardKeyStyleUITests: KeyboardUITestCase {
 
     /// See-through keys over a photo still take touches, and the panel over the keys opens
     func testThemeWithPhotoTypes() {
-        launch(settings: ["THEME": "navy", "THEME_PHOTO": "1"])
+        launch(settings: ["THEME": "ice", "THEME_PHOTO": "1"])
         tapKey("あ")
         flick("flick-か", dx: -40)
         waitForMarked("あき")
