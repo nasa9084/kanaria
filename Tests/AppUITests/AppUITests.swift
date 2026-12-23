@@ -232,6 +232,9 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(separateDark, "ダークモードの色の設定が出ない")
 
         relaunch("keyboard", environment: ["UNLOCKED": "1"])
+        let note = text(containing: "テーマの色になっています")
+        scrollTo(note)
+        assertExists(note, "キーボードの色に、テーマの色を使っていると書いていない")
         let link = element("themes")
         scrollTo(link)
         link.tap()
