@@ -51,6 +51,7 @@ targetTemplates:
       - Sources/Capsulets/Keyboard
       - Sources/Capsulets/Common
       - Sources/Capsulets/About
+      - Sources/Capsulets/Purchase
       - Sources/Assets.xcassets
       - Shared/AppGroup.swift
       - Shared/Keyboard
@@ -130,7 +131,7 @@ targets:
     templates: [App]
     sources:
       - path: Apps/KeyboardApp
-        excludes: [PrivacyInfo.xcprivacy]
+        excludes: [PrivacyInfo.xcprivacy, Kanaria.storekit]
     dependencies:
       - target: KeyboardAppExtension
     settings:
@@ -274,6 +275,9 @@ targets:
     platform: iOS
     sources:
       - Tests/AppUnitTests
+      # The made-up App Store for the purchase tests
+      - path: Apps/KeyboardApp/Kanaria.storekit
+        buildPhase: resources
     dependencies:
       - target: AppTestHost
     settings:
@@ -339,6 +343,9 @@ schemes:
     build:
       targets:
         KeyboardApp: all
+    # Purchases made from Xcode go to a made-up App Store (the price there is a placeholder)
+    run:
+      storeKitConfiguration: Apps/KeyboardApp/Kanaria.storekit
     archive:
       config: Release
 
