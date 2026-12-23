@@ -10,7 +10,7 @@ struct KeyboardGuideView: View {
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
     @State private var quickTapTime = KeyboardSettings.quickTapTime
     @State private var accentColor = KeyboardSettings.accentColor
-    /// The theme in use, which has an accent color of its own
+    /// The theme in use
     @State private var activeTheme = KeyboardSettings.activeTheme
     @State private var keyStyle = KeyboardSettings.keyStyle
     @State private var wideAlignment = KeyboardSettings.wideAlignment
@@ -82,31 +82,27 @@ struct KeyboardGuideView: View {
                         SnippetListView()
                     }
                 }
-                Section {
-                    Picker("キーボードの色", selection: $accentColor) {
-                        ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
-                            Label {
-                                Text(choice.title)
-                            } icon: {
-                                Image(systemName: "circle.fill")
-                                    .foregroundStyle(Color(hex: choice.hex))
+                // A theme has an accent color of its own
+                if activeTheme == nil {
+                    Section {
+                        Picker("キーボードの色", selection: $accentColor) {
+                            ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
+                                Label {
+                                    Text(choice.title)
+                                } icon: {
+                                    Image(systemName: "circle.fill")
+                                        .foregroundStyle(Color(hex: choice.hex))
+                                }
+                                .tag(choice.hex)
                             }
-                            .tag(choice.hex)
                         }
-                    }
-                    .pickerStyle(.navigationLink)
-                    .disabled(activeTheme != nil)
-                } footer: {
-                    if let activeTheme {
-                        Text("着せ替えの「\(activeTheme.name)」を使っているので、テーマの色になっています。着せ替えを標準に戻すと、ここで選んだ色に戻ります。")
-                    } else {
+                        .pickerStyle(.navigationLink)
+                    } footer: {
                         Text("フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色。次にキーボードを出したときから変わります。")
                     }
-                }
-                // Also when coming back from the themes
-                .onAppear { activeTheme = KeyboardSettings.activeTheme }
-                .onChange(of: accentColor) { _, color in
-                    KeyboardSettings.accentColor = color
+                    .onChange(of: accentColor) { _, color in
+                        KeyboardSettings.accentColor = color
+                    }
                 }
                 Section {
                     KeyStylePicker(selection: $keyStyle, accentHex: shownAccent)
@@ -115,6 +111,8 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.keyStyle = style
                 }
                 ThemeSection()
+                    // Also when coming back from the themes
+                    .onAppear { activeTheme = KeyboardSettings.activeTheme }
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,

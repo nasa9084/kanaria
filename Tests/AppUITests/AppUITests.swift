@@ -232,16 +232,23 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(separateDark, "ダークモードの色の設定が出ない")
 
         relaunch("keyboard", environment: ["UNLOCKED": "1"])
-        let note = text(containing: "テーマの色になっています")
-        scrollTo(note)
-        assertExists(note, "キーボードの色に、テーマの色を使っていると書いていない")
         let link = element("themes")
         scrollTo(link)
+        XCTAssertFalse(text(containing: "キーボードの色").exists, "テーマを使っているのに、キーボードの色の設定が出ている")
         link.tap()
         let custom = element("theme-custom")
         scrollTo(custom)
         assertExists(custom, "作ったテーマが保存されていない")
         XCTAssertTrue(custom.isSelected, "作ったテーマが選ばれていない")
+
+        // Back to the standard colors: the setting returns without leaving the app
+        let standard = element("theme-standard")
+        scrollBackTo(standard)
+        standard.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        let accent = text(containing: "キーボードの色")
+        scrollBackTo(accent)
+        assertExists(accent, "標準に戻しても、キーボードの色の設定が出ない")
     }
 
     private func openThemes() {
