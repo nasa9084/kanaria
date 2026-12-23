@@ -144,7 +144,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(colorPicker)
         XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
 
-        // The outer screen of the iPhone Duo, above the wide screens: the width can be changed once a keyboard is narrowed
+        // The outer screen of the iPhone Duo, above the wide screens: the width slider appears once a keyboard is narrowed
         let outerRight = element("outer-alignment-flick-trailing")
         scrollTo(outerRight)
         assertExists(outerRight, "外側の画面での位置が出ない")
@@ -153,7 +153,13 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let outerWidth = element("outer-width-flick")
         scrollTo(outerWidth)
         assertExists(outerWidth, "幅のスライダーが出ない")
-        XCTAssertTrue(outerWidth.isEnabled, "狭めたのに幅を変えられない")
+        // At full width the slider is not shown
+        let outerStretch = element("outer-alignment-flick-stretch")
+        scrollBackTo(outerStretch)
+        outerStretch.tap()
+        assertGone(outerWidth, "全幅なのに幅のスライダーが出ている")
+        outerRight.tap()
+        assertExists(outerWidth, "狭めたのに幅のスライダーが出ない")
 
         // Two rows of positions: flick and QWERTY (pictures of the keyboard on a wide screen)
         scrollTo(flickLeft)
