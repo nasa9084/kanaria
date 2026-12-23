@@ -109,6 +109,7 @@ jobs:
         run: |
           .github/scripts/fetch-zenzai-model.sh
           .github/scripts/fetch-mozc.sh
+          .github/scripts/fetch-syrinx-dictionary.sh
           xcodegen generate
           xcodebuild -project Kanaria.xcodeproj -scheme "$SCHEME" -resolvePackageDependencies
 

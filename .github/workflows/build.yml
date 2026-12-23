@@ -125,6 +125,7 @@ jobs:
               if strings -a "$binary" | grep -qw "$type"; then echo "::error::$(basename "$binary") に開発版の $type が入っている"; fail=1; fi
             done
           done
+          if [ -f "$P/PlugIns/KeyboardAppExtension.appex/mozc.syrinxdict" ]; then echo "::error::Kanaria に Syrinx の辞書が入っている"; fail=1; fi
           exit $fail
 
       # Kanaria Dev shares almost everything with Kanaria, and the tests compile what is its own (Dev/), so build the
@@ -133,7 +134,7 @@ jobs:
         id: dev
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] ||
-             ! git diff --quiet HEAD^1 HEAD -- Dev Apps/KanariaDev Entitlements project.yml .github/workflows/build.yml; then
+             ! git diff --quiet HEAD^1 HEAD -- Dev Apps/KanariaDev Entitlements project.yml .github/workflows/build.yml .github/scripts/fetch-syrinx-dictionary.sh; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -176,4 +177,5 @@ jobs:
           # The check above that Kanaria has none of it works only if such names can be found at all
           strings -a "$APP/KanariaDev" | grep -w DataCopyView >/dev/null || { echo "::error::開発版の型の名前がバイナリに見つからない（Kanariaに入っていないことの確認が効かない）"; fail=1; }
           strings -a "$EXT/KanariaDevExtension" | grep -w InputRecorder >/dev/null || { echo "::error::開発版のキーボードに入力の記録が入っていない"; fail=1; }
+          [ -f "$EXT/mozc.syrinxdict" ] || { echo "::error::開発版のキーボードに Syrinx の辞書が入っていない"; fail=1; }
           exit $fail

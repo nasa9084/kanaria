@@ -46,11 +46,19 @@
 | `rank` | 候補の何番目か（1から）。変換せずに確定したときはない |
 | `kind` | `conversion`（読みどおり）、`prediction`（打った続きまで）、`correction`（読みが打ったものと違う）、`reading`（打ったひらがなのまま）、`added`（キーボードが足した半角カタカナ） |
 | `candidates` | 上位10件の`text`・`covered`・`kind`。確定が速くて候補が間に合わなかったときは空 |
-| `engine`・`model` | `azooKey`か`mozc`と、一緒に使ったZenzaiのモデル（オフならない） |
+| `engine`・`model` | `azooKey`・`mozc`・`syrinx`のどれかと、一緒に使ったZenzaiのモデル（オフならない） |
 | `retypes` | 直前に確定を消していたら、その番号。打ち直しと見なせる |
 | `deleted` | `delete`だけ。その確定を、これまでに何文字消したか |
 
 「直後」は確定から60秒以内で、カーソルの前がその文字で終わっている間。1回消すごとに1行増えるので、いちばん大きい`deleted`を見る。
+
+## 変換エンジンSyrinx
+
+自前の変換エンジン[Syrinx](https://github.com/nasa9084/syrinx)を、設定の「変換エンジン」で選べる。まだ予測・学習・Zenzaiはない。選べるのは開発版だけで、Kanariaには入れない。
+
+- つなぎ目は`Dev/Keyboard/SyrinxEngine.swift`。開発版のキーボードが`KeyboardState.makeAdditionalEngine`に入れる
+- 更新するときは、`project.yml`の`revision`と`.github/scripts/fetch-syrinx-dictionary.sh`の辞書をそろえて変える（辞書の形式の版が合わないと読めず、azooKeyで動く）
+- 速さとメモリは「キーボードのログ」で見る。どのエンジンでも、変換100回ごとに中央値・95%・最大の時間を1行書く（行の頭にメモリの使用量が付く）
 
 ## TestFlightに出す
 

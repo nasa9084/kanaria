@@ -1,12 +1,14 @@
 import Foundation
 import KanaKanjiConverterModuleWithDefaultDictionary
 
-/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed
+/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed and our own conversion engine (Syrinx)
 final class DevKeyboardViewController: KeyboardViewController {
     private static let recorder = InputRecordStore.own.map { InputRecorder(store: $0) }
 
     override func viewDidLoad() {
         KeyboardState.conversionObserver = Self.recorder
+        KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc, .syrinx]
+        KeyboardState.makeAdditionalEngine = { $0 == .syrinx ? SyrinxEngine() : nil }
         super.viewDidLoad()
     }
 }
@@ -64,7 +66,8 @@ final class InputRecorder: ConversionObserver {
         record.kind = chosen?.kind ?? .reading
         record.candidates = Array(candidates.prefix(Self.maxCandidates))
         record.engine = commit.candidates.lazy.compactMap { Self.engine($0.source) }.first
-        if commit.usesZenzai {
+        // Syrinx does not use Zenzai yet, even with the setting on
+        if commit.usesZenzai, record.engine != "syrinx" {
             record.model = ZenzaiModel.url?.deletingPathExtension().lastPathComponent
         }
         if let previous, previous.deleted > 0, date.timeIntervalSince(previous.at) <= Self.deletionWindow {
@@ -87,6 +90,15 @@ final class InputRecorder: ConversionObserver {
         var record = InputRecord(event: .delete, at: date, commit: commit.id, build: Self.build)
         record.deleted = commit.deleted
         write(record)
+    }
+
+    /// Used only on the converter queue
+    private var times = ConversionTimes()
+
+    func didConvert(time: TimeInterval, engine: KeyboardSettings.ConversionEngineKind) {
+        if let line = times.add(time, engine: engine) {
+            KeyboardLog.add(line)
+        }
     }
 
     /// Wait until everything is written (for tests)
@@ -115,6 +127,7 @@ final class InputRecorder: ConversionObserver {
         switch source {
         case .azooKey: "azooKey"
         case .mozc: "mozc"
+        case .syrinx: "syrinx"
         case .halfWidthKatakana: nil
         }
     }
