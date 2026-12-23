@@ -7,10 +7,39 @@ struct UserDictionaryEntry: Codable, Identifiable, Hashable {
     var word: String
     /// The reading (hiragana)
     var reading: String
+    var partOfSpeech = PartOfSpeech.noun
 
     /// Whether it is the same word (both written form and reading are the same)
     func isSameWord(as other: UserDictionaryEntry) -> Bool {
         word == other.word && reading == other.reading
+    }
+
+    init(id: UUID = UUID(), word: String, reading: String, partOfSpeech: PartOfSpeech = .noun) {
+        self.id = id
+        self.word = word
+        self.reading = reading
+        self.partOfSpeech = partOfSpeech
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, word, reading, partOfSpeech
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        word = try container.decode(String.self, forKey: .word)
+        reading = try container.decode(String.self, forKey: .reading)
+        // Words saved before parts of speech existed do not have it. An unknown one (from a newer version) is read as a noun
+        partOfSpeech = (try? container.decode(String.self, forKey: .partOfSpeech)).flatMap(PartOfSpeech.init(rawValue:)) ?? .noun
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(word, forKey: .word)
+        try container.encode(reading, forKey: .reading)
+        try container.encode(partOfSpeech.rawValue, forKey: .partOfSpeech)
     }
 }
 
@@ -31,6 +60,8 @@ enum UserDictionary {
         case readingTooLong
         case wordHasLineBreak
         case readingCharacters
+        case notVerbForm
+        case notAdjectiveForm
         case duplicate
         case tooMany
 
@@ -42,6 +73,8 @@ enum UserDictionary {
             case .readingTooLong: "よみは\(UserDictionary.maxReadingLength)文字までです。"
             case .wordHasLineBreak: "単語に改行やタブは入れられません。"
             case .readingCharacters: "よみは、ひらがな（と「ー」）で入れてください。カタカナはひらがなに直して登録します。"
+            case .notVerbForm: "動詞は「ググる」「書く」のような言い切りの形で、単語とよみの終わりを同じひらがなにしてください。"
+            case .notAdjectiveForm: "形容詞は「エモい」のように、単語もよみも「い」で終わる形で入れてください。"
             case .duplicate: "同じ単語とよみが、もう登録されています。"
             case .tooMany: "登録できるのは\(UserDictionary.maxEntries)語までです。"
             }
@@ -81,7 +114,7 @@ enum UserDictionary {
     /// Validate the entered word and reading, and turn them into the form to register.
     /// existing: the current list. editingID: the ID of the word being edited (not treated as a duplicate of itself; nil when adding a new one)
     static func validate(
-        word rawWord: String, reading rawReading: String,
+        word rawWord: String, reading rawReading: String, partOfSpeech: PartOfSpeech = .noun,
         existing: [UserDictionaryEntry], editingID: UUID? = nil
     ) -> Result<UserDictionaryEntry, ValidationError> {
         let word = normalizedWord(rawWord)
@@ -89,8 +122,11 @@ enum UserDictionary {
         if let error = check(word: word, reading: reading) {
             return .failure(error)
         }
+        guard partOfSpeech.accepts(word: word, reading: reading) else {
+            return .failure(partOfSpeech.isVerb ? .notVerbForm : .notAdjectiveForm)
+        }
         let others = existing.filter { $0.id != editingID }
-        let entry = UserDictionaryEntry(id: editingID ?? UUID(), word: word, reading: reading)
+        let entry = UserDictionaryEntry(id: editingID ?? UUID(), word: word, reading: reading, partOfSpeech: partOfSpeech)
         if others.contains(where: { $0.isSameWord(as: entry) }) {
             return .failure(.duplicate)
         }
@@ -146,7 +182,8 @@ enum UserDictionary {
         return sanitized(file.entries.compactMap(\.entry))
     }
 
-    /// Keep only words that satisfy the rules (re-normalize, remove duplicates and duplicate IDs, cap the count)
+    /// Keep only words that satisfy the rules (re-normalize, remove duplicates and duplicate IDs, cap the count).
+    /// A word that cannot have its part of speech becomes a noun
     static func sanitized(_ entries: [UserDictionaryEntry]) -> [UserDictionaryEntry] {
         var result: [UserDictionaryEntry] = []
         var ids = Set<UUID>()
@@ -157,6 +194,9 @@ enum UserDictionary {
             guard check(word: entry.word, reading: entry.reading) == nil,
                   !result.contains(where: { $0.isSameWord(as: entry) })
             else { continue }
+            if !entry.partOfSpeech.accepts(word: entry.word, reading: entry.reading) {
+                entry.partOfSpeech = .noun
+            }
             if !ids.insert(entry.id).inserted {
                 entry.id = UUID()
                 ids.insert(entry.id)
@@ -231,5 +271,35 @@ enum UserDictionaryStore {
         if let data = UserDictionary.encode(entries) {
             storage.defaults.set(data, forKey: storage.key(key))
         }
+    }
+}
+
+/// The words of iOS's user dictionary, as the keyboard last got them, for the app to show (the app itself cannot read them).
+/// Only the ones that can be candidates (UserDictionary.systemEntries): the rest are names from Contacts and the like.
+/// The keyboard can write here only with Full Access
+enum SystemUserDictionaryStore {
+    private static let storage = KanariaStorage(prefix: "keyboard")
+    private static let name = "systemUserDictionary"
+    static let key = storage.key(name)
+
+    private struct Word: Codable, Equatable {
+        var word: String
+        var reading: String
+    }
+
+    /// nil when the keyboard has not saved them yet
+    static func load() -> [UserDictionaryEntry]? {
+        words()?.map { UserDictionaryEntry(word: $0.word, reading: $0.reading) }
+    }
+
+    private static func words() -> [Word]? {
+        storage.defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Word].self, from: $0) }
+    }
+
+    /// Writes only when the words changed (the keyboard gets them every time it appears)
+    static func save(_ entries: [UserDictionaryEntry]) {
+        let new = entries.map { Word(word: $0.word, reading: $0.reading) }
+        guard new != words(), let data = try? JSONEncoder().encode(new) else { return }
+        storage.defaults.set(data, forKey: key)
     }
 }

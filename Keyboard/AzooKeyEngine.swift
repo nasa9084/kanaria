@@ -23,7 +23,7 @@ final class AzooKeyEngine: ConversionEngine {
     private let correcting: KanaKanjiConverter
     /// Created on the first request, so the dictionary is not loaded twice before anything is typed
     private var exactStorage: KanaKanjiConverter?
-    private var userDictionary: [DicdataElement]?
+    private var userDictionary: AzooKeyUserDictionary?
     private var zenzaiLogged = false
     /// For the Zenzai log: requests since the composition started, whether a part was committed just before,
     /// and how many first candidates were set aside as predictions since the last line about a real mismatch
@@ -61,7 +61,7 @@ final class AzooKeyEngine: ConversionEngine {
         let start = Date()
         let converter = KanaKanjiConverter.withDefaultDictionary()
         if let userDictionary {
-            converter.importDynamicUserDictionary(userDictionary)
+            converter.importDynamicUserDictionary(userDictionary.elements)
         }
         KeyboardLog.add("変換エンジン（打ったとおりの読み用）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         exactStorage = converter
@@ -76,7 +76,13 @@ final class AzooKeyEngine: ConversionEngine {
     }
 
     private func requestCandidates(_ composing: ComposingText, options: ConvertRequestOptions) -> [Candidate] {
-        Self.withoutUnwantedSymbols(candidates(composing, options: options), typed: composing.convertTarget)
+        let typed = composing.convertTarget
+        var result = Self.withoutUnwantedSymbols(candidates(composing, options: options), typed: typed)
+        if let userDictionary {
+            result = AzooKeyUserDictionary.withoutUnfinishedPredictions(result, typed: typed)
+            result = userDictionary.addingShortcuts(to: result, typed: typed)
+        }
+        return result
     }
 
     /// The converter's options for a request
@@ -287,17 +293,9 @@ final class AzooKeyEngine: ConversionEngine {
     }
 
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
-        let dicdata = Self.dicdata(for: entries)
-        userDictionary = dicdata
-        correcting.importDynamicUserDictionary(dicdata)
-        exactStorage?.importDynamicUserDictionary(dicdata)
-    }
-
-    /// The form passed to the converter. The part of speech is proper noun and the weight is the same as azooKey's own user dictionary (-5).
-    /// They appear as conversion candidates when exactly the reading is typed, and as prediction candidates when part of the reading is typed
-    static func dicdata(for entries: [UserDictionaryEntry]) -> [DicdataElement] {
-        UserDictionary.converterEntries(entries).map {
-            DicdataElement(word: $0.word, ruby: $0.katakanaReading, cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -5)
-        }
+        let dictionary = AzooKeyUserDictionary(entries)
+        userDictionary = dictionary
+        correcting.importDynamicUserDictionary(dictionary.elements)
+        exactStorage?.importDynamicUserDictionary(dictionary.elements)
     }
 }

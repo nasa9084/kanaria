@@ -24,18 +24,19 @@ src="$work/mozc/src"
 rm -rf "$src/kanaria"
 cp -R "$here/kanaria" "$src/kanaria"
 
-# The open-source tree is not set up for iOS in two places, so patch them (each patch is applied once):
-# the version file has no iOS platform, and iOS gets no branding macro (MOZC_BUILD)
+# Patches to the Mozc source (each patch is applied once).
+# The open-source tree is not set up for iOS in two places: the version file has no iOS platform, and iOS gets no
+# branding macro (MOZC_BUILD)
 patch() {
   python3 - "$src/$1" "$2" "$3" <<'PY'
 import sys
 path, old, new = sys.argv[1], sys.argv[2].replace("\\n", "\n"), sys.argv[3].replace("\\n", "\n")
-text = open(path).read()
+text = open(path, encoding="utf-8").read()
 if new in text:
     sys.exit(0)
 if text.count(old) != 1:
     sys.exit(f"{path}: the text to patch was not found once")
-open(path, "w").write(text.replace(old, new))
+open(path, "w", encoding="utf-8").write(text.replace(old, new))
 PY
 }
 patch base/BUILD.bazel \
@@ -44,6 +45,18 @@ patch base/BUILD.bazel \
 patch BUILD.bazel \
   '        ios = [\n        ],\n        linux = [\n            "GOOGLE_JAPANESE_INPUT_BUILD",' \
   '        ios = [\n            "MOZC_BUILD",\n        ],\n        linux = [\n            "GOOGLE_JAPANESE_INPUT_BUILD",'
+
+# IosEngine::ImportUserDictionary drops the part of speech (every word but 顔文字 becomes 品詞なし), so verbs and adjectives
+# would not inflect. Take the names in user_pos.def; an unknown one is still 品詞なし
+patch ios/ios_engine.cc \
+  '#include "data_manager/data_manager.h"\n' \
+  '#include "data_manager/data_manager.h"\n#include "dictionary/user_pos.h"\n'
+patch ios/ios_engine.cc \
+  '        entry->set_pos(user_dictionary::UserDictionary::NO_POS);\n' \
+  '        const auto pos = dictionary::UserPos::ToPosType(fields[2]);\n        entry->set_pos(user_dictionary::UserDictionary::PosType_IsValid(pos)\n                           ? pos\n                           : user_dictionary::UserDictionary::NO_POS);\n'
+patch ios/BUILD.bazel \
+  '        "//data_manager",\n        "//engine",\n' \
+  '        "//data_manager",\n        "//dictionary:user_pos",\n        "//engine",\n'
 
 # ios_engine is visible only inside Mozc's own package, so visibility is not checked
 common=(--noenable_platform_specific_config --config=compiler_gcc_like --config=release_build --nocheck_visibility)

@@ -174,8 +174,8 @@ final class DataCopy: ObservableObject {
 
     // MARK: - Settings, snippets and words
 
-    /// The user's own values in an App Group: everything under "keyboard." except the log's state and the markers of the
-    /// procedures between an app and its keyboard
+    /// The user's own values in an App Group: everything under "keyboard." except the log's state, the markers of the
+    /// procedures between an app and its keyboard, and the copy of iOS's user dictionary (each keyboard gets it itself)
     struct Settings {
         var values: [String: Any]
 
@@ -187,7 +187,7 @@ final class DataCopy: ObservableObject {
 
     static func isSetting(_ key: String) -> Bool {
         key.hasPrefix("keyboard.")
-            && !["keyboard.log.", "keyboard.learningReset", LearningTransfer.keyPrefix].contains { key.hasPrefix($0) }
+            && !["keyboard.log.", "keyboard.learningReset", LearningTransfer.keyPrefix, SystemUserDictionaryStore.key].contains { key.hasPrefix($0) }
     }
 
     static func settings(in defaults: UserDefaults) -> Settings {

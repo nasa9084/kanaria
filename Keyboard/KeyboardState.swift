@@ -400,8 +400,13 @@ final class KeyboardState: ObservableObject {
 
     /// Set the words iOS gave (requestSupplementaryLexicon) and put them into the conversion engine with the app's words
     func setSystemLexicon(_ pairs: [(input: String, word: String)]) {
+        let hasFullAccess = hasFullAccessOverride ?? (controller?.hasFullAccess == true)
         Self.converterQueue.async { [weak self] in
             Self.systemLexicon = pairs
+            // For the app's list of words. Without Full Access the keyboard cannot write to the App Group
+            if hasFullAccess {
+                SystemUserDictionaryStore.save(UserDictionary.systemEntries(pairs))
+            }
             self?.syncUserDictionaryOnQueue()
         }
     }
@@ -416,7 +421,7 @@ final class KeyboardState: ObservableObject {
     private func syncUserDictionaryOnQueue() {
         guard let converter = converterStorage else { return }
         let entries = Self.combinedUserDictionary(app: Self.userDictionary, system: Self.systemLexicon)
-        let keys = entries.map { "\($0.reading)\t\($0.word)" }
+        let keys = entries.map { "\($0.reading)\t\($0.word)\t\($0.partOfSpeech.rawValue)" }
         guard Self.importedUserDictionary != keys else { return }
         converter.setUserDictionary(entries)
         Self.importedUserDictionary = keys

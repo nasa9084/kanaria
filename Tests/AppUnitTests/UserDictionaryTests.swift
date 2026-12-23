@@ -395,3 +395,69 @@ final class SystemUserDictionaryTests: XCTestCase {
         XCTAssertEqual(UserDictionary.systemEntries(many).count, UserDictionary.maxEntries)
     }
 }
+
+/// The part of speech of a registered word
+final class PartOfSpeechTests: XCTestCase {
+    func testVerbsAndAdjectivesMustBeInTheDictionaryForm() {
+        func result(_ word: String, _ reading: String, _ partOfSpeech: PartOfSpeech) -> Result<UserDictionaryEntry, UserDictionary.ValidationError> {
+            UserDictionary.validate(word: word, reading: reading, partOfSpeech: partOfSpeech, existing: [])
+        }
+        XCTAssertEqual(try? result("ググる", "ググル", .godanVerb).get().partOfSpeech, .godanVerb, "よみはひらがなに直してから比べる")
+        for (word, reading) in [("ググ", "ぐぐ"), ("ググル", "ぐぐる"), ("る", "る"), ("エモい", "えもい")] {
+            if case .failure(.notVerbForm) = result(word, reading, .godanVerb) { continue }
+            XCTFail("\(word)は動詞にできない")
+        }
+        if case .success = result("書く", "かく", .ichidanVerb) { XCTFail("一段は「る」だけ") }
+        XCTAssertNotNil(try? result("エモい", "えもい", .adjective).get())
+        if case .failure(.notAdjectiveForm) = result("エモ", "えも", .adjective) {} else { XCTFail("「い」で終わらない") }
+    }
+
+    func testVerbClass() {
+        XCTAssertFalse(PartOfSpeech.isVerbClassAmbiguous(reading: "ぐぐる"))
+        XCTAssertFalse(PartOfSpeech.isVerbClassAmbiguous(reading: "かく"))
+        XCTAssertEqual(PartOfSpeech.verbClass(reading: "ぐぐる"), .godanVerb)
+        XCTAssertTrue(PartOfSpeech.isVerbClassAmbiguous(reading: "もえる"))
+        XCTAssertEqual(PartOfSpeech.verbClass(reading: "もえる"), .ichidanVerb)
+        XCTAssertTrue(PartOfSpeech.isVerbClassAmbiguous(reading: "ちきる"))
+        XCTAssertEqual(PartOfSpeech.verbClass(reading: "ちきる"), .godanVerb)
+    }
+
+    func testExamples() {
+        XCTAssertEqual(PartOfSpeech.godanVerb.examples(word: "ググる", reading: "ぐぐる"), ["ググらない", "ググった", "ググれば"])
+        XCTAssertEqual(PartOfSpeech.godanVerb.examples(word: "泳ぐ", reading: "およぐ"), ["泳がない", "泳いだ", "泳げば"])
+        XCTAssertEqual(PartOfSpeech.ichidanVerb.examples(word: "萌える", reading: "もえる"), ["萌えない", "萌えた", "萌えれば"])
+        XCTAssertEqual(PartOfSpeech.adjective.examples(word: "エモい", reading: "えもい"), ["エモくない", "エモかった", "エモければ"])
+        XCTAssertEqual(PartOfSpeech.noun.examples(word: "エモい", reading: "えもい"), [])
+    }
+
+    func testSavedAndRead() throws {
+        let entries = PartOfSpeech.allCases.map { UserDictionaryEntry(word: "\($0)る", reading: "ぐぐる", partOfSpeech: $0) }
+        let read = UserDictionary.decode(try XCTUnwrap(UserDictionary.encode(entries)))
+        // The word ends in る, so it cannot be an adjective: read as a noun
+        XCTAssertEqual(read.map(\.partOfSpeech), PartOfSpeech.allCases.map { $0 == .adjective ? .noun : $0 })
+    }
+
+    func testOldAndNewerFilesAreRead() {
+        let json = """
+        {"version":1,"entries":[
+          {"id":"\(UUID().uuidString)","word":"札幌","reading":"さっぽろ"},
+          {"id":"\(UUID().uuidString)","word":"函館","reading":"はこだて","partOfSpeech":"unknown"},
+          {"id":"\(UUID().uuidString)","word":"小樽","reading":"おたる","partOfSpeech":"placeName"}
+        ]}
+        """
+        XCTAssertEqual(UserDictionary.decode(Data(json.utf8)).map(\.partOfSpeech), [.noun, .noun, .placeName])
+    }
+
+    func testBackupKeepsThePartOfSpeech() throws {
+        UserDictionaryStore.save([
+            UserDictionaryEntry(word: "ググる", reading: "ぐぐる", partOfSpeech: .godanVerb),
+            UserDictionaryEntry(word: "札幌", reading: "さっぽろ"),
+        ])
+        defer { UserDictionaryStore.save([]) }
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.userDictionary?.map(\.partOfSpeech), ["godanVerb", nil])
+        UserDictionaryStore.save([])
+        read.apply()
+        XCTAssertEqual(UserDictionaryStore.load().map(\.partOfSpeech), [.godanVerb, .noun])
+    }
+}

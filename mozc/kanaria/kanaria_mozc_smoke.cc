@@ -1,9 +1,12 @@
 // Checks the C interface on the build machine: converts a few readings with mozc.data and prints the candidates.
 // Usage: kanaria_mozc_smoke <mozc.data> <profile directory>
+#include <chrono>
 #include <cstdio>
 #include <initializer_list>
 #include <string>
 #include <string_view>
+#include <thread>
+#include <utility>
 
 #include "kanaria/kanaria_mozc.h"
 
@@ -120,18 +123,49 @@ int main(int argc, char **argv) {
   check("toggle table", {{"、、", "。", true}, {"かかく", "菊", true}});
   kanaria_mozc_set_toggle_table(mozc, false);
   check("toggle table off again", {{"かかく", "価格", true}});
-  if (!kanaria_mozc_set_user_dictionary(mozc, "かなりあ\tKanaria\t名詞\n")) {
+  // The part of speech has to reach Mozc: verbs and adjectives inflect. The words are made up, so nothing but the user
+  // dictionary gives them. Mozc loads the dictionary on another thread, so wait for it
+  if (!kanaria_mozc_set_user_dictionary(mozc,
+                                        "かなりあ\tKanaria\t品詞なし\n"
+                                        "もちょる\t模猪る\t動詞ラ行五段\n"
+                                        "ぬぽえる\t塗穂得る\t動詞一段\n"
+                                        "ぴろもい\t比呂模い\t形容詞\n"
+                                        "ぽにょせ\t穂丹世\t人名\n"
+                                        "よろ\tよろしくお願いします\t短縮よみ\n")) {
     std::fprintf(stderr, "user dictionary failed\n");
     ++failures;
   }
-  KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, "かなりあ");
-  bool found = false;
-  for (int i = 0; i < candidates.count; ++i) {
-    found = found || std::string_view(candidates.items[i].value) == "Kanaria";
+  for (const auto &[reading, word] : std::initializer_list<std::pair<const char *, const char *>>{
+           {"かなりあ", "Kanaria"},
+           {"もちょった", "模猪った"},
+           {"もちょらない", "模猪らない"},
+           {"ぬぽえない", "塗穂得ない"},
+           {"ぴろもかった", "比呂模かった"},
+           {"ぽにょせさん", "穂丹世さん"},
+           {"よろ", "よろしくお願いします"},
+       }) {
+    bool found = false;
+    for (int attempt = 0; attempt < 50 && !found; ++attempt) {
+      if (attempt > 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      }
+      KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
+      for (int i = 0; i < candidates.count; ++i) {
+        found = found || std::string_view(candidates.items[i].value) == word;
+      }
+      if (!found && attempt == 49) {
+        for (int i = 0; i < candidates.count && i < 8; ++i) {
+          std::printf("  %d. %s\n", candidates.items[i].id, candidates.items[i].value);
+        }
+      }
+      kanaria_mozc_free_candidates(candidates);
+      kanaria_mozc_reset(mozc);
+    }
+    std::printf("user dictionary: %s %s %s\n", reading, found ? "has" : "does NOT have", word);
+    if (!found) {
+      ++failures;
+    }
   }
-  std::printf("user dictionary word %s\n", found ? "found" : "NOT found");
-  kanaria_mozc_free_candidates(candidates);
-  kanaria_mozc_reset(mozc);
   kanaria_mozc_destroy(mozc);
   return failures == 0 ? 0 : 1;
 }
