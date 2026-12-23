@@ -191,13 +191,21 @@ final class KeyboardState: ObservableObject {
         return converter
     }
 
-    /// Create the conversion engine chosen in the settings. If Mozc cannot start (no data in this build), azooKey is used
+    /// Makes an engine that Kanaria does not have (set only in Kanaria Dev and tests). nil: it could not start
+    static var makeAdditionalEngine: ((KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine)?)?
+
+    /// Create the conversion engine chosen in the settings. If it cannot start (no data in this build), azooKey is used
     private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
         if kind == .mozc {
             if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory, usesToggleTable: KeyboardSettings.mozcToggleTable) {
                 return (mozc, .mozc)
             }
             KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
+        } else if kind == .syrinx {
+            if let syrinx = makeAdditionalEngine?(kind) {
+                return (syrinx, .syrinx)
+            }
+            KeyboardLog.add("Syrinx を使えなかったので azooKey を使う")
         }
         return (AzooKeyEngine(learningDirectory: learningDirectory), .azooKey)
     }
@@ -1491,7 +1499,10 @@ final class KeyboardState: ObservableObject {
         let work = { [weak self] in
             guard let self, self.candidateRequests.isLatest(generation) else { return }
             let start = Date()
-            var results = self.converter.candidates(for: target, request: request)
+            let converter = self.converter
+            let conversionStart = Date()
+            var results = converter.candidates(for: target, request: request)
+            Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.engineKind)
             if halfWidth {
                 results = HalfWidthKatakana.adding(to: results, reading: target.convertTarget)
             }
