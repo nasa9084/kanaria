@@ -114,6 +114,23 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
     }
 }
 
+final class SlowConversionsTests: XCTestCase {
+    func testReportsTheSlowestOfABatch() throws {
+        var conversions = SlowConversions()
+        var line: String?
+        for index in 1...SlowConversions.batch {
+            XCTAssertNil(line)
+            let start = SlowConversions.Usage(time: Double(index), cpu: 0, reads: 0, faults: 0)
+            let end = SlowConversions.Usage(time: Double(index) + Double(index) / 1000, cpu: 0.002, reads: 1, faults: 3)
+            line = conversions.add(length: index, from: start, to: end)
+        }
+        let reported = try XCTUnwrap(line)
+        XCTAssertTrue(
+            reported.hasPrefix("syrinx の遅い変換: 100文字 100.0ms（CPU 2.0ms、読み込み1、フォールト3、間隔0.9秒）、99文字 99.0ms"), reported)
+        XCTAssertFalse(reported.contains("95文字"))
+    }
+}
+
 final class ConversionTimesTests: XCTestCase {
     func testReportsEveryBatchForOneEngine() {
         var times = ConversionTimes()

@@ -342,6 +342,28 @@ enum KeyboardSettings {
         }
     }
 
+    private static let flickSymbolsKey = "flickSymbols"
+
+    /// The symbols on the flicks of the kana and QWERTY letter keys (only the changed places are stored)
+    static var flickSymbols: FlickSymbols {
+        get { FlickSymbols(changes: storage.decode([String: String].self, flickSymbolsKey) ?? [:]) }
+        set {
+            if newValue.changes.isEmpty {
+                storage.defaults.removeObject(forKey: storage.key(flickSymbolsKey))
+            } else {
+                storage.encode(newValue.changes, flickSymbolsKey)
+            }
+        }
+    }
+
+    private static let flickSymbolHintsKey = "flickSymbolHints"
+
+    /// Show the symbols entered by flicking small on the kana and QWERTY letter keys (off unless turned on)
+    static var flickSymbolHints: Bool {
+        get { storage.defaults.bool(forKey: storage.key(flickSymbolHintsKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(flickSymbolHintsKey)) }
+    }
+
     private static let functionKeyLayoutKey = "functionKeyLayout"
 
     /// Where the function keys are (only the keyboards with moved keys are stored)

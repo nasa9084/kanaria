@@ -394,6 +394,19 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(state.symbolLayout[.init(page: 0, row: 1, column: 0)].center, "+")
     }
 
+    func testReloadSettingsPicksUpFlickSymbols() {
+        defer {
+            KeyboardSettings.flickSymbols = FlickSymbols()
+            KeyboardSettings.flickSymbolHints = false
+        }
+        XCTAssertFalse(state.flickSymbolHints)
+        KeyboardSettings.flickSymbols = FlickSymbols(changes: ["kana/や/1": "("])
+        KeyboardSettings.flickSymbolHints = true
+        state.reloadSettings()
+        XCTAssertEqual(state.flickSymbols.labels(["や", "「", "ゆ", "」", "よ"], page: .kana)[1], "(")
+        XCTAssertTrue(state.flickSymbolHints)
+    }
+
     func testReloadSettingsPicksUpFunctionKeyLayout() {
         defer { KeyboardSettings.functionKeyLayout = FunctionKeyLayout() }
         XCTAssertEqual(state.functionKeyLayout, FunctionKeyLayout())
@@ -580,10 +593,115 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         let menu = SnippetMenuModel()
         menu.show(key: CGRect(x: 6, y: 210, width: 48, height: 48), minX: 0, maxX: 400)
         XCTAssertTrue(menu.isVisible)
-        XCTAssertEqual(menu.snippets.map(\.text), (1...6).map { "定型文\($0)" })
+        XCTAssertEqual(menu.items, SnippetStore.load().prefix(6).map { .snippet($0) })
         menu.hide()
         XCTAssertFalse(menu.isVisible)
-        XCTAssertNil(menu.hovered)
+        XCTAssertEqual(menu.hover, SnippetMenuHover())
+    }
+
+    func testSnippetMenuPutsCategoriesAboveOtherSnippets() {
+        let snippets = [Snippet(text: "a")] + (1...7).map { Snippet(text: "仕事\($0)", category: "仕事") }
+            + (1...5).map { Snippet(text: "他\($0)") } + [Snippet(text: "b", category: "家")]
+        let items = SnippetMenuItem.items(from: snippets)
+        XCTAssertEqual(items, [
+            .category("仕事", Array(snippets[1...6])), .category("家", [snippets[13]]),
+            .snippet(snippets[0]), .snippet(snippets[8]), .snippet(snippets[9]), .snippet(snippets[10]),
+        ])
+    }
+
+    /// The menu of a globe key in the bottom left corner: 仕事 (3 snippets), 家 (1), then あ and い in no category
+    private func categoryMenu(key: CGRect = CGRect(x: 6, y: KeyboardView.totalHeight - 54, width: 48, height: 48)) -> SnippetMenuModel {
+        SnippetStore.save([
+            Snippet(text: "仕事1", category: "仕事"), Snippet(text: "仕事2", category: "仕事"), Snippet(text: "仕事3", category: "仕事"),
+            Snippet(text: "家1", category: "家"), Snippet(text: "あ"), Snippet(text: "い"),
+        ])
+        let menu = SnippetMenuModel()
+        menu.show(key: key, minX: 0, maxX: 400)
+        return menu
+    }
+
+    /// Move over points: the distance from the key's side of the list, and the row (of 4) in the first list
+    private func slide(_ menu: SnippetMenuModel, _ points: (CGFloat, CGFloat)...) {
+        let frame = SnippetMenuLayout.frame(area: menu.area, rows: 4)
+        for (distance, row) in points {
+            menu.hover(at: CGPoint(
+                x: menu.area.isLeftOfKey ? frame.maxX - distance : frame.minX + distance,
+                y: frame.minY + (row + 0.5) * SnippetMenuLayout.rowHeight
+            ))
+        }
+    }
+
+    func testSlidingIntoACategorySelectsItsSnippets() {
+        // The same to the right of a key on the left, and to the left of a key on the right
+        for x: CGFloat in [6, 346] {
+            let menu = categoryMenu(key: CGRect(x: x, y: KeyboardView.totalHeight - 54, width: 48, height: 48))
+            XCTAssertEqual(menu.area.isLeftOfKey, x > 200)
+            slide(menu, (20, 3))
+            XCTAssertEqual(menu.selection?.text, "い")
+            XCTAssertNil(menu.openCategory)
+            // On the category's row it opens, but lifting there enters nothing
+            slide(menu, (20, 0))
+            XCTAssertEqual(menu.openCategory?.snippets.map(\.text), ["仕事1", "仕事2", "仕事3"])
+            XCTAssertNil(menu.selection)
+            slide(menu, (200, 0))
+            XCTAssertEqual(menu.selection?.text, "仕事1")
+            slide(menu, (200, 2))
+            XCTAssertEqual(menu.selection?.text, "仕事3")
+            // Back to the key's side: the row under the finger again
+            slide(menu, (60, 2))
+            XCTAssertEqual(menu.selection?.text, "あ")
+            slide(menu, (-10, 2))
+            XCTAssertNil(menu.selection)
+            XCTAssertNil(menu.openCategory)
+        }
+    }
+
+    /// A diagonal way from a category to its lower snippets crosses other rows without closing it
+    func testDiagonalWayIntoACategoryKeepsItOpen() {
+        let menu = categoryMenu()
+        slide(menu, (20, 0), (80, 1), (110, 1.4))
+        XCTAssertEqual(menu.hover, SnippetMenuHover(row: 0))
+        slide(menu, (160, 2))
+        XCTAssertEqual(menu.selection?.text, "仕事3")
+        // Straight down goes to the next rows
+        let other = categoryMenu()
+        slide(other, (20, 0), (22, 1))
+        XCTAssertEqual(other.openCategory?.snippets.map(\.text), ["家1"])
+        slide(other, (22, 2))
+        XCTAssertEqual(other.selection?.text, "あ")
+    }
+
+    /// Going up on the far side passes the categories; a category is entered only by moving on away from the key
+    func testGoingUpOnTheFarSideDoesNotEnterACategory() {
+        let menu = categoryMenu()
+        slide(menu, (200, 3), (200, 2), (200, 1))
+        XCTAssertEqual(menu.hover, SnippetMenuHover(row: 1))
+        slide(menu, (205, 0))
+        XCTAssertEqual(menu.hover, SnippetMenuHover(row: 0))
+        XCTAssertNil(menu.selection)
+        slide(menu, (235, 0))
+        XCTAssertEqual(menu.selection?.text, "仕事1")
+        // A quick slide straight from the key counts from the key
+        let quick = categoryMenu()
+        slide(quick, (200, 1))
+        XCTAssertEqual(quick.selection?.text, "家1")
+    }
+
+    /// An open category starts at its row, and moves up when it does not fit below
+    func testCategoryContentsStayInTheKeyboard() {
+        let menu = categoryMenu()
+        let list = SnippetMenuLayout.frame(area: menu.area, rows: 4)
+        func contents(rows: Int, row: Int) -> CGRect {
+            SnippetMenuLayout.contentFrame(
+                area: menu.area, rows: rows, categoryRow: row, listRows: 4, keyboardHeight: KeyboardView.totalHeight
+            )
+        }
+        XCTAssertEqual(contents(rows: 2, row: 1).minY, list.minY + SnippetMenuLayout.rowHeight)
+        XCTAssertEqual(contents(rows: 2, row: 1).maxX, list.maxX)
+        XCTAssertEqual(contents(rows: 2, row: 1).minX, list.minX + SnippetMenuLayout.categoryWidth(area: menu.area))
+        let tall = contents(rows: SnippetMenuLayout.maxRows, row: 3)
+        XCTAssertGreaterThanOrEqual(tall.minY, KeyboardView.padding)
+        XCTAssertLessThanOrEqual(tall.maxY, KeyboardView.totalHeight - KeyboardView.padding)
     }
 
     func testSnippetMenuRowUnderFinger() {
@@ -712,7 +830,8 @@ final class QwertyFlickDigitsSettingTests: KeyboardStateTestCase {
     }
 
     func testDigitsMatchTheTopRow() {
-        XCTAssertEqual(QwertyKeys.topRowDigits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+        let digits = "qwertyuiop".map { FlickSymbols.qwertyOriginal(key: String($0), digits: true, uppercase: false)[4] }
+        XCTAssertEqual(digits, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
     }
 }
 
@@ -731,20 +850,31 @@ final class QwertyFlickUppercaseTests: KeyboardStateTestCase {
         XCTAssertTrue(state.qwertyFlickUppercase)
     }
 
-    func testLetterFlickLabels() {
-        // Off and no digit: a plain letter key
-        XCTAssertNil(QwertyKeys.letterFlicks(label: "a", key: "a", digit: nil, uppercase: false))
-        XCTAssertEqual(QwertyKeys.letterFlicks(label: "a", key: "a", digit: nil, uppercase: true), ["a", "", "A", "", ""])
-        XCTAssertEqual(QwertyKeys.letterFlicks(label: "q", key: "q", digit: "1", uppercase: true), ["q", "", "Q", "", "1"])
-        XCTAssertEqual(QwertyKeys.letterFlicks(label: "q", key: "q", digit: "1", uppercase: false), ["q", "", "", "", "1"])
-        // Not a letter: no uppercase
-        XCTAssertNil(QwertyKeys.letterFlicks(label: ",", key: ",", digit: nil, uppercase: true))
+    private func labels(_ key: String, _ changes: [String: String] = [:], digits: Bool = false, uppercase: Bool = false, isShifted: Bool = false) -> [String] {
+        QwertyKeys.letterLabels(
+            key: key, symbols: FlickSymbols(changes: changes), digits: digits, uppercase: uppercase, isShifted: isShifted
+        )
     }
 
-    func testLetterFlickText() {
-        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "a", key: "a", digit: nil), "a")
-        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "A", key: "a", digit: nil), "A")
-        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "1", key: "q", digit: "1"), "1")
+    func testLetterLabels() {
+        // Nothing turned on: a plain letter key
+        XCTAssertEqual(labels("a"), ["a", "", "", "", ""])
+        XCTAssertEqual(labels("a", uppercase: true), ["a", "", "A", "", ""])
+        XCTAssertEqual(labels("q", digits: true, uppercase: true), ["q", "", "Q", "", "1"])
+        XCTAssertEqual(labels("p", digits: true), ["p", "", "", "", "0"])
+        // Not a letter: no uppercase
+        XCTAssertEqual(labels(",", digits: true, uppercase: true), [",", "", "", "", ""])
+        // Symbols chosen in the settings; the letters among them follow the shift
+        XCTAssertEqual(labels("q", ["qwerty/q/1": "@", "qwerty/q/4": "é"], digits: true, isShifted: true), ["Q", "@", "", "", "É"])
+    }
+
+    func testLetterHint() {
+        let changed = labels("q", ["qwerty/q/1": "@"], digits: true, uppercase: true)
+        XCTAssertEqual(QwertyKeys.letterHint(changed, showsSymbols: false, digits: true), "1", "オフでも数字は今までどおり出す")
+        XCTAssertEqual(QwertyKeys.letterHint(changed, showsSymbols: true, digits: true), "@1")
+        XCTAssertNil(QwertyKeys.letterHint(labels("q", ["qwerty/q/4": "!"], digits: true), showsSymbols: false, digits: true))
+        XCTAssertNil(QwertyKeys.letterHint(labels("."), showsSymbols: false, digits: true))
+        XCTAssertEqual(QwertyKeys.letterHint(labels("."), showsSymbols: true, digits: true), ",:;")
     }
 
     func testUppercaseLetterUsesUpAOneLetterShift() {

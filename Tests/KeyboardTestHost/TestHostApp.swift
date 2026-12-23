@@ -55,6 +55,13 @@ enum TestSettings {
             try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
         }
         KeyboardSettings.symbolLayout = SymbolLayout(changes: symbolChanges ?? [:])
+        // FLICK_SYMBOLS: the changed flicks of the kana and QWERTY letter keys (FlickSymbols.changes as JSON).
+        // FLICK_SYMBOL_HINTS=1: show the symbols small on the keys
+        let flickChanges = environment["FLICK_SYMBOLS"].flatMap {
+            try? JSONDecoder().decode([String: String].self, from: Data($0.utf8))
+        }
+        KeyboardSettings.flickSymbols = FlickSymbols(changes: flickChanges ?? [:])
+        KeyboardSettings.flickSymbolHints = environment["FLICK_SYMBOL_HINTS"] == "1"
         // FUNCTION_KEYS: the places of the function keys (FunctionKeyLayout.changes as JSON)
         let functionKeyChanges = environment["FUNCTION_KEYS"].flatMap {
             try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
@@ -76,10 +83,11 @@ enum TestSettings {
         // DELETE_FLICK_DISTANCE: the delete key's line-delete distance (its per-key setting)
         KeyboardSettings.deleteFlickDistance =
             environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
-        // SNIPPETS: snippets (separated by |, newlines written as ⏎)
-        let snippets = environment["SNIPPETS"].map {
-            $0.split(separator: "|").map { Snippet(text: $0.replacingOccurrences(of: "⏎", with: "\n")) }
-        } ?? []
+        // SNIPPETS: snippets (separated by |, newlines written as ⏎, in a category: "category>text")
+        let snippets = (environment["SNIPPETS"] ?? "").replacingOccurrences(of: "⏎", with: "\n").split(separator: "|").map { item -> Snippet in
+            let parts = item.split(separator: ">", maxSplits: 1).map(String.init)
+            return parts.count == 2 ? Snippet(text: parts[1], category: parts[0]) : Snippet(text: parts[0])
+        }
         SnippetStore.save(snippets)
     }
 }
@@ -187,6 +195,16 @@ struct HostContent: View {
                 state.hasFullAccessOverride = true
             }
             state.reloadSettings()
+            // SNIPPET_MENU="x,y x,y": open the snippet list from a globe key in the bottom left and move the finger over these
+            // points (for a screenshot, which cannot be taken while a UI test holds a finger down)
+            if let points = environment["SNIPPET_MENU"] {
+                let menu = state.snippetMenu
+                menu.show(key: CGRect(x: 4, y: state.keyboardHeight - 54, width: 60, height: 50), minX: 0, maxX: UIScreen.main.bounds.width)
+                for point in points.split(separator: " ") {
+                    let values = point.split(separator: ",").compactMap { Double($0) }
+                    menu.hover(at: CGPoint(x: values[0], y: values[1]))
+                }
+            }
         }
     }
 

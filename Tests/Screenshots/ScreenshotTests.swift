@@ -33,6 +33,9 @@ final class ScreenshotTests: XCTestCase {
         takeWidthScreenshot(host: host, name: "outer-flick", ["LAYOUT": "flick", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "flick-あ")
         takeWidthScreenshot(host: host, name: "outer-qwerty", ["LAYOUT": "qwerty", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "key-q")
 
+        // The snippet list with an open category (for checking)
+        takeSnippetMenuScreenshot(host: host)
+
         // 3. Snippets registered in the app
         app.launch()
         let snippets = app.buttons["定型文"].firstMatch
@@ -53,6 +56,8 @@ final class ScreenshotTests: XCTestCase {
 
         // The arranged QWERTY symbols, on the keyboard and in the settings. For checking, like the other key looks
         takeSymbolLayoutScreenshots(host: host)
+        // The symbols on the flicks, shown on the keys
+        takeFlickSymbolScreenshots(host: host)
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
         takeWideScreenSettingsScreenshot()
@@ -74,6 +79,20 @@ final class ScreenshotTests: XCTestCase {
         snapshot("wide-settings")
         app.terminate()
         app.launchEnvironment["SIMULATOR_MODEL_IDENTIFIER"] = nil
+    }
+
+    private func takeSnippetMenuScreenshot(host: XCUIApplication) {
+        host.launchEnvironment = [
+            "SCREENSHOT": "1", "LAYOUT": "flick",
+            "SNIPPETS": "仕事>お世話になっております。|仕事>よろしくお願いいたします。|仕事>承知しました。|家>今から帰ります|おはようございます|ありがとうございます",
+            // Onto the first category's row, then into its second snippet
+            "SNIPPET_MENU": "90,125 250,160",
+        ]
+        host.launch()
+        XCTAssertTrue(element("flick-あ", in: host).waitForExistence(timeout: 60), "テスト用アプリのキーボードが出ない")
+        sleep(1)
+        snapshot("snippets-flick")
+        host.terminate()
     }
 
     private func takeFunctionKeyScreenshots(host: XCUIApplication) {
@@ -100,6 +119,37 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "左右を入れ替えたキーボードが出ない")
             sleep(1)
             snapshot("mirrored-\(layout)")
+            host.terminate()
+        }
+    }
+
+    private func takeFlickSymbolScreenshots(host: XCUIApplication) {
+        app.launch()
+        let link = element("flick-symbols")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        sleep(1)
+        link.tap()
+        let key = element("flick-symbol-key-や")
+        XCTAssertTrue(key.waitForExistence(timeout: 15), "フリックの記号の画面が出ない")
+        key.tap()
+        sleep(1)
+        snapshot("hints-settings")
+        app.segmentedControls["flick-symbols-page"].buttons["QWERTY"].tap()
+        element("flick-symbol-key-q").tap()
+        sleep(1)
+        snapshot("hintsq-settings")
+        app.terminate()
+
+        let symbols = ##"{"kana/や/1": "（", "kana/や/3": "）", "qwerty/q/1": "@", "qwerty/w/1": "#", "qwerty/w/3": "&", "##
+            + ##""qwerty/m/1": "(", "qwerty/m/2": "[", "qwerty/m/3": ")", "qwerty/m/4": "]"}"##
+        for (layout, key) in [("flick", "flick-あ"), ("qwerty", "key-q")] {
+            host.launchEnvironment = [
+                "SCREENSHOT": "1", "LAYOUT": layout, "FLICK_SYMBOLS": symbols, "FLICK_SYMBOL_HINTS": "1", "QWERTY_FLICK_DIGITS": "1",
+            ]
+            host.launch()
+            XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "記号を出したキーボードが出ない")
+            sleep(1)
+            snapshot("hints-\(layout)")
             host.terminate()
         }
     }

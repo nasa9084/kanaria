@@ -440,6 +440,20 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForCommitted(",:;|")
     }
 
+    /// Symbols put on the letters' flicks in the settings, with one of the "." key's removed
+    func testChosenFlickSymbols() {
+        let symbols = #"{"qwerty/q/1": "@", "qwerty/g/3": "→", "qwerty/g/4": "x", "qwerty/./1": ""}"#
+        launch(settings: ["LAYOUT": "qwerty", "FLICK_SYMBOLS": symbols, "FLICK_SYMBOL_HINTS": "1"], waitFor: "key-q")
+        // The key at the left end, flicked toward the edge of the screen
+        flick("key-q", dx: -18)
+        flick("key-g", dx: 40)
+        flick("key-g", dy: 40)
+        element("key-g").tap()
+        flick("flick-.", dx: -40)
+        flick("flick-.", dy: 40)
+        waitForCommitted("@→xg.;|")
+    }
+
     func testEmojiNameCompletion() {
         launchQwerty()
         flick("flick-.", dy: -40)
@@ -553,6 +567,17 @@ final class KeyboardSnippetUITests: KeyboardUITestCase {
         start.press(forDuration: 0.8)
         XCTAssertFalse(wait(for: element("committed"), "label != %@", "C:|", timeout: 1))
         XCTAssertTrue(element("flick-あ").exists, "長押しで配列が切り替わった")
+    }
+
+    /// A category opens beside the list, and its snippet is entered by sliding on into it
+    func testSlideIntoCategory() {
+        launch(settings: ["SNIPPETS": "仕事>お世話に|仕事>以上です|おはよう"])
+        let start = element("globe").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(
+            forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: 230, dy: -38)),
+            withVelocity: 200, thenHoldForDuration: 0.3
+        )
+        waitForCommitted("お世話に|")
     }
 
     func testQwertyGlobeLongPressAlsoOpensSnippets() {
