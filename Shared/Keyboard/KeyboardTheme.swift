@@ -125,6 +125,12 @@ struct ThemeColor: Equatable {
         contrast("FFFFFF", surface) > contrast("000000", surface) ? "FFFFFF" : "000000"
     }
 
+    /// On an accent color: white wherever it can be read (WCAG asks for 3:1 for large text), as on the standard keyboard.
+    /// Black on a strong color looks dull even where its contrast is a little higher
+    static func accentText(on accent: String) -> String {
+        contrast("FFFFFF", accent) >= 3 ? "FFFFFF" : "000000"
+    }
+
     static func contrast(_ a: String, _ b: String) -> Double {
         (ThemeColor(hex: a) ?? white).contrast(with: ThemeColor(hex: b) ?? white)
     }

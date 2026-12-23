@@ -63,7 +63,7 @@ struct ThemePreview: View {
         let isConfirm = label == "確定"
         let isUnfilled = isFunction && !isConfirm && style == .outline
         let surface = isConfirm ? colors.accent : isUnfilled ? colors.background : isFunction ? colors.functionKey : colors.key
-        let text = isConfirm && theme == nil ? "FFFFFF" : isConfirm ? ThemeColor.readableText(on: surface) : colors.text(on: surface)
+        let text = isConfirm && theme == nil ? "FFFFFF" : isConfirm ? ThemeColor.accentText(on: surface) : colors.text(on: surface)
         let shape = RoundedRectangle(cornerRadius: style == .outline ? 7 : 9, style: .continuous)
         let opacity = isConfirm ? 1 : theme?.keyOpacity ?? 1
         return shape

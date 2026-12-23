@@ -125,7 +125,7 @@ struct KeyMetrics: Equatable {
         secondaryTextColor = textColor.opacity(0.6)
         functionTextColor = Color(hex: functionText)
         // Not the theme's own text color: that is chosen for the keys
-        accentTextColor = Color(hex: ThemeColor.readableText(on: colors.accent))
+        accentTextColor = Color(hex: ThemeColor.accentText(on: colors.accent))
         backgroundTextColor = Color(hex: backgroundText)
         panelColor = Color(hex: colors.background)
         panelItemColor = Color(hex: colors.key)

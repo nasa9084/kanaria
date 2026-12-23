@@ -38,7 +38,7 @@ final class ThemeTests: XCTestCase {
                 for surface in [colors.background, colors.key, colors.functionKey] {
                     XCTAssertGreaterThan(ThemeColor.contrast(colors.text(on: surface), surface), 7, "\(theme.name) \(surface)")
                 }
-                XCTAssertGreaterThan(ThemeColor.contrast(colors.text(on: colors.accent), colors.accent), 4.5, "\(theme.name) \(colors.accent)")
+                XCTAssertGreaterThanOrEqual(ThemeColor.contrast(ThemeColor.accentText(on: colors.accent), colors.accent), 3, "\(theme.name) \(colors.accent)")
             }
         }
     }
