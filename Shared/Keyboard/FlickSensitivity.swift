@@ -87,7 +87,7 @@ enum FlickSensitivity {
                 key(KanaTable.dots, ".,-/"),
             ]]
         case .qwerty:
-            // The letters flick when turned on (up for uppercase, down on the top row for digits); "." always flicks
+            // The letters flick when turned on (up for uppercase, down on the top row for digits) or given symbols (FlickSymbols)
             func letters(_ row: String) -> [Key] {
                 row.map { Key(id: keyID(page: page, center: String($0)), title: String($0)) }
             }

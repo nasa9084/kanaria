@@ -94,6 +94,10 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     /// The symbols on the keys of the QWERTY numbers/symbols pages (read from the app's settings)
     @Published private(set) var symbolLayout = KeyboardSettings.symbolLayout
+    /// The symbols on the flicks of the kana and QWERTY letter keys, chosen in the settings
+    @Published private(set) var flickSymbols = KeyboardSettings.flickSymbols
+    /// Whether those symbols are shown small on the keys
+    @Published private(set) var flickSymbolHints = KeyboardSettings.flickSymbolHints
     /// Where the function keys are (read from the app's settings)
     @Published private(set) var functionKeyLayout = KeyboardSettings.functionKeyLayout
     /// Whether the conversion candidates are spread over the whole keyboard (opened with the "convert" key while typing)
@@ -318,6 +322,13 @@ final class KeyboardState: ObservableObject {
         let symbols = KeyboardSettings.symbolLayout
         if symbols != symbolLayout {
             symbolLayout = symbols
+        }
+        let flicks = KeyboardSettings.flickSymbols
+        if flicks != flickSymbols {
+            flickSymbols = flicks
+        }
+        if KeyboardSettings.flickSymbolHints != flickSymbolHints {
+            flickSymbolHints = KeyboardSettings.flickSymbolHints
         }
         let functionKeys = KeyboardSettings.functionKeyLayout
         if functionKeys != functionKeyLayout {

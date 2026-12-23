@@ -394,6 +394,26 @@ final class KeyboardBackupTests: XCTestCase {
         XCTAssertEqual(try decode(backup(snippets: ["", "a", "", "b"])).snippets, ["a", "b"])
     }
 
+    func testSnippetCategoriesAreCarriedOver() throws {
+        let snippets = [Snippet(text: "a", category: "仕事"), Snippet(text: "b"), Snippet(text: "c", category: "家")]
+        SnippetStore.save(snippets)
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        // An older version reads the texts as before
+        XCTAssertEqual(read.snippets, ["a", "b", "c"])
+        // A snippet that is already there keeps its own category
+        SnippetStore.save([Snippet(text: "c")])
+        read.apply()
+        XCTAssertEqual(SnippetStore.load().map(\.text), ["c", "a", "b"])
+        XCTAssertEqual(SnippetStore.load().map(\.category), [nil, "仕事", nil])
+        // Without categories, the file has nothing about them
+        SnippetStore.save([Snippet(text: "a")])
+        XCTAssertNil(KeyboardBackup.current().snippetCategories)
+        // Names are cleaned up like in the app
+        var backup = backup(snippets: ["a", "b"])
+        backup.snippetCategories = ["a": " 仕事 ", "b": " "]
+        XCTAssertEqual(try decode(backup).snippetCategories, ["a": "仕事"])
+    }
+
     func testMergeKeepsExistingOrderAndAddsOnlyNewSnippets() {
         let existing = [Snippet(text: "a"), Snippet(text: "b")]
         let incoming = backup(snippets: ["b", "c", "c", "d"])
