@@ -2,6 +2,8 @@ import SwiftUI
 
 /// The keyboard's test-typing field and settings (the usage instructions are in docs/keyboard-guide.md)
 struct KeyboardGuideView: View {
+    /// The settings for the outer screen are not shown on models without one
+    private let showsOuterScreen: Bool
     @State private var text = ""
     @State private var flickDistance = KeyboardSettings.flickDistance
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
@@ -36,6 +38,10 @@ struct KeyboardGuideView: View {
     @State private var isKeyboardAdded = KeyboardInstallation.isAdded
     @Environment(\.scenePhase) private var scenePhase
     @State private var learningResetStatus = LearningReset.status(requested: LearningReset.requestedAt, done: LearningReset.doneAt)
+
+    init(deviceModel: String = DeviceModel.identifier) {
+        showsOuterScreen = DeviceModel.mayHaveOuterScreen(deviceModel)
+    }
 
     var body: some View {
         NavigationStack {
@@ -95,10 +101,12 @@ struct KeyboardGuideView: View {
                 .onChange(of: keyStyle) { _, style in
                     KeyboardSettings.keyStyle = style
                 }
-                OuterScreenSection(
-                    alignment: $outerAlignment, width: $outerWidth,
-                    qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: accentColor
-                )
+                if showsOuterScreen {
+                    OuterScreenSection(
+                        alignment: $outerAlignment, width: $outerWidth,
+                        qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: accentColor
+                    )
+                }
                 Section {
                     WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
                     WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwertyWideAlignment, accentHex: accentColor, identifier: "wide-alignment-qwerty")

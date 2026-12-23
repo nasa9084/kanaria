@@ -29,9 +29,9 @@ class AppUITestCase: XCTestCase {
         }
     }
 
-    func relaunch(_ capsulet: String) {
+    func relaunch(_ capsulet: String, environment: [String: String] = [:]) {
         // launch() terminates the running app and waits until it has exited
-        launch(capsulet, keepData: true)
+        launch(capsulet, keepData: true, environment: environment)
     }
 
     private static let keyboardTestHost = "tech.web-apps.kanaria.tests.KeyboardTestHost"
@@ -132,7 +132,9 @@ final class DataTransferUITests: AppUITestCase {
 /// The keyboard's settings, snippets, and log screen
 final class KeyboardSettingsUITests: AppUITestCase {
     func testSettingsAreSaved() {
-        launch("keyboard")
+        // The settings for the outer screen are only shown on the iPhone Duo
+        let duo = ["DEVICE_MODEL": "iPhone19,4"]
+        launch("keyboard", environment: duo)
         let flickLeft = element("wide-alignment-flick-leading")
         let qwertyStretch = element("wide-alignment-qwerty-stretch")
         // Tap each row while it is on screen (rows scrolled out of view leave the accessibility tree).
@@ -172,7 +174,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         qwertyStretch.tap()
 
 
-        relaunch("keyboard")
+        relaunch("keyboard", environment: duo)
         assertExists(app.buttons["定型文"], "設定の画面が出ない")
         scrollTo(element("outer-alignment-flick-trailing"))
         XCTAssertTrue(element("outer-alignment-flick-trailing").isSelected, "外側の画面での位置が保存されていない")
@@ -182,6 +184,20 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertFalse(element("wide-alignment-flick-stretch").isSelected)
         scrollTo(element("wide-alignment-qwerty-stretch"))
         XCTAssertTrue(element("wide-alignment-qwerty-stretch").isSelected, "QWERTY の位置が保存されていない")
+    }
+
+    /// On an iPhone without an outer screen, its settings are not shown and the ones around them stay
+    func testOuterScreenSettingsAreHiddenOnOtherModels() {
+        launch("keyboard", environment: ["DEVICE_MODEL": "iPhone19,2"])
+        let wideFlick = element("wide-alignment-flick-leading")
+        // The settings for the outer screen would come between the color and the wide screens. Look at every stop on the way
+        let outer = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "outer-")).firstMatch
+        for _ in 0..<8 where !(wideFlick.exists && wideFlick.isHittable) {
+            XCTAssertFalse(outer.exists, "外側の画面がない機種なのに、その設定が出ている")
+            app.swipeUp(velocity: .slow)
+        }
+        assertExists(wideFlick, "広い画面での位置が出ない")
+        XCTAssertFalse(outer.exists, "外側の画面がない機種なのに、その設定が出ている")
     }
 
     /// Flick sensitivity: the slider for all keys, and a key's own setting chosen in the picture of the keyboard
