@@ -355,6 +355,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertFalse(element("flick-symbol-direction-2").isEnabled)
         let choice = element("flick-symbol-choice-（")
         scrollTo(choice)
+        // At the very bottom of the screen the tap may not arrive
+        liftFromBottom(choice)
         choice.tap()
         scrollBackTo(left)
         XCTAssertEqual(left.value as? String, "（")
@@ -367,6 +369,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         q.tap()
         let digit = element("flick-symbol-choice-1")
         scrollTo(digit)
+        liftFromBottom(digit)
         digit.tap()
 
         relaunch("keyboard")
