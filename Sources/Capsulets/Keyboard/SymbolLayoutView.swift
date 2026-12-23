@@ -29,13 +29,10 @@ struct SymbolLayoutView: View {
     @State private var direction = 0
     /// Waiting for a tap on the key to swap the selected one with
     @State private var isSwapping = false
-    @State private var customSymbol = ""
     @State private var text = ""
     @State private var isConfirmingResetAll = false
-    @Environment(\.colorScheme) private var colorScheme
 
     private static let pageTitles = ["123", "#+="]
-    private static let directionTitles = ["タップ", "左", "上", "右", "下"]
     /// The symbols to choose from: the default ones, then the extra ones, each once
     private static let choices: [String] = {
         var seen: Set<String> = []
@@ -137,12 +134,10 @@ struct SymbolLayoutView: View {
             }
             .frame(width: geometry.size.width)
         }
-        .frame(height: Self.keyHeight * 3 + 8)
+        .frame(height: SymbolPictureKey.height * 3 + 8)
         .padding(6)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color(.systemGray5)))
     }
-
-    private static let keyHeight: CGFloat = 42
 
     private func keyButton(_ position: SymbolLayout.Position) -> some View {
         let key = layout[position]
@@ -150,33 +145,13 @@ struct SymbolLayoutView: View {
         return Button {
             tapped(position)
         } label: {
-            Text(key.center)
-                .font(.system(size: 17))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity)
-                .frame(height: Self.keyHeight)
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                .background(RoundedRectangle(cornerRadius: 5).fill(isSelected ? Color.accentColor : keyColor))
-                .overlay(alignment: .topTrailing) {
-                    Text(key.flicks.joined())
-                        .font(.system(size: 8))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .foregroundStyle(isSelected ? Color.white : Color.secondary)
-                        .padding(.top, 2)
-                        .padding(.trailing, 3)
-                }
+            SymbolPictureKey(title: key.center, hint: key.flicks.joined(), isSelected: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(key.center)
         .accessibilityValue(layout.isChanged(position) ? "変更あり" : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("symbol-key-\(position.id)")
-    }
-
-    private var keyColor: Color {
-        colorScheme == .dark ? Color(.systemGray2) : Color.white
     }
 
     private func tapped(_ position: SymbolLayout.Position) {
@@ -187,7 +162,6 @@ struct SymbolLayoutView: View {
         // After swapping, the key that was moved stays chosen, in its new place
         selected = position
         direction = 0
-        customSymbol = ""
     }
 
     // MARK: - The chosen key
@@ -198,33 +172,10 @@ struct SymbolLayoutView: View {
             // Above the long list of symbols, so that it is seen without scrolling
             Button("ほかのキーと入れ替える") { isSwapping = true }
                 .accessibilityIdentifier("symbol-swap")
-            HStack(spacing: 6) {
-                ForEach(Self.directionTitles.indices, id: \.self) { index in
-                    directionButton(index, symbol: key.labels[index])
-                }
-            }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 6)], spacing: 6) {
-                ForEach(Self.choices, id: \.self) { symbol in
-                    choiceButton(symbol, isSelected: key.labels[direction] == symbol, position: position)
-                }
-            }
-            HStack {
-                TextField("ほかの文字（1文字）", text: $customSymbol)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("symbol-custom")
-                Button("入れる") {
-                    set(customSymbol, at: position)
-                    customSymbol = ""
-                }
-                .buttonStyle(.borderless)
-                .disabled(!SymbolLayout.isSymbol(customSymbol))
-                .accessibilityIdentifier("symbol-custom-set")
-            }
-            if direction != 0, !key.labels[direction].isEmpty {
-                Button("\(Self.directionTitles[direction])フリックの記号を外す") { set("", at: position) }
-                    .accessibilityIdentifier("symbol-remove-flick")
-            }
+            SymbolChooser(
+                labels: key.labels, directions: Array(key.labels.indices), choices: Self.choices, identifier: "symbol",
+                direction: $direction
+            ) { set($0, at: position) }
             if layout.isChanged(position) {
                 Button("このキーを標準に戻す") { layout.reset(position) }
                     .accessibilityIdentifier("symbol-reset-key")
@@ -234,49 +185,6 @@ struct SymbolLayoutView: View {
         } footer: {
             Text("タップか、フリックの向きを選んでから、入れる記号を選びます。入れ替えると、フリックの記号も一緒に移ります。")
         }
-    }
-
-    private func directionButton(_ index: Int, symbol: String) -> some View {
-        let isSelected = index == direction
-        return Button {
-            direction = index
-        } label: {
-            VStack(spacing: 2) {
-                Text(symbol.isEmpty ? " " : symbol)
-                    .font(.system(size: 18))
-                Text(Self.directionTitles[index])
-                    .font(.lineSeed(.caption2))
-                    .foregroundStyle(isSelected ? .primary : .secondary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color(.systemGray5)))
-            .overlay {
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
-            }
-            .contentShape(Rectangle())
-        }
-        // Several buttons in one Form row: without this, a tap anywhere in the row presses them all
-        .buttonStyle(.plain)
-        .accessibilityLabel(index == 0 ? "タップ" : "\(Self.directionTitles[index])フリック")
-        .accessibilityValue(symbol.isEmpty ? "なし" : symbol)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("symbol-direction-\(index)")
-    }
-
-    private func choiceButton(_ symbol: String, isSelected: Bool, position: SymbolLayout.Position) -> some View {
-        Button {
-            set(symbol, at: position)
-        } label: {
-            Text(symbol)
-                .font(.system(size: 17))
-                .frame(maxWidth: .infinity, minHeight: 38)
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                .background(RoundedRectangle(cornerRadius: 5).fill(isSelected ? Color.accentColor : Color(.systemGray6)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("symbol-choice-\(symbol)")
     }
 
     private func set(_ symbol: String, at position: SymbolLayout.Position) {

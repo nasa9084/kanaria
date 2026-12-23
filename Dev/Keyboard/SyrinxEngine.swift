@@ -16,6 +16,7 @@ final class SyrinxEngine: ConversionEngine {
     /// The text before the reading of the last request
     private var context = ""
     private var hasUnsavedLearning = false
+    private var slowConversions = SlowConversions()
     /// Writes the file, so that the next conversion does not wait for it
     private let saveQueue = DispatchQueue(label: "syrinx.save", qos: .utility)
 
@@ -45,7 +46,12 @@ final class SyrinxEngine: ConversionEngine {
     func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
         let reading = composing.convertTarget
         context = request.leftContext
-        return converter.candidates(for: reading, after: context, predicts: request.prediction).map { candidate in
+        let start = SlowConversions.Usage.now
+        let candidates = converter.candidates(for: reading, after: context, predicts: request.prediction)
+        if let line = slowConversions.add(length: reading.count, from: start, to: .now) {
+            KeyboardLog.add(line)
+        }
+        return candidates.map { candidate in
             // Syrinx counts UTF-16 units, the keyboard characters
             let covered = String(decoding: reading.utf16.prefix(candidate.readingLength), as: UTF16.self)
             return ConversionCandidate(

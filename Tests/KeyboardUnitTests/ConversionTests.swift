@@ -501,6 +501,18 @@ final class TypoCorrectionRankingTests: KeyboardStateTestCase {
         state.candidates.prefix(count).map(\.text)
     }
 
+    /// Symbols the user put on the kana keys' flicks (FlickSymbols) are typed into the reading, whatever they are
+    func testChosenSymbolsInTheReadingAreKept() {
+        for (symbol, end) in [("(", ")"), ("（", "）"), ("→", "/"), ("👍", "1")] {
+            type(symbol + "かんじ" + end)
+            XCTAssertEqual(proxy.marked, symbol + "かんじ" + end)
+            XCTAssertFalse(state.candidates.isEmpty, symbol)
+            state.enter()
+            XCTAssertEqual(proxy.committed, symbol + "かんじ" + end)
+            proxy.reset(before: "")
+        }
+    }
+
     func testTypedReadingIsOfferedNearTheTop() {
         // "たった" was typed: the corrected "だった" may stay first, but conversions of "たった" come right after
         type("じかんたったから")
