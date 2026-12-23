@@ -21,20 +21,11 @@ enum FeedbackLink {
             URLQueryItem(name: "app", value: appName),
             URLQueryItem(name: "app_version", value: "\(version) (\(build))"),
             URLQueryItem(name: "os_version", value: "iOS \(UIDevice.current.systemVersion)"),
-            URLQueryItem(name: "device", value: machineIdentifier),
+            URLQueryItem(name: "device", value: DeviceModel.identifier),
         ]
         // URLQueryItem leaves "+" as is, which a form would read as a space
         components.percentEncodedQuery = components.percentEncodedQuery?
             .replacingOccurrences(of: "+", with: "%2B")
         return components.url ?? formURL
-    }
-
-    /// The model identifier such as "iPhone16,1" ("arm64" and the like on the simulator)
-    private static var machineIdentifier: String {
-        var systemInfo = utsname()
-        uname(&systemInfo)
-        return withUnsafeBytes(of: &systemInfo.machine) { raw in
-            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
-        }
     }
 }

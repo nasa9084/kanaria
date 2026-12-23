@@ -16,7 +16,8 @@ struct AppTestHostApp: App {
             // CAPSULET=keyboard: show the keyboard app's screen (shows nothing for unit tests).
             // The variable name is kept from Capsulets so the UI tests did not have to change
             if environment["CAPSULET"] == "keyboard" {
-                KeyboardGuideView()
+                // DEVICE_MODEL: the model identifier to show the settings for (default: the simulator's)
+                KeyboardGuideView(deviceModel: environment["DEVICE_MODEL"] ?? DeviceModel.identifier)
             } else if environment["CAPSULET"] == "data-copy" {
                 // Kanaria Dev's screen
                 DataCopyView(copy: AppTestSetup.dataCopy())
