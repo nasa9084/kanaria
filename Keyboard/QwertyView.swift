@@ -37,10 +37,8 @@ struct QwertyKeys: View {
         ["z", "x", "c", "v", "b", "n", "m", ",", "."],
     ]
 
-    /// Flick of the "." key. [center, left, up, right, down]
-    private static let periodFlicks = [".", ",", ":", "", ";"]
-    /// The digit entered by flicking down each key of the top letter row (when turned on in the settings)
-    static let topRowDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+    /// The digits of the number row
+    private static let numberRowDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
     private var letterRows: [[String]] { isWide || side != .whole ? Self.wideLetters : Self.letters }
 
@@ -48,26 +46,21 @@ struct QwertyKeys: View {
     /// The numbers/symbols page already has digits in its top row, so there the row is left out and the four rows grow to fill its space
     private var showsNumberRow: Bool { state.showsNumberRow && state.tab != .number }
 
-    private var topRowDigits: [String]? {
-        state.qwertyFlickDigits ? Self.topRowDigits : nil
+    /// The labels of a letter key, [center, left, up, right, down]: what is turned on in the settings (the uppercase letter,
+    /// the digit) and the symbols chosen there. While shifted, letters are uppercase
+    static func letterLabels(key: String, symbols: FlickSymbols, digits: Bool, uppercase: Bool, isShifted: Bool) -> [String] {
+        let labels = symbols.labels(FlickSymbols.qwertyOriginal(key: key, digits: digits, uppercase: uppercase), page: .qwerty)
+        return isShifted ? labels.map { $0.uppercased() } : labels
     }
 
-    /// Whether letter keys enter their uppercase letter when flicked up
-    private var flicksUppercase: Bool { state.qwertyFlickUppercase }
-
-    /// Flick labels of a letter key, [center, left, up, right, down]: the letter, the uppercase letter up
-    /// (when turned on) and the digit down (top row, when turned on). nil when the key does not flick
-    static func letterFlicks(label: String, key: String, digit: String?, uppercase: Bool) -> [String]? {
-        let upper = uppercase && key.first?.isLetter == true ? key.uppercased() : ""
-        let down = digit ?? ""
-        guard !upper.isEmpty || !down.isEmpty else { return nil }
-        return [label, "", upper, "", down]
-    }
-
-    /// The text a letter key enters, from the label FlickKey reports (the uppercase letter while shifted is the same either way)
-    static func letterFlickText(typed: String, key: String, digit: String?) -> String {
-        if let digit, typed == digit { return digit }
-        return typed == key.uppercased() ? key.uppercased() : key
+    /// The small characters in the corner of a letter key: all the symbols of its flicks when turned on in the settings,
+    /// otherwise only the digit of the top row
+    static func letterHint(_ labels: [String], showsSymbols: Bool, digits: Bool) -> String? {
+        if showsSymbols {
+            return FlickSymbols.hint(labels)
+        }
+        let original = FlickSymbols.qwertyOriginal(key: labels[0].lowercased(), digits: digits, uppercase: false)[4]
+        return labels[0] != "." && !original.isEmpty && labels[4] == original ? original : nil
     }
 
     var body: some View {
@@ -145,7 +138,7 @@ struct QwertyKeys: View {
     private var leftHalf: some View {
         VStack(alignment: .leading, spacing: spacing) {
             if showsNumberRow {
-                digitRow(Self.topRowDigits.prefix(5))
+                digitRow(Self.numberRowDigits.prefix(5))
             }
             characterRow(0)
             characterRow(1)
@@ -163,7 +156,7 @@ struct QwertyKeys: View {
         VStack(alignment: .trailing, spacing: spacing) {
             if showsNumberRow {
                 // Keep the digits over the letters: leave the space of the delete key below empty
-                digitRow(Self.topRowDigits.suffix(5))
+                digitRow(Self.numberRowDigits.suffix(5))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: spacing) {
@@ -282,10 +275,7 @@ struct QwertyKeys: View {
         if state.tab == .number {
             symbolRow(onThisSide(SymbolLayout.positions(page: state.symbolPage)[row], row: row))
         } else {
-            letterRow(
-                onThisSide(letterRows[row], row: row),
-                digits: row == 0 ? topRowDigits.map { onThisSide($0, row: row) } : nil
-            )
+            letterRow(onThisSide(letterRows[row], row: row))
         }
     }
 
@@ -311,42 +301,38 @@ struct QwertyKeys: View {
         }
     }
 
-    private func letterRow(_ keys: [String], digits: [String]? = nil) -> some View {
+    private func letterRow(_ keys: [String]) -> some View {
         HStack(spacing: spacing) {
-            ForEach(Array(keys.enumerated()), id: \.element) { index, key in
-                let label = state.shift == .off ? key : key.uppercased()
-                let digit = digits.flatMap { $0.indices.contains(index) ? $0[index] : nil }
-                if let labels = Self.letterFlicks(label: label, key: key, digit: digit, uppercase: flicksUppercase) {
-                    // Tap for the letter, flick up for the uppercase letter, flick down for the digit (each when turned on).
+            ForEach(keys, id: \.self) { key in
+                let labels = Self.letterLabels(
+                    key: key, symbols: state.flickSymbols, digits: state.qwertyFlickDigits,
+                    uppercase: state.qwertyFlickUppercase, isShifted: state.shift != .off
+                )
+                if labels.dropFirst().allSatisfy(\.isEmpty) {
+                    LetterKey(label: labels[0], flick: state.flick) { state.inputQwerty(key) }
+                        .frame(width: unit)
+                } else {
+                    // Tap for the letter, flick for what is on that direction.
                     // A FlickKey keeps a fast flick on the key where it began (KeyTouch.swift), so flicking up from the
                     // second or third row does not turn into the key of the row above
                     FlickKey(
                         labels: labels,
-                        cornerHint: digit,
-                        identifier: "key-\(label)",
+                        cornerHint: Self.letterHint(labels, showsSymbols: state.flickSymbolHints, digits: state.qwertyFlickDigits),
+                        // "." keeps the name of a flick key ("flick-."), as it always flicked
+                        identifier: key == "." ? nil : "key-\(labels[0])",
                         page: .qwerty,
                         flick: state.flick
                     ) { typed in
-                        state.inputQwerty(Self.letterFlickText(typed: typed, key: key, digit: digit))
+                        state.inputQwerty(typed == labels[0] ? key : typed)
                     }
                     .frame(width: unit)
-                } else if key == "." {
-                    // Only the "." on the letter page can type commonly used symbols by flicking.
-                    // It is the rightmost key, so right-flick is not used (the extended display would go off screen)
-                    FlickKey(labels: Self.periodFlicks, page: .qwerty, flick: state.flick) {
-                        state.inputQwerty($0)
-                    }
-                    .frame(width: unit)
-                } else {
-                    LetterKey(label: label, flick: state.flick) { state.inputQwerty(key) }
-                        .frame(width: unit)
                 }
             }
         }
     }
 
     /// The row of digits above the letters (tap only)
-    private var numberRow: some View { digitRow(Self.topRowDigits[...]) }
+    private var numberRow: some View { digitRow(Self.numberRowDigits[...]) }
 
     private func digitRow(_ digits: ArraySlice<String>) -> some View {
         HStack(spacing: spacing) {

@@ -42,6 +42,10 @@ struct KeyboardBackup: Codable, Equatable {
         var keyStyle: String? = nil
         /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
         var symbolLayout: [String: [String]]? = nil
+        /// The changed flicks of the kana and QWERTY letter keys (FlickSymbols.changes), only when any (older files do not have it)
+        var flickSymbols: [String: String]? = nil
+        /// Showing the flick symbols on the keys (older files do not have it)
+        var flickSymbolHints: Bool? = nil
         /// The keyboards with moved function keys (FunctionKeyLayout.changes), only when any (older files do not have it)
         var functionKeyLayout: [String: [String]]? = nil
         /// The chosen theme (KeyboardSettings.themeID), only when not the standard colors (older files do not have it)
@@ -58,6 +62,8 @@ struct KeyboardBackup: Codable, Equatable {
     var settings: Settings
     /// Registered words (not in version 1 files)
     var userDictionary: [Word]? = nil
+    /// The categories of the snippets, by the snippet's text, only when any (older files do not have it)
+    var snippetCategories: [String: String]? = nil
 
     /// The shape of a word put in the file (no ID; one is assigned again on import)
     struct Word: Codable, Equatable {
@@ -95,9 +101,13 @@ struct KeyboardBackup: Codable, Equatable {
 
     /// The current snippets and settings
     static func current(date: Date = Date()) -> KeyboardBackup {
-        KeyboardBackup(
+        let snippets = SnippetStore.load()
+        let categories = Dictionary(
+            snippets.compactMap { snippet in snippet.category.map { (snippet.text, $0) } }, uniquingKeysWith: { first, _ in first }
+        )
+        return KeyboardBackup(
             exportedAt: date.timeIntervalSince1970,
-            snippets: SnippetStore.load().map(\.text),
+            snippets: snippets.map(\.text),
             settings: Settings(
                 accentColor: KeyboardSettings.accentColor,
                 wideAlignment: KeyboardSettings.wideAlignment.rawValue,
@@ -117,6 +127,8 @@ struct KeyboardBackup: Codable, Equatable {
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
                 keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
+                flickSymbols: KeyboardSettings.flickSymbols.changes.isEmpty ? nil : KeyboardSettings.flickSymbols.changes,
+                flickSymbolHints: KeyboardSettings.flickSymbolHints ? true : nil,
                 functionKeyLayout: KeyboardSettings.functionKeyLayout.changes.isEmpty ? nil : KeyboardSettings.functionKeyLayout.changes,
                 themeID: KeyboardSettings.themeID,
                 customThemes: KeyboardSettings.customThemes.isEmpty ? nil : KeyboardSettings.customThemes.map { theme in
@@ -125,7 +137,8 @@ struct KeyboardBackup: Codable, Equatable {
                     return theme
                 }
             ),
-            userDictionary: UserDictionaryStore.load().map(Word.init)
+            userDictionary: UserDictionaryStore.load().map(Word.init),
+            snippetCategories: categories.isEmpty ? nil : categories
         )
     }
 
@@ -151,6 +164,8 @@ struct KeyboardBackup: Codable, Equatable {
         }
         backup.version = currentVersion
         backup.snippets = backup.snippets.filter { !$0.isEmpty }
+        let categories = (backup.snippetCategories ?? [:]).compactMapValues(Snippet.categoryName)
+        backup.snippetCategories = categories.isEmpty ? nil : categories
         if let color = backup.settings.accentColor,
            !KeyboardSettings.accentColorChoices.contains(where: { $0.hex == color }) {
             backup.settings.accentColor = nil
@@ -181,6 +196,8 @@ struct KeyboardBackup: Codable, Equatable {
         // Keep only keys that exist and symbols that can be put on a key
         let symbolChanges = SymbolLayout(changes: backup.settings.symbolLayout ?? [:]).changes
         backup.settings.symbolLayout = symbolChanges.isEmpty ? nil : symbolChanges
+        let flickChanges = FlickSymbols(changes: backup.settings.flickSymbols ?? [:]).changes
+        backup.settings.flickSymbols = flickChanges.isEmpty ? nil : flickChanges
         // Keep only arrangements that have every key exactly once
         let functionKeyChanges = FunctionKeyLayout(changes: backup.settings.functionKeyLayout ?? [:]).changes
         backup.settings.functionKeyLayout = functionKeyChanges.isEmpty ? nil : functionKeyChanges
@@ -207,7 +224,7 @@ struct KeyboardBackup: Codable, Equatable {
         var texts = Set(existing.map(\.text))
         var result = existing
         for text in snippets where texts.insert(text).inserted {
-            result.append(Snippet(text: text))
+            result.append(Snippet(text: text, category: snippetCategories?[text]))
         }
         return result
     }
@@ -278,6 +295,12 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let changes = settings.symbolLayout {
             KeyboardSettings.symbolLayout = SymbolLayout(changes: changes)
+        }
+        if let changes = settings.flickSymbols {
+            KeyboardSettings.flickSymbols = FlickSymbols(changes: changes)
+        }
+        if let hints = settings.flickSymbolHints {
+            KeyboardSettings.flickSymbolHints = hints
         }
         if let changes = settings.functionKeyLayout {
             KeyboardSettings.functionKeyLayout = FunctionKeyLayout(changes: changes)

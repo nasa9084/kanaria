@@ -21,8 +21,8 @@
           "locale" : "ja"
         }
       ],
-      "productID" : "tech.web_apps.kanaria.theme.set1",
-      "referenceName" : "Theme set 1",
+      "productID" : "tech.web_apps.kanaria.theme.spring",
+      "referenceName" : "Spring themes",
       "type" : "NonConsumable"
     },
     {
@@ -36,8 +36,8 @@
           "locale" : "ja"
         }
       ],
-      "productID" : "tech.web_apps.kanaria.theme.set2",
-      "referenceName" : "Theme set 2",
+      "productID" : "tech.web_apps.kanaria.theme.winter",
+      "referenceName" : "Winter themes",
       "type" : "NonConsumable"
     },
     {

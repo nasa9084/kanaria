@@ -48,7 +48,7 @@ final class ThemeTests: XCTestCase {
         KeyboardSettings.themeID = "sakura"
         XCTAssertEqual(KeyboardSettings.chosenTheme?.id, "sakura")
         XCTAssertNil(KeyboardSettings.activeTheme)
-        PaidFeatures.unlocked = [.themeSet1]
+        PaidFeatures.unlocked = [.springThemes]
         XCTAssertEqual(KeyboardSettings.activeTheme?.id, "sakura")
         KeyboardSettings.themeID = "gone"
         XCTAssertNil(KeyboardSettings.activeTheme)
@@ -60,8 +60,8 @@ final class ThemeTests: XCTestCase {
         for feature in PaidFeature.allCases {
             XCTAssertNotNil(PurchaseStore.productID(for: feature), feature.rawValue)
         }
-        XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "sakura" }?.feature, .themeSet1)
-        XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "nightsky" }?.feature, .themeSet2)
+        XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "sakura" }?.feature, .springThemes)
+        XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "nightsky" }?.feature, .winterThemes)
         XCTAssertEqual(custom().feature, .customThemes)
     }
 

@@ -3,7 +3,7 @@ import Foundation
 /// The features that have to be bought. Which product unlocks which of them is in PurchaseStore.products
 enum PaidFeature: String, CaseIterable {
     /// The sets of themes that come with the app (KeyboardTheme.sets)
-    case themeSet1, themeSet2
+    case springThemes, winterThemes
     /// The user's own themes, made of colors and a photo
     case customThemes
 }

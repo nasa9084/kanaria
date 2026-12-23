@@ -78,13 +78,13 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
     /// The warm and the dark colors have a background: on iOS's gray alone they look dull, or cut off from it.
     /// The pale cool ones are close to that gray, so coloring the keys is enough
     static let sets: [ThemeSet] = [
-        ThemeSet(feature: .themeSet1, name: "春セット", themes: [
+        ThemeSet(feature: .springThemes, name: "春セット", themes: [
             preset("sakura", "桜", ("FBE6EC", "FFFFFF", "F4C9D5", "C94F78"), ("2E1C23", "553541", "41272F", "EE8FAE")),
             preset("grass", "若草", ("E4EBD8", "FBFCF7", "C8D5B3", "5B7A36"), ("1C2416", "3B4A2F", "2A3621", "A3C776")),
             preset("sunny", "陽だまり", ("F3EADB", "FFFBF3", "E2D2B8", "9A6B2F"), ("28211A", "4C4033", "392F25", "DFAE6B")),
             preset("peach", "桃", ("FFE8E0", "FFFFFF", "FFC9B8", "D5532F"), ("301D18", "5A3930", "442A22", "FF9477")),
         ]),
-        ThemeSet(feature: .themeSet2, name: "冬セット", themes: [
+        ThemeSet(feature: .winterThemes, name: "冬セット", themes: [
             preset("nightsky", "夜空", ("14213D", "2F416B", "1E2D50", "F2C94C"), nil),
             preset("ice", "氷", ("E3F2F7", "FFFFFF", "BADDEA", "2A7F9E"), ("13242C", "2C4753", "1D343E", "8AD4EC"), hasBackground: false),
             preset("snowlight", "雪明かり", ("ECEBF6", "FFFFFF", "CBC8E8", "625CA8"), ("20202E", "43435E", "2D2D42", "B4AFF0"), hasBackground: false),

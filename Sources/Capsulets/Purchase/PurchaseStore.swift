@@ -11,8 +11,8 @@ final class PurchaseStore {
     /// in several products (on its own and in a set)
     /// Not registered yet: the IDs cannot be changed after that, so decide them first
     static let products: [String: Set<PaidFeature>] = [
-        "tech.web_apps.kanaria.theme.set1": [.themeSet1],
-        "tech.web_apps.kanaria.theme.set2": [.themeSet2],
+        "tech.web_apps.kanaria.theme.spring": [.springThemes],
+        "tech.web_apps.kanaria.theme.winter": [.winterThemes],
         "tech.web_apps.kanaria.theme.custom": [.customThemes],
     ]
 

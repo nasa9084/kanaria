@@ -253,14 +253,16 @@ struct KeyboardView: View {
             switch state.tab {
             case .kana:
                 ForEach(0..<3, id: \.self) { row in
-                    keyRow(KanaTable.kanaRows[row]) { state.inputKana($0) }
+                    keyRow(KanaTable.kanaRows[row].map { state.flickSymbols.labels($0, page: .kana) }) { state.inputKana($0) }
                 }
                 HStack(spacing: metrics.spacing) {
                     TapKey(label: "゛゜小") { state.modifyLastCharacter() }
                     FlickKey(labels: KanaTable.wa, page: .kana, flick: state.flick) { state.inputKana($0) }
-                    FlickKey(labels: KanaTable.punctuation, title: "、。?!", page: .kana, flick: state.flick) {
-                        state.inputKana($0)
-                    }
+                    // The title shows every symbol of this key, so it needs no small ones in the corner
+                    let punctuation = state.flickSymbols.labels(KanaTable.punctuation, page: .kana)
+                    FlickKey(
+                        labels: punctuation, title: FlickSymbols.punctuationTitle(punctuation), page: .kana, flick: state.flick
+                    ) { state.inputKana($0) }
                 }
             case .english:
                 ForEach(0..<3, id: \.self) { row in
@@ -324,7 +326,9 @@ struct KeyboardView: View {
             ForEach(keys, id: \.self) { labels in
                 FlickKey(
                     labels: labels, title: showsAllLabels ? labels.joined() : nil,
-                    showsFlickHints: showsFlickHints, page: sensitivityPage, flick: state.flick, action: action
+                    showsFlickHints: showsFlickHints,
+                    cornerHint: state.tab == .kana && state.flickSymbolHints ? FlickSymbols.kanaHint(labels) : nil,
+                    page: sensitivityPage, flick: state.flick, action: action
                 )
             }
         }
@@ -541,7 +545,7 @@ struct FlickKey: View {
     var title: String?
     /// Lay out small the characters entered by flicking, below the center character
     var showsFlickHints = false
-    /// A small character in the top right corner (the digit of a QWERTY top-row key)
+    /// Small characters in the top right corner (the digit of a QWERTY top-row key, the symbols entered by flicking)
     var cornerHint: String?
     /// For accessibility and tests ("flick-<center character>" if omitted)
     var identifier: String?
@@ -593,6 +597,8 @@ struct FlickKey: View {
                 } else {
                     Text(title ?? labels[0])
                         .font(.system(size: title == nil ? 22 : 17))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
             }
             .foregroundStyle(metrics.textColor)
@@ -600,9 +606,11 @@ struct FlickKey: View {
                 if let cornerHint {
                     Text(cornerHint)
                         .font(.system(size: 10))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(metrics.secondaryTextColor)
                         .padding(.top, 3)
-                        .padding(.trailing, 4)
+                        .padding(.horizontal, 4)
                 }
             }
             .accessibilityHidden(true)
