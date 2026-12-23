@@ -40,36 +40,38 @@ final class UserDictionaryConversionTests: KeyboardStateTestCase {
         assertCandidate("金糸雀鍵", whenTyping: "かなりーきー")
     }
 
+    // The words are made up, so that neither the dictionary nor a compound of single kanji gives the same text
+
     func testVerbsAndAdjectivesAreInflected() {
         UserDictionaryStore.save([
-            UserDictionaryEntry(word: "具具る", reading: "ぐぐる", partOfSpeech: .godanVerb),
+            UserDictionaryEntry(word: "模猪る", reading: "もちょる", partOfSpeech: .godanVerb),
             UserDictionaryEntry(word: "模得る", reading: "もえる", partOfSpeech: .ichidanVerb),
             UserDictionaryEntry(word: "絵模い", reading: "えもい", partOfSpeech: .adjective),
         ])
         state.reloadSettings()
         for (reading, word) in [
-            ("ぐぐる", "具具る"), ("ぐぐった", "具具った"), ("ぐぐらない", "具具らない"), ("ぐぐれば", "具具れば"), ("ぐぐろう", "具具ろう"),
+            ("もちょる", "模猪る"), ("もちょった", "模猪った"), ("もちょらない", "模猪らない"), ("もちょれば", "模猪れば"), ("もちょろう", "模猪ろう"),
             ("もえない", "模得ない"), ("もえた", "模得た"), ("えもかった", "絵模かった"), ("えもくない", "絵模くない"),
         ] {
             assertCandidate(word, whenTyping: reading)
         }
         // The prediction is the dictionary form, not one that something must follow
-        type("ぐぐ")
-        XCTAssertTrue(state.candidates.contains { $0.text == "具具る" }, "\(state.candidates.prefix(8).map(\.text))")
-        XCTAssertFalse(state.candidates.contains { ["具具っ", "具具ら", "具具りゃ"].contains($0.text) })
+        type("もちょ")
+        XCTAssertTrue(state.candidates.contains { $0.text == "模猪る" }, "\(state.candidates.prefix(8).map(\.text))")
+        XCTAssertFalse(state.candidates.contains { ["模猪っ", "模猪ら", "模猪りゃ"].contains($0.text) })
     }
 
     func testChangingOnlyThePartOfSpeechTakesEffect() {
-        var entry = UserDictionaryEntry(word: "具具る", reading: "ぐぐる")
+        var entry = UserDictionaryEntry(word: "模猪る", reading: "もちょる")
         UserDictionaryStore.save([entry])
         state.reloadSettings()
-        type("ぐぐった")
-        XCTAssertFalse(state.candidates.contains { $0.text == "具具った" })
+        type("もちょった")
+        XCTAssertFalse(state.candidates.contains { $0.text == "模猪った" })
         state.commitAsIs()
         entry.partOfSpeech = .godanVerb
         UserDictionaryStore.save([entry])
         state.reloadSettings()
-        assertCandidate("具具った", whenTyping: "ぐぐった")
+        assertCandidate("模猪った", whenTyping: "もちょった")
     }
 
     func testShortcutComesUpOnlyForItsWholeReading() {

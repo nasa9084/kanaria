@@ -107,24 +107,25 @@ final class MozcEngineTests: XCTestCase {
         XCTAssertEqual(name("具具", "ぐぐ", .godanVerb), "名詞サ変", "活用できない語は名詞にする")
     }
 
-    /// The names are ones Mozc knows, and it inflects the verbs and adjectives
+    /// The names are ones Mozc knows, and it inflects the verbs and adjectives. The readings are made up: for a reading as long
+    /// as the typed one Mozc gives only its best conversion, and a word already in its dictionary (ググった) would come before these
     func testPartsOfSpeechWithTheBundledData() throws {
         try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
         engine.setUserDictionary([
-            UserDictionaryEntry(word: "具具る", reading: "ぐぐる", partOfSpeech: .godanVerb),
-            UserDictionaryEntry(word: "模得る", reading: "もえる", partOfSpeech: .ichidanVerb),
-            UserDictionaryEntry(word: "絵模い", reading: "えもい", partOfSpeech: .adjective),
-            UserDictionaryEntry(word: "綺羅々", reading: "きらら", partOfSpeech: .personName),
+            UserDictionaryEntry(word: "模猪る", reading: "もちょる", partOfSpeech: .godanVerb),
+            UserDictionaryEntry(word: "塗穂得る", reading: "ぬぽえる", partOfSpeech: .ichidanVerb),
+            UserDictionaryEntry(word: "比呂模い", reading: "ぴろもい", partOfSpeech: .adjective),
+            UserDictionaryEntry(word: "穂丹世", reading: "ぽにょせ", partOfSpeech: .personName),
             UserDictionaryEntry(word: "雲母坂", reading: "きららざか", partOfSpeech: .placeName),
             UserDictionaryEntry(word: "具露衣", reading: "ぐろい"),
             UserDictionaryEntry(word: "よろしくお願いします", reading: "よろ", partOfSpeech: .shortcut),
         ])
         let expected = [
-            "ぐぐった": "具具った", "ぐぐらない": "具具らない", "もえない": "模得ない", "もえた": "模得た", "えもかった": "絵模かった",
-            "きららさん": "綺羅々さん", "きららざか": "雲母坂", "ぐろいする": "具露衣する", "よろ": "よろしくお願いします",
+            "もちょった": "模猪った", "もちょらない": "模猪らない", "ぬぽえない": "塗穂得ない", "ぬぽえた": "塗穂得た", "ぴろもかった": "比呂模かった",
+            "ぽにょせさん": "穂丹世さん", "きららざか": "雲母坂", "ぐろいする": "具露衣する", "よろ": "よろしくお願いします",
         ]
         for (reading, word) in expected {
             var composing = ComposingText()
