@@ -25,7 +25,7 @@ enum KeyboardSettings {
     ]
     static let defaultAccentColor = "3478F6"
 
-    // MARK: - Position on wide screens
+    // MARK: - Position and width on wide screens
 
     /// The flick keyboard's position (the key name is from before QWERTY had its own setting)
     private static let wideAlignmentKey = "wideAlignment"
@@ -83,6 +83,69 @@ enum KeyboardSettings {
     static var qwertyWideAlignment: WideAlignment {
         get { qwertyWideAlignmentIfSet ?? wideAlignment }
         set { qwertyWideAlignmentIfSet = newValue }
+    }
+
+    private static let wideWidthKey = "wideWidth"
+    private static let qwertyWideWidthKey = "qwertyWideWidth"
+    private static let sideGapKey = "sideGap"
+    private static let qwertySideGapKey = "qwertySideGap"
+
+    /// The widths the keyboard can be narrowed to on wide screens (the inner screen of the iPhone Duo gives it about 790pt)
+    static let wideWidthRange: ClosedRange<Double> = 340...700
+    static let wideWidthStep: Double = 10
+    /// About as wide as a larger iPhone
+    static let defaultWideWidth: Double = 440
+
+    /// The empty space between the two sides when the keys are on both sides
+    static let sideGapRange: ClosedRange<Double> = 30...300
+    static let sideGapStep: Double = 10
+    /// Leaves each side 320pt on the inner screen of the iPhone Duo, about the reach of a thumb from the edge
+    static let defaultSideGap: Double = 150
+
+    /// A stored or imported width for wide screens, if it is within the range
+    static func wideWidth(from value: Double?) -> Double? {
+        value.flatMap { wideWidthRange.contains($0) ? $0 : nil }
+    }
+
+    /// The flick keyboard's width on wide screens when narrowed
+    static var wideWidth: Double {
+        get { wideWidth(from: storage.defaults.double(forKey: storage.key(wideWidthKey))) ?? defaultWideWidth }
+        set { storage.defaults.set(newValue, forKey: storage.key(wideWidthKey)) }
+    }
+
+    /// The QWERTY keyboard's width there, if chosen. Until then it follows the flick keyboard's
+    static var qwertyWideWidthIfSet: Double? {
+        get { wideWidth(from: storage.defaults.double(forKey: storage.key(qwertyWideWidthKey))) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertyWideWidthKey)) }
+    }
+
+    /// The QWERTY keyboard's width on wide screens when narrowed
+    static var qwertyWideWidth: Double {
+        get { qwertyWideWidthIfSet ?? wideWidth }
+        set { qwertyWideWidthIfSet = newValue }
+    }
+
+    /// A stored or imported space between the two sides, if it is within the range
+    static func sideGap(from value: Double?) -> Double? {
+        value.flatMap { sideGapRange.contains($0) ? $0 : nil }
+    }
+
+    /// The space between the two sides of the flick keyboard
+    static var sideGap: Double {
+        get { sideGap(from: storage.defaults.double(forKey: storage.key(sideGapKey))) ?? defaultSideGap }
+        set { storage.defaults.set(newValue, forKey: storage.key(sideGapKey)) }
+    }
+
+    /// The space between the two sides of the QWERTY keyboard, if chosen. Until then it follows the flick keyboard's
+    static var qwertySideGapIfSet: Double? {
+        get { sideGap(from: storage.defaults.double(forKey: storage.key(qwertySideGapKey))) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertySideGapKey)) }
+    }
+
+    /// The space between the two sides of the QWERTY keyboard
+    static var qwertySideGap: Double {
+        get { qwertySideGapIfSet ?? sideGap }
+        set { qwertySideGapIfSet = newValue }
     }
 
     // MARK: - Position and width on the outer screen of the iPhone Duo

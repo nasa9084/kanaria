@@ -308,6 +308,10 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
         KeyboardSettings.wideAlignment = .center
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
+        KeyboardSettings.wideWidth = KeyboardSettings.defaultWideWidth
+        KeyboardSettings.qwertyWideWidthIfSet = nil
+        KeyboardSettings.sideGap = KeyboardSettings.defaultSideGap
+        KeyboardSettings.qwertySideGapIfSet = nil
         KeyboardSettings.outerAlignment = .stretch
         KeyboardSettings.qwertyOuterAlignmentIfSet = nil
         KeyboardSettings.outerWidth = KeyboardSettings.defaultOuterWidth
@@ -422,9 +426,13 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
 
     func testBothSidesWidth() {
         // The iPhone Duo's inner screen: two sides of a thumb's reach, empty in the middle
-        XCTAssertEqual(KeyboardView.sideWidth(in: 790), 320)
-        // Just wide enough: narrower sides that still do not touch
-        XCTAssertEqual(KeyboardView.sideWidth(in: 604), 290)
+        XCTAssertEqual(KeyboardView.sideWidth(in: 790, gap: CGFloat(KeyboardSettings.defaultSideGap)), 320)
+        // Every space that can be chosen fits there
+        XCTAssertEqual(KeyboardView.sideWidth(in: 790, gap: 30), 380)
+        XCTAssertEqual(KeyboardView.sideWidth(in: 790, gap: 300), 245)
+        // On a narrower screen the space shrinks before the keys get too narrow, and the sides still do not touch
+        XCTAssertEqual(KeyboardView.sideWidth(in: 601, gap: 300), 240)
+        XCTAssertLessThan(KeyboardView.minSideWidth * 2, KeyboardView.wideThreshold)
         XCTAssertFalse(KeyboardSettings.WideAlignment.both.isNarrowed)
         XCTAssertFalse(KeyboardSettings.WideAlignment.stretch.isNarrowed)
         XCTAssertTrue(KeyboardSettings.WideAlignment.trailing.isNarrowed)
@@ -474,10 +482,12 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
     }
 
     private func placement(
-        _ width: CGFloat, wide: KeyboardSettings.WideAlignment = .center, outer: KeyboardSettings.WideAlignment = .stretch,
-        outerWidth: CGFloat = 400
+        _ width: CGFloat, wide: KeyboardSettings.WideAlignment = .center, wideWidth: CGFloat = 440, sideGap: CGFloat = 150,
+        outer: KeyboardSettings.WideAlignment = .stretch, outerWidth: CGFloat = 400
     ) -> KeyboardView.Placement {
-        KeyboardView.placement(in: width, wide: wide, outer: outer, outerWidth: outerWidth)
+        KeyboardView.placement(
+            in: width, wide: wide, wideWidth: wideWidth, sideGap: sideGap, outer: outer, outerWidth: outerWidth
+        )
     }
 
     func testPlacementOnTheOuterScreen() {
@@ -496,8 +506,39 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         }
         XCTAssertEqual(placement(790, wide: .trailing, outer: .leading), .init(width: 440, alignment: .trailing))
         XCTAssertEqual(placement(790, wide: .stretch, outer: .leading), .init(width: 790))
-        XCTAssertEqual(placement(790, wide: .both, outer: .leading), .init(width: 790, isOnBothSides: true))
+        XCTAssertEqual(placement(790, wide: .both, outer: .leading), .init(width: 790, sideWidth: 320))
         XCTAssertEqual(placement(601, outer: .leading), .init(width: 440))
+    }
+
+    func testPlacementOnWideScreensUsesTheChosenWidthAndGap() {
+        XCTAssertEqual(placement(790, wide: .leading, wideWidth: 340), .init(width: 340, alignment: .leading))
+        XCTAssertEqual(placement(790, wide: .trailing, wideWidth: 700), .init(width: 700, alignment: .trailing))
+        // Not wider than the screen
+        XCTAssertEqual(placement(620, wide: .center, wideWidth: 700), .init(width: 620))
+        XCTAssertEqual(placement(790, wide: .both, wideWidth: 340, sideGap: 250), .init(width: 790, sideWidth: 270))
+        XCTAssertEqual(placement(790, wide: .stretch, wideWidth: 340, sideGap: 250), .init(width: 790))
+    }
+
+    func testReloadSettingsPicksUpWideWidthAndGap() {
+        XCTAssertEqual(state.wideWidth, 440)
+        XCTAssertEqual(state.sideGap, 150)
+        KeyboardSettings.wideWidth = 520
+        KeyboardSettings.sideGap = 80
+        state.reloadSettings()
+        XCTAssertEqual(state.wideWidth, 520)
+        XCTAssertEqual(state.sideGap, 80)
+        // QWERTY follows the flick keyboard until chosen on its own
+        state.toggleLayout()
+        XCTAssertEqual(state.wideWidth, 520)
+        XCTAssertEqual(state.sideGap, 80)
+        KeyboardSettings.qwertyWideWidth = 640
+        KeyboardSettings.qwertySideGap = 200
+        state.reloadSettings()
+        XCTAssertEqual(state.wideWidth, 640)
+        XCTAssertEqual(state.sideGap, 200)
+        state.toggleLayout()
+        XCTAssertEqual(state.wideWidth, 520)
+        XCTAssertEqual(state.sideGap, 80)
     }
 
     func testReloadSettingsPicksUpOuterScreen() {

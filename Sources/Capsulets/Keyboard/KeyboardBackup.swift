@@ -24,6 +24,14 @@ struct KeyboardBackup: Codable, Equatable {
         var outerWidth: Double? = nil
         /// The QWERTY keyboard's width there, only when chosen on its own (older files do not have it)
         var qwertyOuterWidth: Double? = nil
+        /// The width when narrowed on wide screens, only when changed (older files do not have it)
+        var wideWidth: Double? = nil
+        /// The QWERTY keyboard's width there, only when chosen on its own (older files do not have it)
+        var qwertyWideWidth: Double? = nil
+        /// The space between the two sides there, only when changed (older files do not have it)
+        var sideGap: Double? = nil
+        /// The QWERTY keyboard's space, only when chosen on its own (older files do not have it)
+        var qwertySideGap: Double? = nil
         /// The row of digits above the QWERTY letters (older files do not have it)
         var qwertyNumberRow: Bool? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
@@ -103,6 +111,10 @@ struct KeyboardBackup: Codable, Equatable {
                 qwertyOuterAlignment: KeyboardSettings.qwertyOuterAlignmentIfSet?.rawValue,
                 outerWidth: KeyboardSettings.outerWidth == KeyboardSettings.defaultOuterWidth ? nil : KeyboardSettings.outerWidth,
                 qwertyOuterWidth: KeyboardSettings.qwertyOuterWidthIfSet,
+                wideWidth: KeyboardSettings.wideWidth == KeyboardSettings.defaultWideWidth ? nil : KeyboardSettings.wideWidth,
+                qwertyWideWidth: KeyboardSettings.qwertyWideWidthIfSet,
+                sideGap: KeyboardSettings.sideGap == KeyboardSettings.defaultSideGap ? nil : KeyboardSettings.sideGap,
+                qwertySideGap: KeyboardSettings.qwertySideGapIfSet,
                 qwertyNumberRow: KeyboardSettings.qwertyNumberRow ? true : nil,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
@@ -155,6 +167,10 @@ struct KeyboardBackup: Codable, Equatable {
         backup.settings.qwertyOuterAlignment = KeyboardSettings.outerAlignment(from: backup.settings.qwertyOuterAlignment)?.rawValue
         backup.settings.outerWidth = KeyboardSettings.outerWidth(from: backup.settings.outerWidth)
         backup.settings.qwertyOuterWidth = KeyboardSettings.outerWidth(from: backup.settings.qwertyOuterWidth)
+        backup.settings.wideWidth = KeyboardSettings.wideWidth(from: backup.settings.wideWidth)
+        backup.settings.qwertyWideWidth = KeyboardSettings.wideWidth(from: backup.settings.qwertyWideWidth)
+        backup.settings.sideGap = KeyboardSettings.sideGap(from: backup.settings.sideGap)
+        backup.settings.qwertySideGap = KeyboardSettings.sideGap(from: backup.settings.qwertySideGap)
         if let style = backup.settings.keyStyle, KeyboardSettings.KeyStyle(rawValue: style) == nil {
             backup.settings.keyStyle = nil
         }
@@ -231,6 +247,18 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let width = settings.qwertyOuterWidth {
             KeyboardSettings.qwertyOuterWidth = width
+        }
+        if let width = settings.wideWidth {
+            KeyboardSettings.wideWidth = width
+        }
+        if let width = settings.qwertyWideWidth {
+            KeyboardSettings.qwertyWideWidth = width
+        }
+        if let gap = settings.sideGap {
+            KeyboardSettings.sideGap = gap
+        }
+        if let gap = settings.qwertySideGap {
+            KeyboardSettings.qwertySideGap = gap
         }
         if let distance = settings.flickDistance {
             KeyboardSettings.flickDistance = distance

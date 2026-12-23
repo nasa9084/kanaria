@@ -26,6 +26,9 @@ final class ScreenshotTests: XCTestCase {
         // Also in the artifact for checking, not for the App Store
         takeBothSidesScreenshot(host: host, layout: "flick", waitFor: "flick-あ")
         takeBothSidesScreenshot(host: host, layout: "qwerty", waitFor: "key-q")
+        // The width and the space between the two sides chosen in the settings
+        takeWidthScreenshot(host: host, name: "wide-flick", ["LAYOUT": "flick", "WIDE_ALIGNMENT": "trailing", "WIDE_WIDTH": "540", "HOST_WIDTH": "790"], waitFor: "flick-あ")
+        takeWidthScreenshot(host: host, name: "gap-flick", ["LAYOUT": "flick", "WIDE_ALIGNMENT": "both", "SIDE_GAP": "250", "HOST_WIDTH": "790"], waitFor: "flick-あ")
         // The keyboard narrowed and moved to the right on the outer screen of the iPhone Duo
         takeWidthScreenshot(host: host, name: "outer-flick", ["LAYOUT": "flick", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "flick-あ")
         takeWidthScreenshot(host: host, name: "outer-qwerty", ["LAYOUT": "qwerty", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "key-q")
@@ -52,6 +55,25 @@ final class ScreenshotTests: XCTestCase {
         takeSymbolLayoutScreenshots(host: host)
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
+        takeWideScreenSettingsScreenshot()
+    }
+
+    /// The settings for the wide screen, shown as on the iPhone Duo: flick on both sides, QWERTY narrowed
+    private func takeWideScreenSettingsScreenshot() {
+        app.terminate()
+        app.launchEnvironment["SIMULATOR_MODEL_IDENTIFIER"] = "iPhone19,4"
+        app.launch()
+        for identifier in ["wide-alignment-flick-both", "wide-alignment-qwerty-trailing", "wide-width-qwerty"] {
+            let target = element(identifier)
+            for _ in 0..<8 where !(target.exists && target.isHittable) { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(target.exists, "\(identifier) が出ない")
+            sleep(1)
+            if !identifier.hasPrefix("wide-width") { target.tap() }
+        }
+        sleep(1)
+        snapshot("wide-settings")
+        app.terminate()
+        app.launchEnvironment["SIMULATOR_MODEL_IDENTIFIER"] = nil
     }
 
     private func takeFunctionKeyScreenshots(host: XCUIApplication) {

@@ -75,6 +75,17 @@ final class KeyboardState: ObservableObject {
     var wideAlignment: KeyboardSettings.WideAlignment {
         layout == .qwerty ? qwertyWideAlignment : flickWideAlignment
     }
+    /// The keyboard's width there when narrowed, and the space between the two sides when the keys are on both sides
+    @Published private(set) var flickWideWidth = CGFloat(KeyboardSettings.wideWidth)
+    @Published private(set) var qwertyWideWidth = CGFloat(KeyboardSettings.qwertyWideWidth)
+    @Published private(set) var flickSideGap = CGFloat(KeyboardSettings.sideGap)
+    @Published private(set) var qwertySideGap = CGFloat(KeyboardSettings.qwertySideGap)
+    var wideWidth: CGFloat {
+        layout == .qwerty ? qwertyWideWidth : flickWideWidth
+    }
+    var sideGap: CGFloat {
+        layout == .qwerty ? qwertySideGap : flickSideGap
+    }
     /// The same for the outer screen of the iPhone Duo, and the widths when narrowed there
     @Published private(set) var flickOuterAlignment = KeyboardSettings.outerAlignment
     @Published private(set) var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
@@ -328,6 +339,22 @@ final class KeyboardState: ObservableObject {
         let qwertyAlignment = KeyboardSettings.qwertyWideAlignment
         if qwertyAlignment != qwertyWideAlignment {
             qwertyWideAlignment = qwertyAlignment
+        }
+        let wideWidth = CGFloat(KeyboardSettings.wideWidth)
+        if wideWidth != flickWideWidth {
+            flickWideWidth = wideWidth
+        }
+        let qwertyWide = CGFloat(KeyboardSettings.qwertyWideWidth)
+        if qwertyWide != qwertyWideWidth {
+            qwertyWideWidth = qwertyWide
+        }
+        let sideGap = CGFloat(KeyboardSettings.sideGap)
+        if sideGap != flickSideGap {
+            flickSideGap = sideGap
+        }
+        let qwertyGap = CGFloat(KeyboardSettings.qwertySideGap)
+        if qwertyGap != qwertySideGap {
+            qwertySideGap = qwertyGap
         }
         let outerAlignment = KeyboardSettings.outerAlignment
         if outerAlignment != flickOuterAlignment {
