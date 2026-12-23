@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The keyboard's test-typing field and settings (the usage instructions are in docs/keyboard-guide.md)
 struct KeyboardGuideView: View {
-    /// The settings for the outer screen are not shown on models without one
-    private let showsOuterScreen: Bool
+    /// The settings for the wide and the outer screen are only for an iPhone that folds. A flat iPhone on its side is wide too,
+    /// but the keyboard then leaves little room for anything else, so its placement there is not offered as a setting
+    private let showsFoldingScreens: Bool
     @State private var text = ""
     @State private var flickDistance = KeyboardSettings.flickDistance
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
@@ -40,7 +41,7 @@ struct KeyboardGuideView: View {
     @State private var learningResetStatus = LearningReset.status(requested: LearningReset.requestedAt, done: LearningReset.doneAt)
 
     init(deviceModel: String = DeviceModel.identifier) {
-        showsOuterScreen = DeviceModel.mayHaveOuterScreen(deviceModel)
+        showsFoldingScreens = DeviceModel.mayFold(deviceModel)
     }
 
     var body: some View {
@@ -101,28 +102,28 @@ struct KeyboardGuideView: View {
                 .onChange(of: keyStyle) { _, style in
                     KeyboardSettings.keyStyle = style
                 }
-                if showsOuterScreen {
+                if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,
                         qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: accentColor
                     )
-                }
-                Section {
-                    WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
-                    WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwertyWideAlignment, accentHex: accentColor, identifier: "wide-alignment-qwerty")
-                } header: {
-                    Text("広い画面での位置")
-                } footer: {
-                    Text("iPhone Duoの内側の画面など、横に広い画面のとき。次にキーボードを出したときから変わります。")
-                }
-                .onChange(of: wideAlignment) { _, alignment in
-                    KeyboardSettings.wideAlignment = alignment
-                    // QWERTY follows the flick keyboard until it is chosen on its own
-                    qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
-                }
-                .onChange(of: qwertyWideAlignment) { _, alignment in
-                    if alignment != KeyboardSettings.qwertyWideAlignment {
-                        KeyboardSettings.qwertyWideAlignment = alignment
+                    Section {
+                        WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
+                        WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwertyWideAlignment, accentHex: accentColor, identifier: "wide-alignment-qwerty")
+                    } header: {
+                        Text("広い画面での位置")
+                    } footer: {
+                        Text("iPhone Duoの内側の画面など、横に広い画面のとき。次にキーボードを出したときから変わります。")
+                    }
+                    .onChange(of: wideAlignment) { _, alignment in
+                        KeyboardSettings.wideAlignment = alignment
+                        // QWERTY follows the flick keyboard until it is chosen on its own
+                        qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+                    }
+                    .onChange(of: qwertyWideAlignment) { _, alignment in
+                        if alignment != KeyboardSettings.qwertyWideAlignment {
+                            KeyboardSettings.qwertyWideAlignment = alignment
+                        }
                     }
                 }
                 Section {

@@ -14,10 +14,10 @@ enum DeviceModel {
         }
     }()
 
-    /// Whether the model may have an outer screen like the iPhone Duo's (iPhone19,4).
+    /// Whether the model may fold like the iPhone Duo (iPhone19,4), and so have an outer and a wide screen.
     /// Only the models known not to fold say no: a folding iPhone released later then keeps its settings without an update
-    /// of the app, and a new iPhone that does not fold only shows settings that do nothing until it is added here
-    static func mayHaveOuterScreen(_ identifier: String) -> Bool {
+    /// of the app, and a new iPhone that does not fold only shows settings it has no use for until it is added here
+    static func mayFold(_ identifier: String) -> Bool {
         guard identifier.hasPrefix("iPhone") else { return false }
         let numbers = identifier.dropFirst("iPhone".count).split(separator: ",").compactMap { Int($0) }
         guard numbers.count == 2 else { return true }

@@ -127,14 +127,14 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         XCTAssertEqual(KeyboardSettings.qwertyOuterWidth, 430)
     }
 
-    func testOuterScreenIsHiddenOnlyOnModelsKnownNotToFold() {
+    func testOnlyModelsKnownNotToFoldAreTreatedAsFlat() {
         // iPhone XS, 16 Pro, Air, 17e, 18 Pro, 18 Pro Max (two), and not an iPhone
         for model in ["iPhone11,2", "iPhone17,1", "iPhone18,4", "iPhone18,5", "iPhone19,2", "iPhone19,3", "iPhone19,7", "iPad16,3", "arm64"] {
-            XCTAssertFalse(DeviceModel.mayHaveOuterScreen(model), model)
+            XCTAssertFalse(DeviceModel.mayFold(model), model)
         }
         // The iPhone Duo, and models released later
         for model in ["iPhone19,4", "iPhone19,9", "iPhone20,1", "iPhoneX"] {
-            XCTAssertTrue(DeviceModel.mayHaveOuterScreen(model), model)
+            XCTAssertTrue(DeviceModel.mayFold(model), model)
         }
     }
 

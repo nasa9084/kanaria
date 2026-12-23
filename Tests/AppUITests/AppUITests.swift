@@ -132,7 +132,7 @@ final class DataTransferUITests: AppUITestCase {
 /// The keyboard's settings, snippets, and log screen
 final class KeyboardSettingsUITests: AppUITestCase {
     func testSettingsAreSaved() {
-        // The settings for the outer screen are only shown on the iPhone Duo
+        // The settings for the outer and the wide screen are only shown on an iPhone that folds
         let duo = ["DEVICE_MODEL": "iPhone19,4"]
         launch("keyboard", environment: duo)
         let flickLeft = element("wide-alignment-flick-leading")
@@ -186,18 +186,19 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertTrue(element("wide-alignment-qwerty-stretch").isSelected, "QWERTY の位置が保存されていない")
     }
 
-    /// On an iPhone without an outer screen, its settings are not shown and the ones around them stay
-    func testOuterScreenSettingsAreHiddenOnOtherModels() {
+    /// On an iPhone that does not fold, the settings for the outer and the wide screen are not shown, and the ones around them stay
+    func testFoldingScreenSettingsAreHiddenOnOtherModels() {
         launch("keyboard", environment: ["DEVICE_MODEL": "iPhone19,2"])
-        let wideFlick = element("wide-alignment-flick-leading")
-        // The settings for the outer screen would come between the color and the wide screens. Look at every stop on the way
-        let outer = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "outer-")).firstMatch
-        for _ in 0..<8 where !(wideFlick.exists && wideFlick.isHittable) {
-            XCTAssertFalse(outer.exists, "外側の画面がない機種なのに、その設定が出ている")
+        let numberRow = element("qwerty-number-row")
+        // They would come between the color and the row of numbers. Look at every stop on the way
+        let folding = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@", "outer-", "wide-alignment-")).firstMatch
+        for _ in 0..<8 where !(numberRow.exists && numberRow.isHittable) {
+            XCTAssertFalse(folding.exists, "折りたたみでない機種なのに、Duoの画面の設定が出ている")
             app.swipeUp(velocity: .slow)
         }
-        assertExists(wideFlick, "広い画面での位置が出ない")
-        XCTAssertFalse(outer.exists, "外側の画面がない機種なのに、その設定が出ている")
+        assertExists(numberRow, "数字の段の設定が出ない")
+        XCTAssertFalse(folding.exists, "折りたたみでない機種なのに、Duoの画面の設定が出ている")
     }
 
     /// Flick sensitivity: the slider for all keys, and a key's own setting chosen in the picture of the keyboard
@@ -635,7 +636,7 @@ final class UserDictionaryUITests: AppUITestCase {
 /// The basics of the app's own screens that run on every PR (suite smoke)
 final class AppSmokeUITests: AppUITestCase {
     func testKeyboardSettingsOpen() {
-        launch("keyboard")
+        launch("keyboard", environment: ["DEVICE_MODEL": "iPhone19,4"])
         XCTAssertTrue(app.buttons["定型文"].waitForExistence(timeout: 10), "キーボードの画面が出ない")
         XCTAssertTrue(element("keyboard-setup").exists, "キーボードの追加の行がない")
         scrollTo(element("wide-alignment-flick-center"))
