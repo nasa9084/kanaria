@@ -390,6 +390,19 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(state.symbolLayout[.init(page: 0, row: 1, column: 0)].center, "+")
     }
 
+    func testReloadSettingsPicksUpFlickSymbols() {
+        defer {
+            KeyboardSettings.flickSymbols = FlickSymbols()
+            KeyboardSettings.flickSymbolHints = false
+        }
+        XCTAssertFalse(state.flickSymbolHints)
+        KeyboardSettings.flickSymbols = FlickSymbols(changes: ["kana/や/1": "("])
+        KeyboardSettings.flickSymbolHints = true
+        state.reloadSettings()
+        XCTAssertEqual(state.flickSymbols.labels(["や", "「", "ゆ", "」", "よ"], page: .kana)[1], "(")
+        XCTAssertTrue(state.flickSymbolHints)
+    }
+
     func testReloadSettingsPicksUpFunctionKeyLayout() {
         defer { KeyboardSettings.functionKeyLayout = FunctionKeyLayout() }
         XCTAssertEqual(state.functionKeyLayout, FunctionKeyLayout())
@@ -690,20 +703,31 @@ final class QwertyFlickUppercaseTests: KeyboardStateTestCase {
         XCTAssertTrue(state.qwertyFlickUppercase)
     }
 
-    func testLetterFlickLabels() {
-        // Off and no digit: a plain letter key
-        XCTAssertNil(QwertyKeys.letterFlicks(label: "a", key: "a", digit: nil, uppercase: false))
-        XCTAssertEqual(QwertyKeys.letterFlicks(label: "a", key: "a", digit: nil, uppercase: true), ["a", "", "A", "", ""])
-        XCTAssertEqual(QwertyKeys.letterFlicks(label: "q", key: "q", digit: "1", uppercase: true), ["q", "", "Q", "", "1"])
-        XCTAssertEqual(QwertyKeys.letterFlicks(label: "q", key: "q", digit: "1", uppercase: false), ["q", "", "", "", "1"])
-        // Not a letter: no uppercase
-        XCTAssertNil(QwertyKeys.letterFlicks(label: ",", key: ",", digit: nil, uppercase: true))
+    private func labels(_ key: String, _ changes: [String: String] = [:], digits: Bool = false, uppercase: Bool = false, isShifted: Bool = false) -> [String] {
+        QwertyKeys.letterLabels(
+            key: key, symbols: FlickSymbols(changes: changes), digits: digits, uppercase: uppercase, isShifted: isShifted
+        )
     }
 
-    func testLetterFlickText() {
-        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "a", key: "a", digit: nil), "a")
-        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "A", key: "a", digit: nil), "A")
-        XCTAssertEqual(QwertyKeys.letterFlickText(typed: "1", key: "q", digit: "1"), "1")
+    func testLetterLabels() {
+        // Nothing turned on: a plain letter key
+        XCTAssertEqual(labels("a"), ["a", "", "", "", ""])
+        XCTAssertEqual(labels("a", uppercase: true), ["a", "", "A", "", ""])
+        XCTAssertEqual(labels("q", digits: true, uppercase: true), ["q", "", "Q", "", "1"])
+        XCTAssertEqual(labels("p", digits: true), ["p", "", "", "", "0"])
+        // Not a letter: no uppercase
+        XCTAssertEqual(labels(",", digits: true, uppercase: true), [",", "", "", "", ""])
+        // Symbols chosen in the settings; the letters among them follow the shift
+        XCTAssertEqual(labels("q", ["qwerty/q/1": "@", "qwerty/q/4": "é"], digits: true, isShifted: true), ["Q", "@", "", "", "É"])
+    }
+
+    func testLetterHint() {
+        let changed = labels("q", ["qwerty/q/1": "@"], digits: true, uppercase: true)
+        XCTAssertEqual(QwertyKeys.letterHint(changed, showsSymbols: false, digits: true), "1", "オフでも数字は今までどおり出す")
+        XCTAssertEqual(QwertyKeys.letterHint(changed, showsSymbols: true, digits: true), "@1")
+        XCTAssertNil(QwertyKeys.letterHint(labels("q", ["qwerty/q/4": "!"], digits: true), showsSymbols: false, digits: true))
+        XCTAssertNil(QwertyKeys.letterHint(labels("."), showsSymbols: false, digits: true))
+        XCTAssertEqual(QwertyKeys.letterHint(labels("."), showsSymbols: true, digits: true), ",:;")
     }
 
     func testUppercaseLetterUsesUpAOneLetterShift() {

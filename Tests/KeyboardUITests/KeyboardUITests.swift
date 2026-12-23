@@ -440,6 +440,20 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForCommitted(",:;|")
     }
 
+    /// Symbols put on the letters' flicks in the settings, with one of the "." key's removed
+    func testChosenFlickSymbols() {
+        let symbols = #"{"qwerty/q/1": "@", "qwerty/g/3": "→", "qwerty/g/4": "x", "qwerty/./1": ""}"#
+        launch(settings: ["LAYOUT": "qwerty", "FLICK_SYMBOLS": symbols, "FLICK_SYMBOL_HINTS": "1"], waitFor: "key-q")
+        // The key at the left end, flicked toward the edge of the screen
+        flick("key-q", dx: -18)
+        flick("key-g", dx: 40)
+        flick("key-g", dy: 40)
+        element("key-g").tap()
+        flick("flick-.", dx: -40)
+        flick("flick-.", dy: 40)
+        waitForCommitted("@→xg.;|")
+    }
+
     func testEmojiNameCompletion() {
         launchQwerty()
         flick("flick-.", dy: -40)
