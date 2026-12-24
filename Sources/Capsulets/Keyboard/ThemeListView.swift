@@ -259,7 +259,7 @@ struct ThemePreviewWithModes: View {
     }
 }
 
-/// A theme's colors in small: the background with a function key, two character keys and the accent (nil: the standard colors).
+/// A theme's colors in small: the background with a function key, a character key and the accent (nil: the standard colors).
 /// Without a background of its own, the keys are on gray, as on the keyboard
 private struct ThemeSwatch: View {
     let theme: KeyboardTheme?
