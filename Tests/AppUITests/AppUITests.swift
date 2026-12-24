@@ -177,6 +177,19 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(flickLeft, "広い画面での位置が出ない")
         flickLeft.tap()
         XCTAssertTrue(flickLeft.isSelected, "押した図が選ばれていない")
+        // Narrowed: the width. On both sides: the space between them instead
+        let (wideWidth, sideGap) = (element("wide-width-flick"), element("side-gap-flick"))
+        scrollTo(wideWidth)
+        assertExists(wideWidth, "広い画面の幅のスライダーが出ない")
+        XCTAssertFalse(sideGap.exists, "片側に寄せているのに間隔のスライダーが出ている")
+        let flickBoth = element("wide-alignment-flick-both")
+        scrollBackTo(flickBoth)
+        flickBoth.tap()
+        assertGone(wideWidth, "両側なのに幅のスライダーが出ている")
+        scrollTo(sideGap)
+        assertExists(sideGap, "間隔のスライダーが出ない")
+        scrollBackTo(flickLeft)
+        flickLeft.tap()
 
         scrollTo(qwertyStretch)
         assertExists(qwertyStretch, "QWERTY の位置が出ない")
@@ -560,6 +573,20 @@ final class UserDictionaryUITests: AppUITestCase {
         // The choice is still there when editing
         row(0).tap()
         assertExists(text(containing: "Moeらない"), "選んだ活用が保存されていない")
+    }
+
+    func testSuppressedWordIsAdded() {
+        launchDictionary()
+        element("user-dictionary-add").tap()
+        fill(word: "Sapporo", reading: "さっぽろ")
+        element("user-dictionary-part-of-speech").tap()
+        let suppressed = app.buttons["抑制単語"]
+        assertExists(suppressed, "品詞の選択肢が出ない")
+        suppressed.tap()
+        assertExists(text(containing: "候補に出さない"), "抑制単語の説明が出ない")
+        element("user-dictionary-save").tap()
+        assertExists(row(0), "追加した単語が出ない")
+        XCTAssertTrue(row(0).label.contains("抑制単語"), "抑制単語と分からない: \(row(0).label)")
     }
 
     func testIOSWordsAreShown() {

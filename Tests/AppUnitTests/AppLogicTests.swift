@@ -127,6 +127,30 @@ final class SharedKeyboardSettingsTests: XCTestCase {
         XCTAssertEqual(KeyboardSettings.qwertyOuterWidth, 430)
     }
 
+    func testWideWidthAndGapDefaultsAndUnusableStoredValues() {
+        let keys = ["wideWidth", "qwertyWideWidth", "sideGap", "qwertySideGap"].map { "keyboard.\($0)" }
+        defer { keys.forEach { AppGroup.defaults.removeObject(forKey: $0) } }
+        keys.forEach { AppGroup.defaults.removeObject(forKey: $0) }
+        XCTAssertEqual(KeyboardSettings.wideWidth, 440)
+        XCTAssertEqual(KeyboardSettings.sideGap, 150)
+        keys.forEach { AppGroup.defaults.set(1000.0, forKey: $0) }
+        XCTAssertEqual(KeyboardSettings.wideWidth, 440)
+        XCTAssertNil(KeyboardSettings.qwertyWideWidthIfSet)
+        XCTAssertEqual(KeyboardSettings.sideGap, 150)
+        XCTAssertNil(KeyboardSettings.qwertySideGapIfSet)
+        // QWERTY follows the flick keyboard until chosen on its own
+        KeyboardSettings.wideWidth = 500
+        KeyboardSettings.sideGap = 100
+        XCTAssertEqual(KeyboardSettings.qwertyWideWidth, 500)
+        XCTAssertEqual(KeyboardSettings.qwertySideGap, 100)
+        KeyboardSettings.qwertyWideWidth = 600
+        KeyboardSettings.qwertySideGap = 200
+        KeyboardSettings.wideWidth = 400
+        KeyboardSettings.sideGap = 50
+        XCTAssertEqual(KeyboardSettings.qwertyWideWidth, 600)
+        XCTAssertEqual(KeyboardSettings.qwertySideGap, 200)
+    }
+
     func testOnlyModelsKnownNotToFoldAreTreatedAsFlat() {
         // iPhone XS, 16 Pro, Air, 17e, 18 Pro, 18 Pro Max (two), and not an iPhone
         for model in ["iPhone11,2", "iPhone17,1", "iPhone18,4", "iPhone18,5", "iPhone19,2", "iPhone19,3", "iPhone19,7", "iPad16,3", "arm64"] {

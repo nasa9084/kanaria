@@ -75,6 +75,17 @@ final class KeyboardState: ObservableObject {
     var wideAlignment: KeyboardSettings.WideAlignment {
         layout == .qwerty ? qwertyWideAlignment : flickWideAlignment
     }
+    /// The keyboard's width there when narrowed, and the space between the two sides when the keys are on both sides
+    @Published private(set) var flickWideWidth = CGFloat(KeyboardSettings.wideWidth)
+    @Published private(set) var qwertyWideWidth = CGFloat(KeyboardSettings.qwertyWideWidth)
+    @Published private(set) var flickSideGap = CGFloat(KeyboardSettings.sideGap)
+    @Published private(set) var qwertySideGap = CGFloat(KeyboardSettings.qwertySideGap)
+    var wideWidth: CGFloat {
+        layout == .qwerty ? qwertyWideWidth : flickWideWidth
+    }
+    var sideGap: CGFloat {
+        layout == .qwerty ? qwertySideGap : flickSideGap
+    }
     /// The same for the outer screen of the iPhone Duo, and the widths when narrowed there
     @Published private(set) var flickOuterAlignment = KeyboardSettings.outerAlignment
     @Published private(set) var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
@@ -340,6 +351,22 @@ final class KeyboardState: ObservableObject {
         if qwertyAlignment != qwertyWideAlignment {
             qwertyWideAlignment = qwertyAlignment
         }
+        let wideWidth = CGFloat(KeyboardSettings.wideWidth)
+        if wideWidth != flickWideWidth {
+            flickWideWidth = wideWidth
+        }
+        let qwertyWide = CGFloat(KeyboardSettings.qwertyWideWidth)
+        if qwertyWide != qwertyWideWidth {
+            qwertyWideWidth = qwertyWide
+        }
+        let sideGap = CGFloat(KeyboardSettings.sideGap)
+        if sideGap != flickSideGap {
+            flickSideGap = sideGap
+        }
+        let qwertyGap = CGFloat(KeyboardSettings.qwertySideGap)
+        if qwertyGap != qwertySideGap {
+            qwertySideGap = qwertyGap
+        }
         let outerAlignment = KeyboardSettings.outerAlignment
         if outerAlignment != flickOuterAlignment {
             flickOuterAlignment = outerAlignment
@@ -408,6 +435,8 @@ final class KeyboardState: ObservableObject {
     /// The words already put into the current conversion engine, as "reading<TAB>word" (not re-added if unchanged).
     /// Accessed only on `converterQueue`
     private static var importedUserDictionary: [String]?
+    /// The words among them to keep out of the candidates. Accessed only on `converterQueue`
+    private static var suppressedWords = SuppressedWords()
 
     /// Set the words iOS gave (requestSupplementaryLexicon) and put them into the conversion engine with the app's words
     func setSystemLexicon(_ pairs: [(input: String, word: String)]) {
@@ -435,6 +464,7 @@ final class KeyboardState: ObservableObject {
         let keys = entries.map { "\($0.reading)\t\($0.word)\t\($0.partOfSpeech.rawValue)" }
         guard Self.importedUserDictionary != keys else { return }
         converter.setUserDictionary(entries)
+        Self.suppressedWords = SuppressedWords(entries)
         Self.importedUserDictionary = keys
         KeyboardLog.add("ユーザー辞書を読み込んだ（Kanaria \(Self.userDictionary.count)語、iOS \(entries.count - Self.userDictionary.count)語）")
     }
@@ -1517,6 +1547,7 @@ final class KeyboardState: ObservableObject {
             let conversionStart = Date()
             var results = converter.candidates(for: target, request: request)
             Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.engineKind)
+            results = Self.suppressedWords.removed(from: results)
             if halfWidth {
                 results = HalfWidthKatakana.adding(to: results, reading: target.convertTarget)
             }

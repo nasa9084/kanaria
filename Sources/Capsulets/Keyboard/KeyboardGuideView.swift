@@ -16,6 +16,10 @@ struct KeyboardGuideView: View {
     @State private var conversionEngine = KeyboardSettings.conversionEngine
     @State private var mozcToggleTable = KeyboardSettings.mozcToggleTable
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+    @State private var wideWidth = KeyboardSettings.wideWidth
+    @State private var qwertyWideWidth = KeyboardSettings.qwertyWideWidth
+    @State private var sideGap = KeyboardSettings.sideGap
+    @State private var qwertySideGap = KeyboardSettings.qwertySideGap
     @State private var outerAlignment = KeyboardSettings.outerAlignment
     @State private var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
     @State private var outerWidth = KeyboardSettings.outerWidth
@@ -109,24 +113,11 @@ struct KeyboardGuideView: View {
                         alignment: $outerAlignment, width: $outerWidth,
                         qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: accentColor
                     )
-                    Section {
-                        WideAlignmentPicker(title: "フリック", layout: .flick, selection: $wideAlignment, accentHex: accentColor, identifier: "wide-alignment-flick")
-                        WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwertyWideAlignment, accentHex: accentColor, identifier: "wide-alignment-qwerty")
-                    } header: {
-                        Text("広い画面での位置")
-                    } footer: {
-                        Text("iPhone Duoの内側の画面など、横に広い画面のとき。次にキーボードを出したときから変わります。")
-                    }
-                    .onChange(of: wideAlignment) { _, alignment in
-                        KeyboardSettings.wideAlignment = alignment
-                        // QWERTY follows the flick keyboard until it is chosen on its own
-                        qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
-                    }
-                    .onChange(of: qwertyWideAlignment) { _, alignment in
-                        if alignment != KeyboardSettings.qwertyWideAlignment {
-                            KeyboardSettings.qwertyWideAlignment = alignment
-                        }
-                    }
+                    WideScreenSection(
+                        alignment: $wideAlignment, width: $wideWidth, gap: $sideGap,
+                        qwertyAlignment: $qwertyWideAlignment, qwertyWidth: $qwertyWideWidth, qwertyGap: $qwertySideGap,
+                        accentHex: accentColor
+                    )
                 }
                 Section {
                     Toggle("QWERTYの上に数字の段を出す", isOn: $qwertyNumberRow)
@@ -335,6 +326,10 @@ struct KeyboardGuideView: View {
         keyStyle = KeyboardSettings.keyStyle
         wideAlignment = KeyboardSettings.wideAlignment
         qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
+        wideWidth = KeyboardSettings.wideWidth
+        qwertyWideWidth = KeyboardSettings.qwertyWideWidth
+        sideGap = KeyboardSettings.sideGap
+        qwertySideGap = KeyboardSettings.qwertySideGap
         outerAlignment = KeyboardSettings.outerAlignment
         qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
         outerWidth = KeyboardSettings.outerWidth

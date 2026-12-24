@@ -17,7 +17,8 @@ protocol ConversionEngine: AnyObject {
     func saveLearning()
     /// Forget what was learned in memory (KeyboardState removes the files)
     func resetLearning()
-    /// The words to offer: the app's words followed by those from iOS's user dictionary
+    /// The words to offer: the app's words followed by those from iOS's user dictionary. Also has the words to keep out
+    /// (PartOfSpeech.suppressed). KeyboardState drops the candidates with those, so an engine only has to do more than that if it can
     func setUserDictionary(_ entries: [UserDictionaryEntry])
 }
 

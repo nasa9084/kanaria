@@ -62,6 +62,7 @@ enum UserDictionary {
         case readingCharacters
         case notVerbForm
         case notAdjectiveForm
+        case suppressesReading
         case duplicate
         case tooMany
 
@@ -75,6 +76,7 @@ enum UserDictionary {
             case .readingCharacters: "よみは、ひらがな（と「ー」）で入れてください。カタカナはひらがなに直して登録します。"
             case .notVerbForm: "動詞は「ググる」「書く」のような言い切りの形で、単語とよみの終わりを同じひらがなにしてください。"
             case .notAdjectiveForm: "形容詞は「エモい」のように、単語もよみも「い」で終わる形で入れてください。"
+            case .suppressesReading: "よみをひらがなやカタカナにしただけの語は、抑制できません。そのよみを入力できなくなるためです。"
             case .duplicate: "同じ単語とよみが、もう登録されています。"
             case .tooMany: "登録できるのは\(UserDictionary.maxEntries)語までです。"
             }
@@ -123,7 +125,7 @@ enum UserDictionary {
             return .failure(error)
         }
         guard partOfSpeech.accepts(word: word, reading: reading) else {
-            return .failure(partOfSpeech.isVerb ? .notVerbForm : .notAdjectiveForm)
+            return .failure(partOfSpeech.isVerb ? .notVerbForm : partOfSpeech == .suppressed ? .suppressesReading : .notAdjectiveForm)
         }
         let others = existing.filter { $0.id != editingID }
         let entry = UserDictionaryEntry(id: editingID ?? UUID(), word: word, reading: reading, partOfSpeech: partOfSpeech)
@@ -183,7 +185,7 @@ enum UserDictionary {
     }
 
     /// Keep only words that satisfy the rules (re-normalize, remove duplicates and duplicate IDs, cap the count).
-    /// A word that cannot have its part of speech becomes a noun
+    /// A word that cannot have its part of speech becomes a noun, except a suppressed one, which would then be offered
     static func sanitized(_ entries: [UserDictionaryEntry]) -> [UserDictionaryEntry] {
         var result: [UserDictionaryEntry] = []
         var ids = Set<UUID>()
@@ -195,6 +197,7 @@ enum UserDictionary {
                   !result.contains(where: { $0.isSameWord(as: entry) })
             else { continue }
             if !entry.partOfSpeech.accepts(word: entry.word, reading: entry.reading) {
+                if entry.partOfSpeech == .suppressed { continue }
                 entry.partOfSpeech = .noun
             }
             if !ids.insert(entry.id).inserted {
