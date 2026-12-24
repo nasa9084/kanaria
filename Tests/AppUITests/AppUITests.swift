@@ -338,8 +338,13 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
     private func reopenThemes() {
         goBack()
+        assertExists(app.navigationBars["キーボード"], "設定の画面に戻らない")
+        // The rows can have moved while away (the color setting is hidden when a theme is used), and the link can be
+        // under the bar or above the screen, where a tap misses it. Look for it from the top again
+        for _ in 0..<3 { app.swipeDown() }
         let link = element("themes")
-        assertExists(link, "設定の画面に戻らない")
+        scrollTo(link)
+        assertExists(link, "着せ替えの行が出ない")
         link.tap()
     }
 
