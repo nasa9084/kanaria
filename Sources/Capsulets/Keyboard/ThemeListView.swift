@@ -136,7 +136,7 @@ struct ThemeListView: View {
     /// Whether the keyboard changes to the chosen theme
     private var chosenNote: Text {
         isUnlocked
-            ? Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、着せ替えの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
+            ? Text("次にキーボードを出したときから変わります。「アクセントカラー」の代わりに、着せ替えの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
             : Text("見本です。キーボードで使うには購入が必要です。購入せずにこの画面を離れると、選ぶ前に戻ります。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
     }
 

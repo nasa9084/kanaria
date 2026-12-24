@@ -91,7 +91,7 @@ struct KeyboardGuideView: View {
                 // A theme has an accent color of its own
                 if activeTheme == nil {
                     Section {
-                        Picker("キーボードの色", selection: $accentColor) {
+                        Picker("アクセントカラー", selection: $accentColor) {
                             ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
                                 Label {
                                     Text(choice.title)

@@ -163,9 +163,9 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         // The color Picker shows its choices differently depending on the iOS version and cannot be operated reliably,
         // so how it is saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that it appears on screen
-        let colorPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch
+        let colorPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "アクセントカラー")).firstMatch
         scrollTo(colorPicker)
-        XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
+        XCTAssertTrue(colorPicker.exists, "「アクセントカラー」が出ない")
 
         // The outer screen of the iPhone Duo, above the wide screens: the width slider appears once a keyboard is narrowed
         let outerRight = element("outer-alignment-flick-trailing")
@@ -292,7 +292,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         relaunch("keyboard", environment: ["UNLOCKED": "1"])
         let link = element("themes")
         scrollTo(link)
-        XCTAssertFalse(text(containing: "キーボードの色").exists, "着せ替えを使っているのに、キーボードの色の設定が出ている")
+        XCTAssertFalse(text(containing: "アクセントカラー").exists, "着せ替えを使っているのに、アクセントカラーの設定が出ている")
         link.tap()
         let custom = element("theme-custom")
         scrollTo(custom)
@@ -304,9 +304,9 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollBackTo(standard)
         standard.tap()
         goBack()
-        let accent = text(containing: "キーボードの色")
+        let accent = text(containing: "アクセントカラー")
         scrollBackTo(accent)
-        assertExists(accent, "標準に戻しても、キーボードの色の設定が出ない")
+        assertExists(accent, "標準に戻しても、アクセントカラーの設定が出ない")
     }
 
     private func openThemes() {
