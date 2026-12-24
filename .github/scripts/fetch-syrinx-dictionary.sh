@@ -4,8 +4,8 @@
 # must be the one the Syrinx package reads (its revision is in project.yml), so change the two together.
 set -euo pipefail
 
-TAG="dictionary-v5-51a65dd-812332a0"
-SHA256="812332a043caa7fd87cc0d7a018c53281b7d66675a46c2d815038c87e3fe79b4"
+TAG="dictionary-v5-51a65dd-cdca041a"
+SHA256="cdca041aa399b3fa72547ce3156de479d9a432402a27bec1edd12d8c39ea3108"
 
 dir="$(cd "$(dirname "$0")/../.." && pwd)/Vendor/Syrinx"
 file="$dir/mozc.syrinxdict"
