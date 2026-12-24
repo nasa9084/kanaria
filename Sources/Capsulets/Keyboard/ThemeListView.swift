@@ -13,77 +13,34 @@ struct ThemeSection: View {
     }
 }
 
-/// Choosing a theme, with a picture of the keyboard in it. Everything can be tried here before buying;
-/// the keyboard itself uses the theme once it is bought (KeyboardSettings.activeTheme)
+/// Choosing a theme. The picture of the keyboard is shown right below the chosen one, and each set has its own purchase button.
+/// Everything can be tried here before buying, but only a theme that can be used is saved:
+/// after leaving the screen, the theme in use is chosen again
 struct ThemeListView: View {
     @Environment(PurchaseStore.self) private var purchases
     @Environment(\.colorScheme) private var colorScheme
-    @State private var themeID = KeyboardSettings.themeID
+    @State private var themeID: String?
     @State private var customThemes = KeyboardSettings.customThemes
     /// Light or dark in the picture (nil: as the device is now)
     @State private var previewsDark: Bool?
     @State private var editing: KeyboardTheme?
+    @State private var isLoaded = false
 
     private var chosen: KeyboardTheme? { (KeyboardTheme.presets + customThemes).first { $0.id == themeID } }
     /// The chosen theme can be used on the keyboard (the standard colors always can)
     private var isUnlocked: Bool { chosen.map { purchases.isUnlocked($0.feature) } ?? true }
 
     var body: some View {
-        Form {
-            Section {
-                ThemePreviewWithModes(theme: chosen, previewsDark: $previewsDark)
-            } footer: {
-                if chosen == nil {
-                    Text("標準の色です。")
-                } else if isUnlocked {
-                    Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、テーマの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
-                } else {
-                    Text("見本です。キーボードで使うには購入が必要です。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
-                }
-            }
-            if purchases.unlocked != Set(PaidFeature.allCases) {
-                // What the chosen theme needs, or only restoring if it can be used already
-                PurchaseSection(feature: isUnlocked ? nil : chosen?.feature)
-                    // The messages about one product must not stay when a theme of another is chosen
-                    .id(isUnlocked ? nil : chosen?.feature)
-            }
-            Section {
-                row(nil)
-                    .accessibilityIdentifier("theme-standard")
-            }
-            ForEach(KeyboardTheme.sets) { themeSet in
-                Section {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 14) {
-                        ForEach(themeSet.themes) { swatch($0) }
-                    }
-                    .padding(.vertical, 6)
-                } header: {
-                    header(themeSet.name, themeSet.feature)
-                }
-            }
-            Section {
-                ForEach(customThemes) { theme in
-                    HStack {
-                        row(theme)
-                            .accessibilityIdentifier("theme-custom")
-                        Button("編集") { editing = theme }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("\(theme.name)を編集")
-                            .accessibilityIdentifier("theme-edit")
+        ScrollViewReader { proxy in
+            form
+                .onChange(of: themeID) {
+                    // The picture above goes away and moves the rest up: keep the chosen theme on the screen
+                    let row = rowID(of: chosen)
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        withAnimation { proxy.scrollTo(row) }
                     }
                 }
-                .onDelete { offsets in
-                    customThemes.remove(atOffsets: offsets)
-                    saveCustomThemes()
-                }
-                Button("新しいテーマを作る", action: addTheme)
-                    .disabled(customThemes.count >= KeyboardTheme.maxCustomThemes)
-                    .accessibilityIdentifier("theme-add")
-            } header: {
-                header("自分のテーマ", .customThemes)
-            } footer: {
-                Text("購入済みのテーマか自分のテーマを選んでいるときは、その色から作り始めます。")
-            }
         }
         .navigationTitle("着せ替え")
         .navigationBarTitleDisplayMode(.inline)
@@ -94,20 +51,109 @@ struct ThemeListView: View {
                 saveCustomThemes()
             }
         }
+        .onAppear {
+            // Coming back from the editor: keep what is chosen, which may have been bought there
+            guard !isLoaded else { return saveChoice() }
+            isLoaded = true
+            customThemes = KeyboardSettings.customThemes
+            themeID = KeyboardSettings.activeTheme?.id
+        }
+        .onChange(of: purchases.unlocked) { saveChoice() }
+        .task {
+            if purchases.loaded.isEmpty { await purchases.loadProducts() }
+        }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                VStack(spacing: 10) {
+                    row(nil)
+                        .accessibilityIdentifier("theme-standard")
+                    if chosen == nil { preview }
+                }
+                .id(rowID(of: nil))
+            }
+            ForEach(KeyboardTheme.sets) { themeSet in
+                let isChosen = themeSet.themes.contains { $0.id == themeID }
+                Section {
+                    VStack(spacing: 10) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 14) {
+                            ForEach(themeSet.themes) { swatch($0) }
+                        }
+                        .padding(.vertical, 6)
+                        if isChosen { preview }
+                    }
+                    .id(themeSet.feature.rawValue)
+                    PurchaseButton(feature: themeSet.feature, name: themeSet.name)
+                } header: {
+                    header(themeSet.name, themeSet.feature)
+                } footer: {
+                    if isChosen { chosenNote }
+                }
+            }
+            Section {
+                ForEach(customThemes) { theme in
+                    VStack(spacing: 10) {
+                        HStack {
+                            row(theme)
+                                .accessibilityIdentifier("theme-custom")
+                            Button("編集") { editing = theme }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("\(theme.name)を編集")
+                                .accessibilityIdentifier("theme-edit")
+                        }
+                        if theme.id == themeID { preview }
+                    }
+                    .id(rowID(of: theme))
+                }
+                .onDelete { offsets in
+                    customThemes.remove(atOffsets: offsets)
+                    saveCustomThemes()
+                }
+                Button("新しい着せ替えを作る", action: addTheme)
+                    .disabled(customThemes.count >= KeyboardTheme.maxCustomThemes)
+                    .accessibilityIdentifier("theme-add")
+                PurchaseButton(feature: .customThemes, name: "自分の着せ替え")
+            } header: {
+                header("自分の着せ替え", .customThemes)
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    if chosen?.feature == .customThemes { chosenNote }
+                    Text("購入済みの着せ替えか自分の着せ替えを選んでいるときは、その色から作り始めます。")
+                }
+            }
+            if purchases.unlocked != Set(PaidFeature.allCases) {
+                RestorePurchasesSection()
+            }
+        }
     }
 
     private var isPreviewDark: Bool { previewsDark ?? (colorScheme == .dark) }
 
-    /// The name of what is sold together, with its price or that it is bought
+    private var preview: some View {
+        ThemePreviewWithModes(theme: chosen, previewsDark: $previewsDark)
+    }
+
+    /// Whether the keyboard changes to the chosen theme
+    private var chosenNote: Text {
+        isUnlocked
+            ? Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、着せ替えの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
+            : Text("見本です。キーボードで使うには購入が必要です。購入せずにこの画面を離れると、選ぶ前に戻ります。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
+    }
+
+    /// The row that has the theme and, when chosen, its picture. The themes of a set share a row
+    private func rowID(of theme: KeyboardTheme?) -> String {
+        guard let theme else { return "standard" }
+        return theme.feature == .customThemes ? theme.id : theme.feature.rawValue
+    }
+
+    /// The name of what is sold together, and that it is bought
     private func header(_ name: String, _ feature: PaidFeature) -> some View {
         HStack {
             Text(name)
             Spacer()
-            if purchases.isUnlocked(feature) {
-                Text("購入済み")
-            } else if let price = PurchaseStore.productID(for: feature).flatMap({ purchases.loaded[$0]?.displayPrice }) {
-                Text(price)
-            }
+            if purchases.isUnlocked(feature) { Text("購入済み") }
         }
     }
 
@@ -158,8 +204,13 @@ struct ThemeListView: View {
     }
 
     private func choose(_ id: String?) {
-        themeID = id
-        KeyboardSettings.themeID = id
+        withAnimation { themeID = id }
+        saveChoice()
+    }
+
+    /// Saves the choice if it can be used. If not, the keyboard keeps the theme it has (and gets this one once it is bought)
+    private func saveChoice() {
+        if isUnlocked { KeyboardSettings.themeID = chosen?.id }
     }
 
     private func addTheme() {
@@ -167,7 +218,7 @@ struct ThemeListView: View {
         var theme = KeyboardTheme.starter
         if let chosen, isUnlocked || chosen.feature == .customThemes { theme = chosen }
         theme.id = UUID().uuidString
-        theme.name = "テーマ\(customThemes.count + 1)"
+        theme.name = "着せ替え\(customThemes.count + 1)"
         customThemes.append(theme)
         saveCustomThemes()
         choose(theme.id)
@@ -208,7 +259,7 @@ struct ThemePreviewWithModes: View {
     }
 }
 
-/// A theme's colors in small: the background with a function key, two character keys and the accent (nil: the standard colors).
+/// A theme's colors in small: the background with a function key, a character key and the accent (nil: the standard colors).
 /// Without a background of its own, the keys are on gray, as on the keyboard
 private struct ThemeSwatch: View {
     let theme: KeyboardTheme?
@@ -217,10 +268,10 @@ private struct ThemeSwatch: View {
     var body: some View {
         let colors = theme?.colors(isDark: isDark)
         let background = theme?.drawsBackground == true ? colors?.background : nil
-        let keys: [Color] = colors.map { [Color(hex: $0.functionKey), Color(hex: $0.key), Color(hex: $0.key), Color(hex: $0.accent)] }
-            ?? [Color(.systemGray4), Color(.systemBackground), Color(.systemBackground), Color(hex: KeyboardSettings.accentColor)]
+        let keys: [Color] = colors.map { [Color(hex: $0.functionKey), Color(hex: $0.key), Color(hex: $0.accent)] }
+            ?? [Color(.systemGray4), Color(.systemBackground), Color(hex: KeyboardSettings.accentColor)]
         HStack(spacing: 4) {
-            ForEach(0..<4, id: \.self) { index in
+            ForEach(keys.indices, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 3).fill(keys[index])
             }
         }
