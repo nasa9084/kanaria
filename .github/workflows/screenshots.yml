@@ -1,7 +1,7 @@
 name: Screenshots
 
 # Takes the App Store screenshots (keyboard screens in the keyboard test host, made-up snippets); the images are in the
-# "screenshots-medium" and "screenshots-large" artifacts (App Store Connect requires the medium display set).
+# "screenshots-medium", "screenshots-large" and "screenshots-duo" artifacts (App Store Connect requires the medium display set).
 # Runs by hand, and on PRs that change the screenshot setup itself
 on:
   workflow_dispatch:
@@ -34,6 +34,10 @@ jobs:
           # "iPhone with Dynamic Island (large display)" (1320 x 2868 on the 17 Pro Max)
           - display: large
             device: "Pro Max$"
+          # iPhone Duo, outer display only (1398 x 2034). The simulator cannot be unfolded from CI, so the inner
+          # display (2007 x 2853) is not captured (as in nasa9084/wherebook)
+          - display: duo
+            device: "Duo$"
     permissions:
       contents: read
     timeout-minutes: 60
