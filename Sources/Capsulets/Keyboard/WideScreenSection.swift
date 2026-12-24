@@ -24,9 +24,10 @@ struct WideScreenSection: View {
             )
             sliders(for: qwertyAlignment, name: "QWERTY", width: $qwertyWidth, gap: $qwertyGap, identifier: "qwerty")
         } header: {
-            Text("広い画面での位置と幅")
-        } footer: {
-            Text("iPhone Duoの内側の画面など、横に広い画面のとき。次にキーボードを出したときから変わります。")
+            DescribedSectionHeader(
+                title: "広い画面での位置と幅",
+                description: "iPhone Duoの内側の画面など、横に広い画面のとき。次にキーボードを出したときから変わります。"
+            )
         }
         // QWERTY follows the flick keyboard until it is chosen on its own (the position, the width and the space separately)
         .onChange(of: alignment) { _, alignment in
