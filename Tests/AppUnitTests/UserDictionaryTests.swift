@@ -155,6 +155,27 @@ final class UserDictionaryValidationTests: XCTestCase {
         assertFails(.duplicate, "函館", "はこだて", existing: [a, b], editingID: a.id)
     }
 
+    func testReadingInKanaCannotBeSuppressed() throws {
+        func suppress(_ word: String, _ reading: String) -> Result<UserDictionaryEntry, UserDictionary.ValidationError> {
+            UserDictionary.validate(word: word, reading: reading, partOfSpeech: .suppressed, existing: [])
+        }
+        XCTAssertEqual(try suppress("哀", "あい").get().partOfSpeech, .suppressed)
+        for word in ["あい", "アイ", "ｱｲ"] {
+            guard case .failure(.suppressesReading) = suppress(word, "あい") else {
+                XCTFail("通ってはいけない: \(word)")
+                continue
+            }
+        }
+        // Such a word in the saved data is dropped, not offered as a noun
+        let entries = [
+            UserDictionaryEntry(word: "アイ", reading: "あい", partOfSpeech: .suppressed),
+            UserDictionaryEntry(word: "哀", reading: "あい", partOfSpeech: .suppressed),
+        ]
+        let loaded = UserDictionary.decode(try XCTUnwrap(UserDictionary.encode(entries)))
+        XCTAssertEqual(loaded.map(\.word), ["哀"])
+        XCTAssertEqual(loaded.map(\.partOfSpeech), [.suppressed])
+    }
+
     func testNewEntryGetsNewID() throws {
         let a = UserDictionaryEntry(word: "札幌", reading: "さっぽろ")
         let added = try validate("函館", "はこだて", existing: [a]).get()
