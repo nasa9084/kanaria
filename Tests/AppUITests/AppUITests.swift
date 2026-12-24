@@ -248,11 +248,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
     func testThemes() {
         launch("keyboard")
         openThemes()
-        let note = text(containing: "購入が必要です")
-        scrollTo(note)
-        assertExists(note, "購入前なのに、見本だと書いていない")
         // Each set has its own button, in the order of the screen
-        for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore", "commerce-disclosure"] {
+        for identifier in ["purchase-springThemes", "purchase-winterThemes", "purchase-customThemes", "purchase-restore", "commerce-disclosure"] {
             let button = element(identifier)
             scrollTo(button)
             assertExists(button, "購入のボタンが出ない: \(identifier)")
@@ -271,9 +268,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
-        let usable = text(containing: "次にキーボードを出したとき")
-        scrollTo(usable)
-        assertExists(usable, "購入済みなのに、使えると書いていない")
+        assertExists(text(containing: "購入済み"), "購入済みなのに、そう書いていない")
         XCTAssertFalse(element("purchase-springThemes").exists, "購入済みなのに購入のボタンが出ている")
         reopenThemes()
         let sakura = element("theme-sakura")

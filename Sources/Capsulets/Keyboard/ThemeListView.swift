@@ -7,8 +7,6 @@ struct ThemeSection: View {
         Section {
             NavigationLink("着せ替え") { ThemeListView() }
                 .accessibilityIdentifier("themes")
-        } footer: {
-            Text("キーボード全体の色と、背景の写真を変えられます。見本は購入する前にも試せます。")
         }
     }
 }
@@ -88,8 +86,6 @@ struct ThemeListView: View {
                     PurchaseButton(feature: themeSet.feature, name: themeSet.name)
                 } header: {
                     header(themeSet.name, themeSet.feature)
-                } footer: {
-                    if isChosen { chosenNote }
                 }
             }
             Section {
@@ -117,11 +113,6 @@ struct ThemeListView: View {
                 PurchaseButton(feature: .customThemes, name: "自分の着せ替え")
             } header: {
                 header("自分の着せ替え", .customThemes)
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    if chosen?.feature == .customThemes { chosenNote }
-                    Text("購入済みの着せ替えか自分の着せ替えを選んでいるときは、その色から作り始めます。")
-                }
             }
             if purchases.unlocked != Set(PaidFeature.allCases) {
                 RestorePurchasesSection()
@@ -133,13 +124,6 @@ struct ThemeListView: View {
 
     private var preview: some View {
         ThemePreviewWithModes(theme: chosen, previewsDark: $previewsDark)
-    }
-
-    /// Whether the keyboard changes to the chosen theme
-    private var chosenNote: Text {
-        isUnlocked
-            ? Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、着せ替えの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
-            : Text("見本です。キーボードで使うには購入が必要です。購入せずにこの画面を離れると、選ぶ前に戻ります。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
     }
 
     /// The row that has the theme and, when chosen, its picture. The themes of a set share a row
