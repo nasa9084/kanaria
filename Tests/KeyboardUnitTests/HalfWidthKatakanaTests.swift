@@ -1,3 +1,4 @@
+import Conversion
 import XCTest
 @testable import KeyboardTestHost
 
@@ -39,9 +40,8 @@ final class HalfWidthKatakanaTests: XCTestCase {
         let candidates = ["漢字", "感じ"].map(Self.candidate)
         let result = HalfWidthKatakana.adding(to: candidates, reading: "かんじ")
         XCTAssertEqual(result.map(\.text), ["漢字", "感じ", "ｶﾝｼﾞ"])
-        guard case .halfWidthKatakana = result.last?.source else {
-            return XCTFail("\(String(describing: result.last?.source))")
-        }
+        XCTAssertEqual(result.last?.kind, .added)
+        XCTAssertNil(result.last?.token)
     }
 
     func testNotAddedTwiceOrForOtherReadings() {
@@ -51,7 +51,7 @@ final class HalfWidthKatakanaTests: XCTestCase {
     }
 
     private static func candidate(_ text: String) -> ConversionCandidate {
-        ConversionCandidate(text: text, composingCount: .surfaceCount(text.count), source: .mozc(id: 0))
+        ConversionCandidate(text: text, coveredCount: text.count, kind: .conversion)
     }
 }
 

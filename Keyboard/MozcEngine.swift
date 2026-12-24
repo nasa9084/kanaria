@@ -1,5 +1,5 @@
+import Conversion
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
 import KanariaMozc
 import Zenz
 
@@ -14,6 +14,8 @@ final class MozcEngine: ConversionEngine {
     static let dataURL = Bundle.main.url(forResource: "mozc", withExtension: "data")
 
     private let mozc: OpaquePointer
+    /// Mozc's ids of the last candidates given (Mozc forgets those of earlier requests)
+    private var issued = IssuedCandidates<Int32>()
 
     /// Whether the reading goes through Mozc's multi-tap toggle table ("、、" → "。", "ああ" → "い"; KeyboardSettings.mozcToggleTable).
     /// Off: the reading is converted as typed
@@ -41,17 +43,20 @@ final class MozcEngine: ConversionEngine {
         kanaria_mozc_destroy(mozc)
     }
 
-    func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
-        let reading = composing.convertTarget
+    func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
+        let reading = request.reading
+        issued.startRequest()
         guard !reading.isEmpty else { return [] }
         let results = rawCandidates(reading)
-        var arranged = Self.arrange(results, reading: reading, prediction: request.prediction)
-        if let scorer = zenzaiScorer(enabled: request.zenzai) {
+        var arranged = Self.arrange(results, reading: reading, prediction: request.allowsPrediction)
+        if let scorer = zenzaiScorer(enabled: request.usesZenzai) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
         }
         let readings = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
         return arranged.map {
-            ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id), reading: readings[$0.id])
+            ConversionCandidate(
+                text: $0.value, coveredCount: $0.covered, reading: readings[$0.id] ?? "", token: issued.issue($0.id), typed: reading
+            )
         }
     }
 
@@ -198,12 +203,12 @@ final class MozcEngine: ConversionEngine {
 
     /// Written only in kana (hiragana, katakana, half-width katakana and ー)
     static func isKana(_ text: String) -> Bool {
-        UserDictionary.normalizedReading(text).unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter)
+        KanaReading.normalized(text).unicodeScalars.allSatisfy(KanaReading.isReadingCharacter)
     }
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
         // A candidate the keyboard added (half-width katakana) is not Mozc's: just clear Mozc's composition
-        guard case let .mozc(id) = candidate.source, learns else {
+        guard learns, let id = issued.original(of: candidate) else {
             kanaria_mozc_reset(mozc)
             return
         }

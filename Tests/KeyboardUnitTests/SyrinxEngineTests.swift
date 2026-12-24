@@ -1,4 +1,4 @@
-import KanaKanjiConverterModuleWithDefaultDictionary
+import Conversion
 import XCTest
 @testable import KeyboardTestHost
 
@@ -30,15 +30,12 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         try await super.tearDown()
     }
 
-    private func isFromSyrinx(_ candidate: ConversionCandidate) -> Bool {
-        if case .syrinx = candidate.source { true } else { false }
-    }
-
     func testConvertsASentence() throws {
         type("きょうはいいてんきですね")
-        let first = try XCTUnwrap(state.candidates.first)
-        XCTAssertTrue(isFromSyrinx(first))
-        XCTAssertEqual(first.text, "今日はいい天気ですね")
+        // The rest is what the keyboard added
+        let fromEngine = state.candidates.filter { $0.token != nil }.map(\.text)
+        XCTAssertEqual(fromEngine, engine.candidates(for: ConversionRequest(reading: "きょうはいいてんきですね")).map(\.text))
+        XCTAssertEqual(state.candidates.first?.text, "今日はいい天気ですね")
         state.tapCandidate(0)
         XCTAssertEqual(proxy.committed, "今日はいい天気ですね")
     }
@@ -63,9 +60,7 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         UserDictionaryStore.save([UserDictionaryEntry(word: "雨", reading: "あめ", partOfSpeech: .suppressed)])
         state.reloadSettings()
         type("あしたはあめがふるらしい")
-        var composing = ComposingText()
-        composing.insertAtCursorPosition("あしたはあめがふるらしい", inputStyle: .direct)
-        let texts = engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+        let texts = engine.candidates(for: ConversionRequest(reading: "あしたはあめがふるらしい")).map(\.text)
         XCTAssertFalse(texts.contains { $0.contains("雨") }, "\(texts)")
         XCTAssertTrue(texts.first?.hasPrefix("明日は") == true && texts.first?.hasSuffix("らしい") == true, "\(texts)")
     }
@@ -110,10 +105,8 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         state.commitAsIs()
 
         engine.saveLearning()
-        var composing = ComposingText()
-        composing.insertAtCursorPosition("はし", inputStyle: .direct)
         let other = try XCTUnwrap(SyrinxEngine())
-        XCTAssertEqual(other.candidates(for: composing, request: ConversionRequest()).first?.text, "端")
+        XCTAssertEqual(other.candidates(for: ConversionRequest(reading: "はし")).first?.text, "端")
 
         engine.resetLearning()
         XCTAssertFalse(FileManager.default.fileExists(atPath: SyrinxEngine.historyURL.path))

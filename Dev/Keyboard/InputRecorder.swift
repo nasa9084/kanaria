@@ -1,5 +1,5 @@
+import Conversion
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
 
 /// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed and our own conversion engine (Syrinx)
 final class DevKeyboardViewController: KeyboardViewController {
@@ -49,10 +49,10 @@ final class InputRecorder: ConversionObserver {
         if commit.composition != composition.number || composition.id.isEmpty {
             composition = (commit.composition, Self.newID())
         }
-        let reading = commit.composing.convertTarget
-        let target = commit.composing.prefixToCursorPosition().convertTarget
+        let reading = commit.composing.text
+        let target = commit.composing.textBeforeCursor
         let candidates = commit.candidates.prefix(max(Self.maxCandidates, (commit.chosen ?? 0) + 1)).map {
-            Self.candidate($0, composing: commit.composing, target: target)
+            InputRecord.Candidate(text: $0.text, covered: $0.coveredCount, kind: Self.kind($0.kind))
         }
         let chosen = commit.chosen.flatMap { candidates.indices.contains($0) ? candidates[$0] : nil }
         var record = InputRecord(event: .commit, at: date, commit: Self.newID(), build: Self.build)
@@ -65,9 +65,9 @@ final class InputRecorder: ConversionObserver {
         record.rank = commit.chosen.map { $0 + 1 }
         record.kind = chosen?.kind ?? .reading
         record.candidates = Array(candidates.prefix(Self.maxCandidates))
-        record.engine = commit.candidates.lazy.compactMap { Self.engine($0.source) }.first
+        record.engine = commit.engine?.rawValue
         // Syrinx does not use Zenzai yet, even with the setting on
-        if commit.usesZenzai, record.engine != "syrinx" {
+        if commit.usesZenzai, commit.engine != .syrinx {
             record.model = ZenzaiModel.url?.deletingPathExtension().lastPathComponent
         }
         if let previous, previous.deleted > 0, date.timeIntervalSince(previous.at) <= Self.deletionWindow {
@@ -123,30 +123,13 @@ final class InputRecorder: ConversionObserver {
 
     private static func newID() -> String { String(UUID().uuidString.prefix(13)) }
 
-    private static func engine(_ source: ConversionCandidate.Source) -> String? {
-        switch source {
-        case .azooKey: "azooKey"
-        case .mozc: "mozc"
-        case .syrinx: "syrinx"
-        case .halfWidthKatakana: nil
+    private static func kind(_ kind: ConversionCandidate.Kind) -> InputRecord.Kind {
+        switch kind {
+        case .conversion: .conversion
+        case .prediction: .prediction
+        case .correction: .correction
+        case .reading: .reading
+        case .added: .added
         }
-    }
-
-    private static func candidate(_ candidate: ConversionCandidate, composing: ComposingText, target: String) -> InputRecord.Candidate {
-        var rest = composing
-        rest.prefixComplete(composingCount: candidate.composingCount)
-        let covered = min(composing.convertTarget.count - rest.convertTarget.count, target.count)
-        return .init(text: candidate.text, covered: covered, kind: kind(
-            text: candidate.text, reading: candidate.reading, typed: String(target.prefix(covered)), isWhole: covered == target.count
-        ))
-    }
-
-    /// typed: the part of what was typed that the candidate covers. isWhole: that is all of it
-    static func kind(text: String, reading: String?, typed: String, isWhole: Bool) -> InputRecord.Kind {
-        if text == typed { return .reading }
-        guard let reading else { return .added }
-        let hiragana = UserDictionary.normalizedReading(reading)
-        if hiragana == typed { return .conversion }
-        return isWhole && hiragana.hasPrefix(typed) ? .prediction : .correction
     }
 }

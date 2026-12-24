@@ -1,3 +1,4 @@
+import Conversion
 import XCTest
 @testable import KeyboardTestHost
 
@@ -626,11 +627,10 @@ final class SharedLearningTests: XCTestCase {
     func testLearnedCandidatesKeepTheirReadingsAfterLearningIsSaved() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("shared-learning-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let request = ConversionRequest(prediction: true, zenzai: false, leftContext: "")
 
         func learn(_ readings: [String], with engine: AzooKeyEngine) {
             for kana in readings {
-                if let first = engine.candidates(typing: kana, request: request).first {
+                if let first = engine.candidates(for: ConversionRequest(reading: kana)).first {
                     engine.commit(first, learns: true)
                 }
                 engine.endComposition()
@@ -642,7 +642,7 @@ final class SharedLearningTests: XCTestCase {
 
         let engine = AzooKeyEngine(learningDirectory: directory)
         // Both converters read the learning now
-        _ = engine.candidates(typing: "それ", request: request)
+        _ = engine.candidates(for: ConversionRequest(reading: "それ"))
         engine.endComposition()
         // New words are learned and saved
         learn(["かいぎのしりょう", "しりょうをおくる", "りょうかいです", "ありがとうございます", "よろしくおねがいします", "きのうかったほん", "でんしゃがおくれてる"], with: engine)
@@ -650,8 +650,8 @@ final class SharedLearningTests: XCTestCase {
         for kana in ["それだと", "かい", "きょうはいいてんき", "どういう", "へんな", "あした"] {
             for count in 1...kana.count {
                 let typed = String(kana.prefix(count))
-                for candidate in engine.candidates(typing: typed, request: request) where AzooKeyEngine.isLearned(candidate) {
-                    let reading = AzooKeyEngine.reading(of: candidate)
+                for candidate in engine.candidates(for: ConversionRequest(reading: typed)) where engine.isLearned(candidate) {
+                    let reading = candidate.reading ?? ""
                     XCTAssertEqual(Self.folded(reading.first), Self.folded(typed.first), "\(typed) → \(candidate.text)（\(reading)）")
                 }
                 engine.endComposition()

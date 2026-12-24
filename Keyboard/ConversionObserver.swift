@@ -1,5 +1,5 @@
+import Conversion
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
 
 /// Hears what is committed and deleted. Kanaria has none (KeyboardState.conversionObserver stays nil);
 /// Kanaria Dev sets one that keeps a record for developing the conversion (Dev/Keyboard/InputRecorder.swift).
@@ -18,7 +18,7 @@ struct ConversionCommit {
     /// Counts up with each composition. Commits of the parts of one composition have the same number
     var composition: Int
     /// The composing text just before the commit. Its cursor is the end of the range converted
-    var composing: ComposingText
+    var composing: ComposingBuffer
     /// The text before the composing text
     var leftContext: String
     /// What was entered
@@ -27,5 +27,7 @@ struct ConversionCommit {
     var chosen: Int?
     /// The candidates on screen (empty if those for the current text had not arrived)
     var candidates: [ConversionCandidate]
+    /// The engine that gave them (nil if there are none). Not always the one chosen in the settings, which may not have started
+    var engine: KeyboardSettings.ConversionEngineKind?
     var usesZenzai: Bool
 }

@@ -1,4 +1,4 @@
-import KanaKanjiConverterModuleWithDefaultDictionary
+import Conversion
 import XCTest
 @testable import KeyboardTestHost
 
@@ -42,9 +42,7 @@ final class SuppressedWordsTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
         func texts(_ reading: String) -> [String] {
-            var composing = ComposingText()
-            composing.insertAtCursorPosition(reading, inputStyle: .direct)
-            return engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+            engine.candidates(for: ConversionRequest(reading: reading)).map(\.text)
         }
         /// Mozc loads the user dictionary on a thread of its own
         func waits(until condition: () -> Bool) -> Bool {
@@ -55,9 +53,7 @@ final class SuppressedWordsTests: XCTestCase {
         }
         XCTAssertTrue(texts("きしゃ").contains("記者"))
         // Learned words are left out too
-        var composing = ComposingText()
-        composing.insertAtCursorPosition("きしゃ", inputStyle: .direct)
-        let candidate = try XCTUnwrap(engine.candidates(for: composing, request: ConversionRequest()).first { $0.text == "記者" })
+        let candidate = try XCTUnwrap(engine.candidates(for: ConversionRequest(reading: "きしゃ")).first { $0.text == "記者" })
         engine.commit(candidate, learns: true)
         engine.endComposition()
 

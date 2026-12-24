@@ -1,4 +1,4 @@
-import KanaKanjiConverterModuleWithDefaultDictionary
+import Conversion
 import XCTest
 @testable import KeyboardTestHost
 
@@ -94,8 +94,6 @@ final class LearningTransferTests: KeyboardStateTestCase {
     }
 
     private func candidates(_ kana: String, _ engine: MozcEngine) -> [ConversionCandidate] {
-        var composing = ComposingText()
-        composing.insertAtCursorPosition(kana, inputStyle: .direct)
-        return engine.candidates(for: composing, request: ConversionRequest())
+        engine.candidates(for: ConversionRequest(reading: kana))
     }
 }
