@@ -66,8 +66,9 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var accent = Color(hex: KeyboardSettings.accentColor)
     /// How the keys look (read from the app's settings)
     @Published private(set) var keyStyle = KeyboardSettings.keyStyle
-    /// The keys' sizes for that look
-    var keyMetrics: KeyMetrics { KeyMetrics(style: keyStyle) }
+    /// The colors for the whole keyboard (nil: the standard ones), and the photo behind the keys
+    @Published private(set) var theme = KeyboardSettings.activeTheme
+    @Published private(set) var themePhoto: UIImage?
     /// Where to place the keyboard on wide screens, for each layout
     @Published private(set) var flickWideAlignment = KeyboardSettings.wideAlignment
     @Published private(set) var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
@@ -309,6 +310,18 @@ final class KeyboardState: ObservableObject {
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("KanaKanji", isDirectory: true)
 
+    private func reloadTheme() {
+        let newTheme = KeyboardSettings.activeTheme
+        // The photo is loaded here, not with the state: only a keyboard about to be shown needs it
+        if newTheme?.photo == nil {
+            if themePhoto != nil { themePhoto = nil }
+        } else if newTheme?.photo != theme?.photo || themePhoto == nil {
+            themePhoto = newTheme?.photo.flatMap { ThemePhotoStore.url($0) }.flatMap { UIImage(contentsOfFile: $0.path) }
+            if themePhoto == nil { KeyboardLog.add("テーマの背景の写真を読めない") }
+        }
+        if newTheme != theme { theme = newTheme }
+    }
+
     /// Each time the keyboard appears, reload the settings changed in the app
     func reloadSettings() {
         refreshClipboard()
@@ -319,6 +332,7 @@ final class KeyboardState: ObservableObject {
         if KeyboardSettings.keyStyle != keyStyle {
             keyStyle = KeyboardSettings.keyStyle
         }
+        reloadTheme()
         if KeyboardSettings.qwertyNumberRow != qwertyNumberRow {
             let height = keyboardHeight
             qwertyNumberRow = KeyboardSettings.qwertyNumberRow

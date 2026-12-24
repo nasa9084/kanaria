@@ -649,20 +649,22 @@ extension KeyTouchCoordinator {
 struct PressKey<Content: View>: View {
     let color: Color
     let pressedColor: Color
-    var textColor = Color.primary
+    /// nil: the color for character keys
+    var textColor: Color?
     let identifier: String?
     let accessibilityLabel: String
     var kind = "機能キー"
     let action: () -> Void
     @ViewBuilder let content: Content
 
+    @Environment(\.keyMetrics) private var metrics
     @State private var isPressed = false
 
     var body: some View {
         KeyFace(color: isPressed ? pressedColor : color, isPressed: isPressed) {
             content
         }
-        .foregroundStyle(textColor)
+        .foregroundStyle(textColor ?? metrics.textColor)
         .accessibilityHidden(true)
         .overlay {
             KeyTouchSurface(

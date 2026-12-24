@@ -29,7 +29,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `mozc/` — 変換エンジンのMozcのビルド、`zenz/` — Zenzaiのモデルで候補に点数を付ける部品（llama.cpp）のビルド
 - `Packages/Zenz/` — `zenz/`をSwiftから使うパッケージ。変換エンジンには依存しない
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
-- `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル。フォルダ名は分ける前（Capsulets）のまま
+- `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル、`Sources/Capsulets/Purchase/` — アプリ内課金。フォルダ名は分ける前（Capsulets）のまま
 - `Dev/`・`Apps/KanariaDev/` — 開発版の別アプリ「Kanaria Dev」だけに入るコード（`docs/kanaria-dev.md`）
 - `Tests/` — テスト（`docs/testing.md`）
 - `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き、`docs/distribution.md` — 自分でビルドして TestFlight・App Store に出す手順

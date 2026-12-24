@@ -35,7 +35,7 @@ packages:
   # Our own conversion engine, only in Kanaria Dev. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
   Syrinx:
     url: https://github.com/nasa9084/syrinx
-    revision: 8cf2019f019edb764b7677527e8c1b502af9d651
+    revision: df9bfac1835af222898451706eb278fea247c49d
 # What Kanaria and Kanaria Dev have in common. A change here reaches both
 targetTemplates:
   # The app: try-typing, settings, snippets, user dictionary, log
@@ -51,6 +51,7 @@ targetTemplates:
       - Sources/Capsulets/Keyboard
       - Sources/Capsulets/Common
       - Sources/Capsulets/About
+      - Sources/Capsulets/Purchase
       - Sources/Assets.xcassets
       - Shared/AppGroup.swift
       - Shared/Keyboard
@@ -130,7 +131,7 @@ targets:
     templates: [App]
     sources:
       - path: Apps/KeyboardApp
-        excludes: [PrivacyInfo.xcprivacy]
+        excludes: [PrivacyInfo.xcprivacy, Kanaria.storekit]
     dependencies:
       - target: KeyboardAppExtension
     settings:
@@ -274,6 +275,9 @@ targets:
     platform: iOS
     sources:
       - Tests/AppUnitTests
+      # The made-up App Store for the purchase tests
+      - path: Apps/KeyboardApp/Kanaria.storekit
+        buildPhase: resources
     dependencies:
       - target: AppTestHost
     settings:
@@ -339,6 +343,9 @@ schemes:
     build:
       targets:
         KeyboardApp: all
+    # Purchases made from Xcode go to a made-up App Store (the price there is a placeholder)
+    run:
+      storeKitConfiguration: Apps/KeyboardApp/Kanaria.storekit
     archive:
       config: Release
 

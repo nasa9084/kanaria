@@ -5,6 +5,11 @@ import SwiftUI
 @main
 struct AppTestHostApp: App {
     private let environment = ProcessInfo.processInfo.environment
+    // UNLOCKED=1: with the paid features bought.
+    // Only made for the screen that uses it: in unit tests the app must not ask StoreKit anything before PurchaseTests
+    // has set up its local App Store
+    @State private var purchases = ProcessInfo.processInfo.environment["CAPSULET"] == "keyboard"
+        ? PurchaseStore(alwaysUnlocked: ProcessInfo.processInfo.environment["UNLOCKED"] == "1") : nil
 
     init() {
         // Before building the screen, delete the data saved by the previous test and put in the data the UI test passed
@@ -18,6 +23,7 @@ struct AppTestHostApp: App {
             if environment["CAPSULET"] == "keyboard" {
                 // DEVICE_MODEL: the model identifier to show the settings for (default: the simulator's)
                 KeyboardGuideView(deviceModel: environment["DEVICE_MODEL"] ?? DeviceModel.identifier)
+                    .environment(purchases)
             } else if environment["CAPSULET"] == "data-copy" {
                 // Kanaria Dev's screen
                 DataCopyView(copy: AppTestSetup.dataCopy())

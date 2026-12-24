@@ -10,6 +10,8 @@ struct KeyboardGuideView: View {
     @State private var flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
     @State private var quickTapTime = KeyboardSettings.quickTapTime
     @State private var accentColor = KeyboardSettings.accentColor
+    /// The theme in use
+    @State private var activeTheme = KeyboardSettings.activeTheme
     @State private var keyStyle = KeyboardSettings.keyStyle
     @State private var wideAlignment = KeyboardSettings.wideAlignment
     @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
@@ -50,6 +52,9 @@ struct KeyboardGuideView: View {
         showsFoldingScreens = DeviceModel.mayFold(deviceModel)
     }
 
+    /// For the pictures of the keyboard
+    private var shownAccent: String { activeTheme?.light.accent ?? accentColor }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -87,46 +92,52 @@ struct KeyboardGuideView: View {
                     }
                     .accessibilityIdentifier("emoji-aliases")
                 }
-                Section {
-                    Picker("キーボードの色", selection: $accentColor) {
-                        ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
-                            Label {
-                                Text(choice.title)
-                            } icon: {
-                                Image(systemName: "circle.fill")
-                                    .foregroundStyle(Color(hex: choice.hex))
+                // A theme has an accent color of its own
+                if activeTheme == nil {
+                    Section {
+                        Picker("キーボードの色", selection: $accentColor) {
+                            ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
+                                Label {
+                                    Text(choice.title)
+                                } icon: {
+                                    Image(systemName: "circle.fill")
+                                        .foregroundStyle(Color(hex: choice.hex))
+                                }
+                                .tag(choice.hex)
                             }
-                            .tag(choice.hex)
                         }
+                        .pickerStyle(.navigationLink)
+                    } footer: {
+                        Text("フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色。次にキーボードを出したときから変わります。")
                     }
-                    .pickerStyle(.navigationLink)
-                } footer: {
-                    Text("フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色。次にキーボードを出したときから変わります。")
-                }
-                .onChange(of: accentColor) { _, color in
-                    KeyboardSettings.accentColor = color
+                    .onChange(of: accentColor) { _, color in
+                        KeyboardSettings.accentColor = color
+                    }
                 }
                 Section {
-                    KeyStylePicker(selection: $keyStyle, accentHex: accentColor)
+                    KeyStylePicker(selection: $keyStyle, accentHex: shownAccent)
                 }
                 .onChange(of: keyStyle) { _, style in
                     KeyboardSettings.keyStyle = style
                 }
+                ThemeSection()
+                    // Also when coming back from the themes
+                    .onAppear { activeTheme = KeyboardSettings.activeTheme }
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,
-                        qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: accentColor
+                        qwertyAlignment: $qwertyOuterAlignment, qwertyWidth: $qwertyOuterWidth, accentHex: shownAccent
                     )
                     WideScreenSection(
                         alignment: $wideAlignment, width: $wideWidth, gap: $sideGap,
                         qwertyAlignment: $qwertyWideAlignment, qwertyWidth: $qwertyWideWidth, qwertyGap: $qwertySideGap,
-                        accentHex: accentColor
+                        accentHex: shownAccent
                     )
                 }
                 Section {
                     Toggle("QWERTYの上に数字の段を出す", isOn: $qwertyNumberRow)
                         .accessibilityIdentifier("qwerty-number-row")
-                    QwertyOptionPicture(option: .numberRow, isOn: qwertyNumberRow, accentHex: accentColor)
+                    QwertyOptionPicture(option: .numberRow, isOn: qwertyNumberRow, accentHex: shownAccent)
                 } footer: {
                     Text("QWERTYのときだけ、キーボードが1段高くなります。")
                 }
@@ -136,7 +147,7 @@ struct KeyboardGuideView: View {
                 Section {
                     Toggle("QWERTYの上の段を下にフリックで数字", isOn: $qwertyFlickDigits)
                         .accessibilityIdentifier("qwerty-flick-digits")
-                    QwertyOptionPicture(option: .flickDigits, isOn: qwertyFlickDigits, accentHex: accentColor)
+                    QwertyOptionPicture(option: .flickDigits, isOn: qwertyFlickDigits, accentHex: shownAccent)
                 }
                 .onChange(of: qwertyFlickDigits) { _, isOn in
                     KeyboardSettings.qwertyFlickDigits = isOn
@@ -144,7 +155,7 @@ struct KeyboardGuideView: View {
                 Section {
                     Toggle("QWERTYの英字を上にフリックで大文字", isOn: $qwertyFlickUppercase)
                         .accessibilityIdentifier("qwerty-flick-uppercase")
-                    QwertyOptionPicture(option: .flickUppercase, isOn: qwertyFlickUppercase, accentHex: accentColor)
+                    QwertyOptionPicture(option: .flickUppercase, isOn: qwertyFlickUppercase, accentHex: shownAccent)
                 } footer: {
                     Text("指が少し動いただけで大文字になるときは、フリックの感度でQWERTYのキーを鈍めにしてください。")
                 }

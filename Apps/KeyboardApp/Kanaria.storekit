@@ -1,0 +1,72 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+
+    ]
+  },
+  "identifier" : "4B414E41",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "200",
+      "familyShareable" : false,
+      "internalID" : "4B414E01",
+      "localizations" : [
+        {
+          "description" : "桜・若草・陽だまり・桃の4色",
+          "displayName" : "着せ替え 春セット",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.theme.spring",
+      "referenceName" : "Spring themes",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "200",
+      "familyShareable" : false,
+      "internalID" : "4B414E02",
+      "localizations" : [
+        {
+          "description" : "夜空・氷・雪明かり・暖炉の4色",
+          "displayName" : "着せ替え 冬セット",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.theme.winter",
+      "referenceName" : "Winter themes",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "300",
+      "familyShareable" : false,
+      "internalID" : "4B414E03",
+      "localizations" : [
+        {
+          "description" : "色と背景の写真を選んで、着せ替えを自分で作れます",
+          "displayName" : "着せ替え 自分のテーマ",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.theme.custom",
+      "referenceName" : "Custom themes",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "N39449B642",
+    "_locale" : "ja_JP",
+    "_storefront" : "JPN"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
