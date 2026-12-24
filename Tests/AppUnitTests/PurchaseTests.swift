@@ -99,9 +99,12 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(store.tips.map(\.price), store.tips.map(\.price).sorted())
         XCTAssertTrue(store.tips.allSatisfy { $0.type == .consumable })
 
-        for _ in 0..<2 {
-            _ = try await session.buyProduct(identifier: PurchaseStore.tipProductIDs[0])
-        }
+        // The next one can only be bought once the one before is finished, as the app does when it is paid
+        let first = try await session.buyProduct(identifier: PurchaseStore.tipProductIDs[0])
+        await first.finish()
+        let second = try await session.buyProduct(identifier: PurchaseStore.tipProductIDs[0])
+        await second.finish()
+        XCTAssertNotEqual(first.id, second.id)
         await store.refresh()
         XCTAssertEqual(store.unlocked, [])
         XCTAssertEqual(PaidFeatures.unlocked, [])
