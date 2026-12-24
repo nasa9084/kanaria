@@ -87,6 +87,10 @@ struct KeyboardGuideView: View {
                     NavigationLink("定型文") {
                         SnippetListView()
                     }
+                    NavigationLink("絵文字の別名") {
+                        EmojiAliasListView()
+                    }
+                    .accessibilityIdentifier("emoji-aliases")
                 }
                 // A theme has an accent color of its own
                 if activeTheme == nil {
@@ -252,7 +256,7 @@ struct KeyboardGuideView: View {
                 } header: {
                     Text("データの引き継ぎ")
                 } footer: {
-                    Text("定型文・登録した単語・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文と単語が足され、設定はファイルのものに変わります。変換の学習は入りません。")
+                    Text("定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。")
                 }
                 // Rarely used (for troubleshooting), so it sits at the bottom
                 Section {
@@ -298,7 +302,7 @@ struct KeyboardGuideView: View {
                 Button("読み込む") { applyImport(backup) }
                 Button("キャンセル", role: .cancel) {}
             } message: { backup in
-                Text("まだない定型文 \(backup.newSnippetCount(existing: SnippetStore.load()))件と単語 \(backup.newWordCount(existing: UserDictionaryStore.load()))件を足し、キーボードの設定をファイルのものに変えます。")
+                Text("まだない定型文 \(backup.newSnippetCount(existing: SnippetStore.load()))件、単語 \(backup.newWordCount(existing: UserDictionaryStore.load()))件、絵文字の別名 \(backup.newEmojiAliasCount(existing: EmojiAliasStore.load()))件を足し、キーボードの設定をファイルのものに変えます。")
             }
         }
     }
@@ -331,6 +335,7 @@ struct KeyboardGuideView: View {
     private func applyImport(_ backup: KeyboardBackup) {
         let added = backup.newSnippetCount(existing: SnippetStore.load())
         let addedWords = backup.newWordCount(existing: UserDictionaryStore.load())
+        let addedAliases = backup.newEmojiAliasCount(existing: EmojiAliasStore.load())
         backup.apply()
         // Make the screen's selection match the re-saved setting too (this only saves the same value again via onChange)
         accentColor = KeyboardSettings.accentColor
@@ -356,7 +361,7 @@ struct KeyboardGuideView: View {
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         quickTapTime = KeyboardSettings.quickTapTime
-        backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件を追加）。"
+        backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件、絵文字の別名 \(addedAliases)件を追加）。"
     }
 }
 
