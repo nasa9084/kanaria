@@ -62,9 +62,10 @@ struct FlickSymbolsView: View {
                 TextField("ここで打って試せます", text: $text, axis: .vertical)
                     .accessibilityIdentifier("flick-symbols-try")
             } header: {
-                Text("試し打ち")
-            } footer: {
-                Text("変えた記号は、次にキーボードを出したときから使われます。")
+                DescribedSectionHeader(
+                    title: "試し打ち",
+                    description: "変えた記号は、次にキーボードを出したときから使われます。"
+                )
             }
             pictureSection
             if let selected {
@@ -187,9 +188,10 @@ struct FlickSymbolsView: View {
                     .accessibilityIdentifier("flick-symbol-reset-key")
             }
         } header: {
-            Text("「\(original[0])」のキー")
-        } footer: {
-            Text("フリックの向きを選んでから、入れる記号を選びます。")
+            DescribedSectionHeader(
+                title: "「\(original[0])」のキー",
+                description: "フリックの向きを選んでから、入れる記号を選びます。"
+            )
         }
     }
 }

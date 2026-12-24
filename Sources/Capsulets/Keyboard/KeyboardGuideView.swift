@@ -164,9 +164,10 @@ struct KeyboardGuideView: View {
                             .accessibilityIdentifier("learning-reset-status")
                     }
                 } header: {
-                    Text("変換")
-                } footer: {
-                    Text("単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。")
+                    DescribedSectionHeader(
+                        title: "変換",
+                        description: "単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。"
+                    )
                 }
                 .confirmationDialog("変換の学習を消しますか？", isPresented: $isConfirmingLearningReset, titleVisibility: .visible) {
                     Button("学習を消す", role: .destructive) {
@@ -235,9 +236,10 @@ struct KeyboardGuideView: View {
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("データの引き継ぎ")
-                } footer: {
-                    Text("定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。")
+                    DescribedSectionHeader(
+                        title: "データの引き継ぎ",
+                        description: "定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。"
+                    )
                 }
                 // Rarely used (for troubleshooting), so it sits at the bottom
                 Section {

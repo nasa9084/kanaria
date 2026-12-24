@@ -21,9 +21,10 @@ struct FlickSensitivitySection: View {
             }
             .accessibilityIdentifier("flick-distance-keys")
         } header: {
-            Text("フリックの感度")
-        } footer: {
-            Text("文字のキーで、どれだけ指を動かしたらフリックになるか。敏感にするほど、少し動いただけでフリックになります。タップのつもりが別の文字になるときは鈍めに、フリックがタップになるときは敏感にします。削除キーで行頭・行末まで消すフリックの感度は「キーごとの感度」の削除キーで変えます。")
+            DescribedSectionHeader(
+                title: "フリックの感度",
+                description: "文字のキーで、どれだけ指を動かしたらフリックになるか。敏感にするほど、少し動いただけでフリックになります。タップのつもりが別の文字になるときは鈍めに、フリックがタップになるときは敏感にします。削除キーで行頭・行末まで消すフリックの感度は「キーごとの感度」の削除キーで変えます。"
+            )
         }
         .onChange(of: distance) { _, value in
             KeyboardSettings.flickDistance = value
@@ -223,9 +224,10 @@ struct QuickTapSection: View {
                 .accessibilityValue(QuickTap.description(time))
             }
         } header: {
-            Text("すばやく離したときはタップ")
-        } footer: {
-            Text("この時間より早く指を離したときは、指が少しずれてフリックの感度の距離を\(Int(QuickTap.extraDistance))ptまで超えても、タップとみなします。速く打つためにフリックを敏感にすると、タップのつもりが別の文字になるときに使います。0.08秒くらいから試してください。長くするほど、短く速いフリックがタップになりやすくなります。")
+            DescribedSectionHeader(
+                title: "すばやく離したときはタップ",
+                description: "この時間より早く指を離したときは、指が少しずれてフリックの感度の距離を\(Int(QuickTap.extraDistance))ptまで超えても、タップとみなします。速く打つためにフリックを敏感にすると、タップのつもりが別の文字になるときに使います。0.08秒くらいから試してください。長くするほど、短く速いフリックがタップになりやすくなります。"
+            )
         }
         .onChange(of: time) { _, value in
             KeyboardSettings.quickTapTime = value
