@@ -9,9 +9,10 @@ struct DescribedSectionHeader<Title: View, Description: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             title
-                .font(.lineSeed(.subheadline, bold: true))
+                .font(.lineSeed(.body, bold: true))
+            // The same size as the explanations in the footers of the sections without a title
             description
-                .font(.lineSeed(.footnote))
+                .font(.lineSeed(.body))
         }
         // iOS before 26 would show "iPhone" in a header in capitals
         .textCase(nil)
