@@ -87,10 +87,6 @@ struct KeyboardGuideView: View {
                     NavigationLink("定型文") {
                         SnippetListView()
                     }
-                    NavigationLink("絵文字の別名") {
-                        EmojiAliasListView()
-                    }
-                    .accessibilityIdentifier("emoji-aliases")
                 }
                 // A theme has an accent color of its own
                 if activeTheme == nil {
@@ -172,6 +168,10 @@ struct KeyboardGuideView: View {
                         UserDictionaryListView()
                     }
                     .accessibilityIdentifier("user-dictionary")
+                    NavigationLink("絵文字の別名") {
+                        EmojiAliasListView()
+                    }
+                    .accessibilityIdentifier("emoji-aliases")
                     Button("変換の学習を消す", role: .destructive) {
                         isConfirmingLearningReset = true
                     }
@@ -185,7 +185,7 @@ struct KeyboardGuideView: View {
                 } header: {
                     Text("変換")
                 } footer: {
-                    Text("単語の登録: よみを打つと、登録した単語が変換の候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。")
+                    Text("単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。")
                 }
                 .confirmationDialog("変換の学習を消しますか？", isPresented: $isConfirmingLearningReset, titleVisibility: .visible) {
                     Button("学習を消す", role: .destructive) {
