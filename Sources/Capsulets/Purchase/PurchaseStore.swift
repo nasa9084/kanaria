@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import StoreKit
 
-/// The one-time (non-consumable) purchases that unlock the paid features.
+/// The one-time (non-consumable) purchases that unlock the paid features, and the tips (consumables), which unlock nothing.
 /// What was bought is asked of StoreKit at every launch; the result is saved in PaidFeatures for the keyboard
 @Observable
 @MainActor
@@ -20,6 +20,13 @@ final class PurchaseStore {
     static func productID(for feature: PaidFeature) -> String? {
         products.first { $0.value == [feature] }?.key
     }
+
+    /// The tips, smallest first: おやつ ¥300, コーヒー ¥800, ランチ ¥1,500 (names and prices are set in App Store Connect). They can be bought any number of times
+    static let tipProductIDs = [
+        "tech.web_apps.kanaria.tip.small",
+        "tech.web_apps.kanaria.tip.medium",
+        "tech.web_apps.kanaria.tip.large",
+    ]
 
     /// The products loaded from the App Store, by ID
     private(set) var loaded: [String: Product] = [:]
@@ -55,11 +62,16 @@ final class PurchaseStore {
         updates?.cancel()
     }
 
+    /// The tips that could be loaded, smallest first
+    var tips: [Product] { Self.tipProductIDs.compactMap { loaded[$0] } }
+    /// Kanaria Dev has nothing to buy, so no tips either
+    var offersTips: Bool { !alwaysUnlocked }
+
     func isUnlocked(_ feature: PaidFeature) -> Bool { unlocked.contains(feature) }
 
     func loadProducts() async {
         do {
-            let products = try await Product.products(for: Self.products.keys)
+            let products = try await Product.products(for: Array(Self.products.keys) + Self.tipProductIDs)
             loaded = Dictionary(products.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
             loadFailed = loaded.isEmpty
         } catch {

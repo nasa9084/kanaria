@@ -56,7 +56,7 @@ final class PurchaseTests: XCTestCase {
         XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
 
         await store.loadProducts()
-        XCTAssertEqual(Set(store.loaded.keys), Set(PurchaseStore.products.keys))
+        XCTAssertEqual(Set(store.loaded.keys), Set(PurchaseStore.products.keys).union(PurchaseStore.tipProductIDs))
         // Bought while the store is running, and found through Transaction.updates (as with Ask to Buy or another device).
         // Not store.purchase(): on the iOS 27.2 simulator Product.purchase() never returns, even with disableDialogs
         // (the same as https://developer.apple.com/forums/thread/830493), so the button itself is checked by hand
@@ -91,9 +91,26 @@ final class PurchaseTests: XCTestCase {
         XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
     }
 
+    /// A tip can be sent again and again, and unlocks nothing
+    func testTipUnlocksNothing() async throws {
+        let store = PurchaseStore()
+        await store.loadProducts()
+        XCTAssertEqual(store.tips.map(\.id), PurchaseStore.tipProductIDs)
+        XCTAssertEqual(store.tips.map(\.price), store.tips.map(\.price).sorted())
+        XCTAssertTrue(store.tips.allSatisfy { $0.type == .consumable })
+
+        for _ in 0..<2 {
+            _ = try await session.buyProduct(identifier: PurchaseStore.tipProductIDs[0])
+        }
+        await store.refresh()
+        XCTAssertEqual(store.unlocked, [])
+        XCTAssertEqual(PaidFeatures.unlocked, [])
+    }
+
     /// Kanaria Dev has nothing to buy
     func testAlwaysUnlocked() async {
         let store = PurchaseStore(alwaysUnlocked: true)
+        XCTAssertFalse(store.offersTips)
         await store.refresh()
         XCTAssertTrue(store.isUnlocked(.springThemes))
         XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))

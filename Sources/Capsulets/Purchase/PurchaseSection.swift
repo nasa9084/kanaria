@@ -79,12 +79,12 @@ struct RestorePurchasesSection: View {
     }
 }
 
-private struct PurchaseMessage {
+struct PurchaseMessage {
     let text: String
     var isError = false
 }
 
-private struct PurchaseMessageText: View {
+struct PurchaseMessageText: View {
     let message: PurchaseMessage
 
     var body: some View {
