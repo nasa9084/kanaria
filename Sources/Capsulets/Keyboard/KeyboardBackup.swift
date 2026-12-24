@@ -70,8 +70,16 @@ struct KeyboardBackup: Codable, Equatable {
     var settings: Settings
     /// Registered words (not in version 1 files)
     var userDictionary: [Word]? = nil
+    /// The user's own names for emoji, only when any (older files do not have it)
+    var emojiAliases: [Alias]? = nil
     /// The categories of the snippets, by the snippet's text, only when any (older files do not have it)
     var snippetCategories: [String: String]? = nil
+
+    /// The shape of an emoji alias put in the file (no ID; one is assigned again on import)
+    struct Alias: Codable, Equatable {
+        var name: String
+        var emoji: String
+    }
 
     /// The shape of a word put in the file (no ID; one is assigned again on import)
     struct Word: Codable, Equatable {
@@ -109,6 +117,7 @@ struct KeyboardBackup: Codable, Equatable {
 
     /// The current snippets and settings
     static func current(date: Date = Date()) -> KeyboardBackup {
+        let aliases = EmojiAliasStore.load()
         let snippets = SnippetStore.load()
         let categories = Dictionary(
             snippets.compactMap { snippet in snippet.category.map { (snippet.text, $0) } }, uniquingKeysWith: { first, _ in first }
@@ -150,6 +159,7 @@ struct KeyboardBackup: Codable, Equatable {
                 }
             ),
             userDictionary: UserDictionaryStore.load().map(Word.init),
+            emojiAliases: aliases.isEmpty ? nil : aliases.map { Alias(name: $0.name, emoji: $0.emoji) },
             snippetCategories: categories.isEmpty ? nil : categories
         )
     }
@@ -174,6 +184,8 @@ struct KeyboardBackup: Codable, Equatable {
             guard words.count <= UserDictionary.maxEntries else { throw notBackup }
             backup.userDictionary = UserDictionary.sanitized(words.map(\.entry)).map(Word.init)
         }
+        // The same for the emoji aliases (they are validated when merged)
+        guard (backup.emojiAliases ?? []).count <= EmojiAliases.maxCount else { throw notBackup }
         backup.version = currentVersion
         backup.snippets = backup.snippets.filter { !$0.isEmpty }
         let categories = (backup.snippetCategories ?? [:]).compactMapValues(Snippet.categoryName)
@@ -254,11 +266,23 @@ struct KeyboardBackup: Codable, Equatable {
         UserDictionary.merged(dictionaryEntries, into: existing).added
     }
 
-    /// Add the snippets and words and replace the settings (existing snippets and words are not deleted)
+    private var aliasEntries: [EmojiAlias] {
+        (emojiAliases ?? []).map { EmojiAlias(name: $0.name, emoji: $0.emoji) }
+    }
+
+    /// The number of emoji aliases not yet present (the same name for the same emoji). Those beyond the limit are not counted
+    func newEmojiAliasCount(existing: [EmojiAlias]) -> Int {
+        EmojiAliases.merged(aliasEntries, into: existing).added
+    }
+
+    /// Add the snippets, words and emoji aliases and replace the settings (existing ones are not deleted)
     func apply() {
         SnippetStore.save(mergedSnippets(into: SnippetStore.load()))
         if userDictionary != nil {
             UserDictionaryStore.save(UserDictionary.merged(dictionaryEntries, into: UserDictionaryStore.load()).entries)
+        }
+        if emojiAliases != nil {
+            EmojiAliasStore.save(EmojiAliases.merged(aliasEntries, into: EmojiAliasStore.load()).aliases)
         }
         if let color = settings.accentColor {
             KeyboardSettings.accentColor = color

@@ -542,6 +542,50 @@ final class KeyboardSettingsUITests: AppUITestCase {
     }
 }
 
+/// The user's own names for emoji
+final class EmojiAliasUITests: AppUITestCase {
+    private func openAliases() {
+        let link = element("emoji-aliases")
+        assertExists(app.navigationBars.firstMatch, "キーボードの画面が出ない")
+        scrollTo(link)
+        assertExists(link, "「絵文字の別名」が出ない")
+        link.tap()
+        assertExists(app.navigationBars["絵文字の別名"], "絵文字の別名の画面が開かない")
+    }
+
+    func testAddEditAndDelete() {
+        launch("keyboard", environment: ["EMOJI_ALIASES": "ryokai=🫡"])
+        openAliases()
+        element("emoji-alias-add").tap()
+        let emoji = app.textFields["emoji-alias-emoji"]
+        assertExists(emoji, "絵文字の入力欄が出ない")
+        emoji.tap()
+        emoji.typeText("👌")
+        let name = app.textFields["emoji-alias-name"]
+        name.tap()
+        name.typeText("1ok")
+        element("emoji-alias-save").tap()
+        assertExists(element("emoji-alias-error"), "使えない別名が知らされない")
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "ok")
+        element("emoji-alias-save").tap()
+        let added = element("emoji-alias-row-1")
+        assertExists(added, "追加した別名が出ない")
+        XCTAssertTrue(added.label.contains("👌") && added.label.contains(":ok"), "別名が違う: \(added.label)")
+        // Editing starts from what is saved
+        added.tap()
+        assertExists(name, "編集の画面が出ない")
+        XCTAssertEqual(name.value as? String, "ok")
+        app.buttons["キャンセル"].tap()
+        // Still there after relaunching (the keyboard reads what is saved here)
+        relaunch("keyboard")
+        openAliases()
+        assertExists(element("emoji-alias-row-1"), "別名が保存されていない")
+        swipeToDelete(element("emoji-alias-row-0"))
+        assertGone(element("emoji-alias-row-1"), "別名が消えない")
+        XCTAssertTrue(element("emoji-alias-row-0").label.contains(":ok"), "違う別名が消えた")
+    }
+}
+
 /// The user dictionary (registering words) and the operation to clear conversion learning
 final class UserDictionaryUITests: AppUITestCase {
     /// Open "Register words" from the settings screen

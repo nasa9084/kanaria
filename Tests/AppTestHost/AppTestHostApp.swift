@@ -95,6 +95,13 @@ enum AppTestSetup {
                 return parts.count == 2 ? UserDictionaryEntry(word: parts[0], reading: parts[1]) : nil
             })
         }
+        // EMOJI_ALIASES: the user's own names for emoji ("name=emoji", separated by |)
+        if let aliases = environment["EMOJI_ALIASES"] {
+            EmojiAliasStore.save(aliases.split(separator: "|").compactMap { pair in
+                let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+                return parts.count == 2 ? EmojiAlias(name: parts[0], emoji: parts[1]) : nil
+            })
+        }
         // LOG_LINES: lines to write into the keyboard log beforehand (separated by |)
         if let lines = environment["LOG_LINES"] {
             for line in lines.split(separator: "|") {
