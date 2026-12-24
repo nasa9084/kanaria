@@ -10,7 +10,7 @@ protocol ConversionObserver: AnyObject {
     /// with nothing being composed. textBefore: the text before the cursor, as far as iOS gives it
     func willDelete(toLineStart: Bool, textBefore: String)
     /// The engine made candidates, which took `time`. Called on the converter queue
-    func didConvert(time: TimeInterval, engine: KeyboardSettings.ConversionEngineKind)
+    func didConvert(time: TimeInterval, engine: EngineID)
 }
 
 /// One commit: a candidate, or the text as typed
@@ -28,6 +28,6 @@ struct ConversionCommit {
     /// The candidates on screen (empty if those for the current text had not arrived)
     var candidates: [ConversionCandidate]
     /// The engine that gave them (nil if there are none). Not always the one chosen in the settings, which may not have started
-    var engine: KeyboardSettings.ConversionEngineKind?
+    var engine: EngineDescriptor?
     var usesZenzai: Bool
 }

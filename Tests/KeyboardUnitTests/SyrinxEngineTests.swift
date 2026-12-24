@@ -9,11 +9,11 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc, .syrinx]
+        ConversionEngines.available = [.azooKey, .mozc, .syrinx]
         try? FileManager.default.removeItem(at: SyrinxEngine.historyURL)
         let engine = try XCTUnwrap(SyrinxEngine())
         self.engine = engine
-        KeyboardState.makeAdditionalEngine = { $0 == .syrinx ? engine : nil }
+        EngineFactory.available = [.azooKey, .mozc, EngineFactory(descriptor: .syrinx) { _ in engine }]
         KeyboardSettings.conversionEngine = .syrinx
         state.reloadSettings()
     }
@@ -24,8 +24,8 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         engine = nil
         UserDictionaryStore.save([])
         KeyboardSettings.conversionEngine = .azooKey
-        KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc]
-        KeyboardState.makeAdditionalEngine = nil
+        ConversionEngines.available = [.azooKey, .mozc]
+        EngineFactory.available = [.azooKey, .mozc]
         state.reloadSettings()
         try await super.tearDown()
     }
@@ -114,7 +114,7 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
 
     /// Kanaria itself does not have it: a copied setting falls back to azooKey
     func testAppWithoutItUsesAzooKey() {
-        KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc]
+        ConversionEngines.available = [.azooKey, .mozc]
         XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
     }
 }

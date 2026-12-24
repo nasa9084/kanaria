@@ -28,6 +28,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
 - `mozc/` — 変換エンジンのMozcのビルド、`zenz/` — Zenzaiのモデルで候補に点数を付ける部品（llama.cpp）のビルド
 - `Packages/Conversion/` — キーボードと変換エンジンの間の型（入力中の文字、変換の依頼、候補、エンジンのプロトコル、ユーザー辞書の語）。何にも依存しない。各エンジンの型を使うのは`Keyboard/AzooKey*.swift`、`Keyboard/MozcEngine.swift`、`Dev/Keyboard/SyrinxEngine.swift`だけ
+  - エンジンを足すときは、`ConversionEngines.swift`に設定画面へ出す内容（`EngineDescriptor`）、`Keyboard/EngineFactory.swift`に作り方（`EngineFactory`）を足す。`KeyboardState`と設定画面は変えなくてよい
 - `Packages/Zenz/` — `zenz/`をSwiftから使うパッケージ。変換エンジンには依存しない
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル、`Sources/Capsulets/Purchase/` — アプリ内課金。フォルダ名は分ける前（Capsulets）のまま

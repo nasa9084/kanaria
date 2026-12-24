@@ -18,6 +18,14 @@ public protocol ConversionEngine: AnyObject {
     /// The words to offer: the app's words followed by those from iOS's user dictionary. Also has the words to keep out
     /// (PartOfSpeech.suppressed). The keyboard drops the candidates with those, so an engine only has to do more than that if it can
     func setUserDictionary(_ entries: [UserDictionaryEntry])
+    /// The engine's own settings changed (EngineDescriptor.options). They apply from the next request.
+    /// Called each time the keyboard appears, whether or not something changed. The ones it does not know are ignored
+    func apply(_ settings: EngineSettings)
+}
+
+extension ConversionEngine {
+    /// For an engine without settings of its own
+    public func apply(_ settings: EngineSettings) {}
 }
 
 /// What the keyboard asks an engine to convert

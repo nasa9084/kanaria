@@ -7,8 +7,9 @@ final class DevKeyboardViewController: KeyboardViewController {
 
     override func viewDidLoad() {
         KeyboardState.conversionObserver = Self.recorder
-        KeyboardSettings.ConversionEngineKind.available = [.azooKey, .mozc, .syrinx]
-        KeyboardState.makeAdditionalEngine = { $0 == .syrinx ? SyrinxEngine() : nil }
+        // Set, not appended: the process can make the controller more than once
+        ConversionEngines.available = [.azooKey, .mozc, .syrinx]
+        EngineFactory.available = [.azooKey, .mozc, .syrinx]
         super.viewDidLoad()
     }
 }
@@ -65,9 +66,9 @@ final class InputRecorder: ConversionObserver {
         record.rank = commit.chosen.map { $0 + 1 }
         record.kind = chosen?.kind ?? .reading
         record.candidates = Array(candidates.prefix(Self.maxCandidates))
-        record.engine = commit.engine?.rawValue
-        // Syrinx does not use Zenzai yet, even with the setting on
-        if commit.usesZenzai, commit.engine != .syrinx {
+        record.engine = commit.engine?.id.rawValue
+        // Not every engine uses Zenzai, even with the setting on
+        if commit.usesZenzai, commit.engine?.usesZenzai ?? true {
             record.model = ZenzaiModel.url?.deletingPathExtension().lastPathComponent
         }
         if let previous, previous.deleted > 0, date.timeIntervalSince(previous.at) <= Self.deletionWindow {
@@ -95,7 +96,7 @@ final class InputRecorder: ConversionObserver {
     /// Used only on the converter queue
     private var times = ConversionTimes()
 
-    func didConvert(time: TimeInterval, engine: KeyboardSettings.ConversionEngineKind) {
+    func didConvert(time: TimeInterval, engine: EngineID) {
         if let line = times.add(time, engine: engine) {
             KeyboardLog.add(line)
         }

@@ -116,3 +116,7 @@ final class SyrinxEngine: ConversionEngine {
         saveQueue.sync { try? FileManager.default.removeItem(at: Self.historyURL) }
     }
 }
+
+extension EngineFactory {
+    static let syrinx = EngineFactory(descriptor: .syrinx) { _ in SyrinxEngine() }
+}

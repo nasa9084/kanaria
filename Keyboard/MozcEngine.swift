@@ -17,7 +17,7 @@ final class MozcEngine: ConversionEngine {
     /// Mozc's ids of the last candidates given (Mozc forgets those of earlier requests)
     private var issued = IssuedCandidates<Int32>()
 
-    /// Whether the reading goes through Mozc's multi-tap toggle table ("、、" → "。", "ああ" → "い"; KeyboardSettings.mozcToggleTable).
+    /// Whether the reading goes through Mozc's multi-tap toggle table ("、、" → "。", "ああ" → "い"; EngineOption.mozcToggleTable).
     /// Off: the reading is converted as typed
     var usesToggleTable: Bool {
         didSet {
@@ -70,6 +70,10 @@ final class MozcEngine: ConversionEngine {
             results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
         }
         return results
+    }
+
+    func apply(_ settings: EngineSettings) {
+        usesToggleTable = settings[.mozcToggleTable]
     }
 
     // MARK: - Zenzai

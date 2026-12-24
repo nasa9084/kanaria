@@ -172,10 +172,10 @@ final class KeyboardState: ObservableObject {
     /// everything else uses `converterQueue.sync` from the main thread
     private static var sharedConverter: (any ConversionEngine)?
     /// Which engine was asked for when `sharedConverter` was made, and which one the settings ask for. Accessed only on `converterQueue`
-    private static var sharedConverterKind: KeyboardSettings.ConversionEngineKind?
+    private static var sharedConverterID: EngineID?
     /// Which engine `sharedConverter` really is: azooKey when the one asked for could not start. Accessed only on `converterQueue`
-    private static var runningEngineKind = KeyboardSettings.ConversionEngineKind.azooKey
-    private static var engineKind = KeyboardSettings.ConversionEngineKind.azooKey
+    private static var runningEngine = ConversionEngines.standard
+    private static var engineID = ConversionEngines.standard.id
     private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
     /// Whether candidate requests run on `converterQueue` without blocking the main thread.
     /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
@@ -200,40 +200,16 @@ final class KeyboardState: ObservableObject {
         }
         KeyboardLog.add("変換エンジンの準備を開始")
         let start = Date()
-        let (converter, kind) = Self.makeEngine(Self.engineKind)
-        KeyboardLog.add("変換エンジン（\(kind.rawValue)）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
+        let (converter, descriptor) = EngineFactory.makeEngine(Self.engineID, settings: KeyboardSettings.engineSettings)
+        KeyboardLog.add("変換エンジン（\(descriptor.id.rawValue)）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         converterStorage = converter
-        Self.runningEngineKind = kind
-        // The kind asked for (not the one used after a fallback), so the next appearance does not retry Mozc every time
-        Self.sharedConverterKind = Self.engineKind
+        Self.runningEngine = descriptor
+        // The one asked for (not the one used after a fallback), so the next appearance does not retry it every time
+        Self.sharedConverterID = Self.engineID
         // A newly created conversion engine does not yet have the user dictionary
         Self.importedUserDictionary = nil
         syncUserDictionaryOnQueue()
         return converter
-    }
-
-    /// Makes an engine that Kanaria does not have (set only in Kanaria Dev and tests). nil: it could not start
-    static var makeAdditionalEngine: ((KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine)?)?
-
-    /// Create the conversion engine chosen in the settings. If it cannot start (no data in this build), azooKey is used
-    private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
-        if kind == .mozc {
-            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory, usesToggleTable: KeyboardSettings.mozcToggleTable) {
-                return (mozc, .mozc)
-            }
-            KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
-        } else if kind == .syrinx {
-            if let syrinx = makeAdditionalEngine?(kind) {
-                return (syrinx, .syrinx)
-            }
-            KeyboardLog.add("Syrinx を使えなかったので azooKey を使う")
-        }
-        return (AzooKeyEngine(learningDirectory: learningDirectory), .azooKey)
-    }
-
-    /// Where Mozc keeps what it learned and its user dictionary
-    static var mozcProfileDirectory: URL {
-        learningDirectory.appendingPathComponent("Mozc", isDirectory: true)
     }
 
     /// The number of KeyboardState instances currently alive. Incremented in init and decremented in deinit (so logs and tests can check that closed screens are not left behind)
@@ -273,7 +249,7 @@ final class KeyboardState: ObservableObject {
             converterStorage?.saveLearning()
             guard includingConverter else { return }
             converterStorage = nil
-            Self.sharedConverterKind = nil
+            Self.sharedConverterID = nil
             Self.importedUserDictionary = nil
             KeyboardLog.add("変換エンジンを解放（\(reason)）")
         }
@@ -409,20 +385,19 @@ final class KeyboardState: ObservableObject {
         let composing = isComposing
         Self.converterQueue.sync {
             // A different engine was chosen: drop the current one (when not composing); the chosen one is made on the next input
-            Self.engineKind = engine
-            if let current = Self.sharedConverterKind, current != engine, !composing {
+            Self.engineID = engine
+            if let current = Self.sharedConverterID, current != engine, !composing {
                 converterStorage?.saveLearning()
                 converterStorage = nil
-                Self.sharedConverterKind = nil
+                Self.sharedConverterID = nil
                 Self.importedUserDictionary = nil
                 KeyboardLog.add("変換エンジンを切り替える（\(current.rawValue) → \(engine.rawValue)）")
             }
         }
-        let toggleTable = KeyboardSettings.mozcToggleTable
         Self.converterQueue.sync {
-            // Mozc's toggle table setting applies from the next reading (it does not need a new engine)
-            if !composing, let mozc = converterStorage as? MozcEngine {
-                mozc.usesToggleTable = toggleTable
+            // The engine's own settings apply from the next reading (they do not need a new engine)
+            if !composing {
+                converterStorage?.apply(KeyboardSettings.engineSettings(for: Self.runningEngine))
             }
         }
         Self.converterQueue.sync {
@@ -504,9 +479,12 @@ final class KeyboardState: ObservableObject {
         // Remove the files on the converter queue as well, so a learning write from the engine cannot run in between
         let removal = Self.converterQueue.sync { () -> Result<Int, Error> in
             converterStorage?.resetLearning()
-            // Mozc's learning is in its own folder. Remove it only when Mozc is not running (a running Mozc cleared it above)
-            if !(converterStorage is MozcEngine) {
-                try? FileManager.default.removeItem(at: Self.mozcProfileDirectory)
+            // Engines with a folder of their own: remove it only when the engine is not running (a running one cleared it above)
+            let running = converterStorage == nil ? nil : Self.runningEngine.id
+            for factory in EngineFactory.available where factory.id != running {
+                if let folder = factory.learningFolder {
+                    try? FileManager.default.removeItem(at: folder)
+                }
             }
             return Result { try LearningReset.removeLearningFiles(in: Self.learningDirectory) }
         }
@@ -552,7 +530,7 @@ final class KeyboardState: ObservableObject {
             // Release the engine: it writes what it has learned, and reads the files again when it is next made
             converterStorage?.saveLearning()
             converterStorage = nil
-            Self.sharedConverterKind = nil
+            Self.sharedConverterID = nil
             Self.importedUserDictionary = nil
             return handler.perform(request, hasFullAccess: hasFullAccess)
         }
@@ -1546,7 +1524,7 @@ final class KeyboardState: ObservableObject {
     private var appliedGeneration = 0
     private let candidateRequests = CandidateRequests()
     /// The engine that gave `candidates` (nil if it gave none)
-    private var candidatesEngine: KeyboardSettings.ConversionEngineKind?
+    private var candidatesEngine: EngineDescriptor?
 
     /// Ask the conversion engine for candidates. The keys stay responsive while it works: the result is shown when it
     /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
@@ -1561,8 +1539,8 @@ final class KeyboardState: ObservableObject {
             let converter = self.converter
             let conversionStart = Date()
             var results = converter.candidates(for: request)
-            let engine = results.isEmpty ? nil : Self.runningEngineKind
-            Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.runningEngineKind)
+            let engine = results.isEmpty ? nil : Self.runningEngine
+            Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.runningEngine.id)
             results = Self.suppressedWords.removed(from: results)
             if halfWidth {
                 results = HalfWidthKatakana.adding(to: results, reading: request.reading)
@@ -1681,7 +1659,7 @@ enum ComposingCursor {
 private final class CandidateRequests {
     private let lock = NSLock()
     private var latest = 0
-    private var finished: (generation: Int, candidates: [ConversionCandidate], engine: KeyboardSettings.ConversionEngineKind?)?
+    private var finished: (generation: Int, candidates: [ConversionCandidate], engine: EngineDescriptor?)?
 
     /// Record the newest request (requests older than this are skipped or discarded)
     func request(_ generation: Int) {
@@ -1699,7 +1677,7 @@ private final class CandidateRequests {
         return latest == generation
     }
 
-    func finish(_ generation: Int, _ candidates: [ConversionCandidate], engine: KeyboardSettings.ConversionEngineKind?) {
+    func finish(_ generation: Int, _ candidates: [ConversionCandidate], engine: EngineDescriptor?) {
         lock.lock()
         defer { lock.unlock() }
         guard latest == generation else { return }
@@ -1707,7 +1685,7 @@ private final class CandidateRequests {
     }
 
     /// The result for the given request, once (nil if it has not arrived or was replaced)
-    func take(_ generation: Int) -> (candidates: [ConversionCandidate], engine: KeyboardSettings.ConversionEngineKind?)? {
+    func take(_ generation: Int) -> (candidates: [ConversionCandidate], engine: EngineDescriptor?)? {
         lock.lock()
         defer { lock.unlock() }
         guard let finished, finished.generation == generation else { return nil }

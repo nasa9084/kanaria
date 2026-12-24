@@ -14,9 +14,6 @@ struct KeyboardGuideView: View {
     @State private var activeTheme = KeyboardSettings.activeTheme
     @State private var keyStyle = KeyboardSettings.keyStyle
     @State private var wideAlignment = KeyboardSettings.wideAlignment
-    @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
-    @State private var conversionEngine = KeyboardSettings.conversionEngine
-    @State private var mozcToggleTable = KeyboardSettings.mozcToggleTable
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var wideWidth = KeyboardSettings.wideWidth
     @State private var qwertyWideWidth = KeyboardSettings.qwertyWideWidth
@@ -197,45 +194,7 @@ struct KeyboardGuideView: View {
                 } message: {
                     Text("どの候補を選んだかの記録を消します。登録した単語、定型文、キーボードの設定は消えません。元に戻せません。消えるのは、次にキーボードを開いたときです。")
                 }
-                Section {
-                    Picker("変換エンジン", selection: $conversionEngine) {
-                        ForEach(KeyboardSettings.ConversionEngineKind.available) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    }
-                    .accessibilityIdentifier("conversion-engine")
-                } footer: {
-                    Text("かなを漢字に変えるしくみを選びます。登録した単語は、どれでも候補に出ます。次にキーボードを出したときから変わります。")
-                }
-                .onChange(of: conversionEngine) { _, kind in
-                    KeyboardSettings.conversionEngine = kind
-                }
-                // Zenzai: azooKey's own, or ordering Mozc's best conversions (MozcEngine). Syrinx does not use it yet
-                if conversionEngine != .syrinx {
-                    Section {
-                        Toggle("Zenzai（実験）", isOn: $zenzaiEnabled)
-                            .accessibilityIdentifier("zenzai")
-                    } footer: {
-                        Text(conversionEngine == .mozc
-                            ? "文の流れを読む小さな言語モデルで、Mozcが出した上位の候補を並べ替えます（「冷凍食品をかいとう」→「解凍」が先頭に）。Mozcの候補に無いものは出ません。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）"
-                            : "文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）")
-                    }
-                    .onChange(of: zenzaiEnabled) { _, isOn in
-                        KeyboardSettings.zenzaiEnabled = isOn
-                    }
-                }
-                // The toggle table is Mozc's
-                if conversionEngine == .mozc {
-                    Section {
-                        Toggle("トグル入力の変換表を使う", isOn: $mozcToggleTable)
-                            .accessibilityIdentifier("mozc-toggle-table")
-                    } footer: {
-                        Text("オンにすると、Mozcが打った文字をトグル入力（同じキーを続けて押すと次の文字に進む）の表に通してから変換します。「、、」は「。」、「、、、」は「？」、「ああ」は「い」として変換され、「かかく」から「価格」は出なくなります。キーボードの打ち方は変わりません。")
-                    }
-                    .onChange(of: mozcToggleTable) { _, isOn in
-                        KeyboardSettings.mozcToggleTable = isOn
-                    }
-                }
+                ConversionEngineSection()
                 Section {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
