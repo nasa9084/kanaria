@@ -52,10 +52,13 @@ final class MozcEngine: ConversionEngine {
         if let scorer = zenzaiScorer(enabled: request.usesZenzai) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
         }
-        let readings = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
+        let keys = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
         return arranged.map {
-            ConversionCandidate(
-                text: $0.value, coveredCount: $0.covered, reading: readings[$0.id] ?? "", token: issued.issue($0.id), typed: reading
+            // The key without the particle or inflection it leaves out (see arrange), completed from what was typed
+            let key = keys[$0.id] ?? ""
+            return ConversionCandidate(
+                text: $0.value, coveredCount: $0.covered, reading: key + reading.prefix($0.covered).dropFirst(key.count),
+                token: issued.issue($0.id), typed: reading
             )
         }
     }
@@ -164,6 +167,7 @@ final class MozcEngine: ConversionEngine {
     /// - A candidate whose key is longer than the reading is a prediction: dropped when predictions are off, otherwise it covers the whole reading
     /// - Some candidates cover the whole reading but have a shorter key (私の名前は中野です has the key わたしのなまえはなかの).
     ///   If the value ends with the rest of the reading, it covers the whole reading (otherwise the rest would be converted again)
+    /// - The same goes for a candidate of a part of the reading: 今日は has the key きょう, and covers きょうは (endingCount)
     /// - Typing correction also lists the corrected reading in kana, even when it is no word (てすと gives デズ and テズ
     ///   for でず and てず). A corrected candidate written only in kana stays only if the corrected reading itself (in
     ///   hiragana) is also a corrected candidate (です and デス for てす stay). Corrected words in kanji (出津) stay
@@ -183,6 +187,8 @@ final class MozcEngine: ConversionEngine {
                 covered = length
             } else if covered < length, candidate.value.hasSuffix(String(reading.dropFirst(covered))) {
                 covered = length
+            } else if covered < length {
+                covered += endingCount(of: candidate, rest: reading.dropFirst(covered))
             }
             if covered == 0 { continue }
             if seen.insert(candidate.value).inserted {
@@ -198,6 +204,15 @@ final class MozcEngine: ConversionEngine {
             result.append(result.remove(at: index))
         }
         return result
+    }
+
+    /// How many characters of the rest of the reading (after the key) the candidate's value also has at its end.
+    /// Mozc leaves particles and inflections out of the key: は of 今日は (きょう), ました of 食べました (たべ).
+    /// 0 when the key already accounts for the hiragana the value ends with (書く, かく)
+    private static func endingCount(of candidate: Raw, rest: Substring) -> Int {
+        let ending = String(candidate.value.reversed().prefix { ("ぁ"..."ゖ").contains($0) || $0 == "ー" }.reversed())
+        guard !ending.isEmpty else { return 0 }
+        return (0...min(ending.count, rest.count)).first { (candidate.key + rest.prefix($0)).hasSuffix(ending) } ?? 0
     }
 
     /// Whether Mozc gives its best conversion right after the reading itself (it does not when that conversion is the reading)

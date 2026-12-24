@@ -55,7 +55,22 @@ final class MozcEngineTests: XCTestCase {
             [raw(1, "私の名前は中野です", "わたしのなまえはなかの"), raw(4, "私の", "わたし")],
             reading: "わたしのなまえはなかのです", prediction: true
         )
-        XCTAssertEqual(result.map(\.covered), [13, 3])
+        XCTAssertEqual(result.map(\.covered), [13, 4])
+    }
+
+    /// Mozc's key leaves out the particle or inflection at the end of the value. Without counting it, it would be typed twice
+    func testParticlesAndInflectionsLeftOutOfTheKeyAreCovered() {
+        for (value, key, reading, covered) in [
+            ("今日は", "きょう", "きょうはいいてんき", 4),
+            ("今日", "きょう", "きょうはいいてんき", 3),
+            ("食べました", "たべ", "たべましたか", 5),
+            // The key already has the ending
+            ("書く", "かく", "かくくうかん", 2),
+            ("はは", "はは", "ははははな", 2),
+        ] {
+            let result = MozcEngine.arrange([raw(1, value, key)], reading: reading, prediction: true)
+            XCTAssertEqual(result.map(\.covered), [covered], "\(value) (\(key)) for \(reading)")
+        }
     }
 
     func testPredictionsAreDroppedWhenOff() {
