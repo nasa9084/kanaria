@@ -52,8 +52,8 @@ struct ThemeListView: View {
             }
         }
         .onAppear {
-            // Not when coming back from the editor
-            guard !isLoaded else { return }
+            // Coming back from the editor: keep what is chosen, which may have been bought there
+            guard !isLoaded else { return saveChoice() }
             isLoaded = true
             customThemes = KeyboardSettings.customThemes
             themeID = KeyboardSettings.activeTheme?.id

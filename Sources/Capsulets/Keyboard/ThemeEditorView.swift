@@ -9,6 +9,9 @@ struct ThemeEditorView: View {
     @State var theme: KeyboardTheme
     let onChange: (KeyboardTheme) -> Void
 
+    @Environment(PurchaseStore.self) private var purchases
+    /// Not bought when the screen was opened. It stays after buying here, for the message of the purchase
+    @State private var showsPurchase = false
     @State private var editsDark = false
     @State private var photoItem: PhotosPickerItem?
     @State private var photoError: String?
@@ -23,6 +26,15 @@ struct ThemeEditorView: View {
 
     var body: some View {
         Form {
+            if showsPurchase {
+                Section {
+                    if !purchases.isUnlocked(.customThemes) {
+                        Label("自分のテーマをキーボードで使うには、購入が必要です。購入する前でも、作って保存しておけます。", systemImage: "lock")
+                            .accessibilityIdentifier("theme-editor-locked")
+                    }
+                    PurchaseButton(feature: .customThemes, name: "自分のテーマ")
+                }
+            }
             Section {
                 ThemePreviewWithModes(theme: theme, previewsDark: Binding(get: { editsDark }, set: { editsDark = $0 ?? false }))
             } footer: {
@@ -85,6 +97,7 @@ struct ThemeEditorView: View {
         }
         .navigationTitle("テーマの編集")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if !purchases.isUnlocked(.customThemes) { showsPurchase = true } }
         .onChange(of: theme) { _, theme in
             var saved = theme
             saved.name = String(theme.name.prefix(KeyboardTheme.maxNameLength))

@@ -262,6 +262,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(element("theme-standard"), "着せ替えの画面が出ない")
         XCTAssertTrue(element("theme-standard").isSelected, "購入していないのに、画面を離れても標準に戻らない")
         assertExists(element("theme-preview"), "標準の見本が出ない")
+        // The user's own theme can be made, and the screen says that using it has to be bought
+        let addLocked = element("theme-add")
+        scrollTo(addLocked)
+        addLocked.tap()
+        assertExists(element("theme-editor-locked"), "テーマの編集の画面に、購入が必要だと書いていない")
+        assertExists(element("purchase-customThemes"), "テーマの編集の画面に、購入のボタンが出ない")
 
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
@@ -278,6 +284,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(add)
         add.tap()
         assertExists(element("theme-name"), "テーマの編集の画面が出ない")
+        XCTAssertFalse(element("theme-editor-locked").exists, "購入済みなのに、購入が必要だと書いてある")
         let separateDark = element("theme-separate-dark")
         scrollTo(separateDark)
         assertExists(separateDark, "ダークモードの色の設定が出ない")
