@@ -75,6 +75,8 @@ struct RestorePurchasesSection: View {
                 .accessibilityIdentifier("purchase-restore")
             if let message { PurchaseMessageText(message: message) }
             CommerceDisclosureLink()
+        } footer: {
+            Text("どれも買い切りです。同じApple Accountのほかの端末で購入したものも、「購入を復元」で使えます。")
         }
     }
 
