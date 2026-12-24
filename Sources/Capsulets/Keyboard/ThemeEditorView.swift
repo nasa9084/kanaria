@@ -59,7 +59,7 @@ struct ThemeEditorView: View {
                 if theme.drawsBackground { picker("背景", \.background) }
                 picker("文字のキー", \.key)
                 picker("機能キー", \.functionKey)
-                picker("アクセント", \.accent)
+                picker("アクセントカラー", \.accent)
                 Toggle("文字の色を自動で決める", isOn: Binding(
                     get: { colors.wrappedValue.text == nil },
                     set: { colors.wrappedValue.text = $0 ? nil : ThemeColor.readableText(on: colors.wrappedValue.key) }
@@ -73,7 +73,7 @@ struct ThemeEditorView: View {
             } header: {
                 Text(theme.dark == nil ? "色" : editsDark ? "ダークモードの色" : "ライトモードの色")
             } footer: {
-                Text("アクセントは、フリックしたときの表示、変換候補の選択、確定キーの色です。")
+                Text("アクセントカラーは、フリックしたときの表示、変換候補の選択、確定キーの色です。")
             }
             Section {
                 PhotosPicker(theme.photo == nil ? "写真を選ぶ" : "写真を選び直す", selection: $photoItem, matching: .images)

@@ -88,28 +88,6 @@ struct KeyboardGuideView: View {
                         SnippetListView()
                     }
                 }
-                // A theme has an accent color of its own
-                if activeTheme == nil {
-                    Section {
-                        Picker("キーボードの色", selection: $accentColor) {
-                            ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
-                                Label {
-                                    Text(choice.title)
-                                } icon: {
-                                    Image(systemName: "circle.fill")
-                                        .foregroundStyle(Color(hex: choice.hex))
-                                }
-                                .tag(choice.hex)
-                            }
-                        }
-                        .pickerStyle(.navigationLink)
-                    } footer: {
-                        Text("フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色。次にキーボードを出したときから変わります。")
-                    }
-                    .onChange(of: accentColor) { _, color in
-                        KeyboardSettings.accentColor = color
-                    }
-                }
                 Section {
                     KeyStylePicker(selection: $keyStyle, accentHex: shownAccent)
                 }
@@ -117,8 +95,11 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.keyStyle = style
                 }
                 ThemeSection()
-                    // Also when coming back from the themes
-                    .onAppear { activeTheme = KeyboardSettings.activeTheme }
+                    // Also when coming back from the themes, where both are set
+                    .onAppear {
+                        activeTheme = KeyboardSettings.activeTheme
+                        accentColor = KeyboardSettings.accentColor
+                    }
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,

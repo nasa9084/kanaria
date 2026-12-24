@@ -7,8 +7,6 @@ struct ThemeSection: View {
         Section {
             NavigationLink("着せ替え") { ThemeListView() }
                 .accessibilityIdentifier("themes")
-        } footer: {
-            Text("キーボード全体の色と、背景の写真を変えられます。見本は購入する前にも試せます。")
         }
     }
 }
@@ -21,6 +19,8 @@ struct ThemeListView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var themeID: String?
     @State private var customThemes = KeyboardSettings.customThemes
+    /// The accent of the standard colors. Kept while a theme, which has an accent of its own, is used
+    @State private var accentColor = KeyboardSettings.accentColor
     /// Light or dark in the picture (nil: as the device is now)
     @State private var previewsDark: Bool?
     @State private var editing: KeyboardTheme?
@@ -56,6 +56,7 @@ struct ThemeListView: View {
             guard !isLoaded else { return saveChoice() }
             isLoaded = true
             customThemes = KeyboardSettings.customThemes
+            accentColor = KeyboardSettings.accentColor
             themeID = KeyboardSettings.activeTheme?.id
         }
         .onChange(of: purchases.unlocked) { saveChoice() }
@@ -73,6 +74,14 @@ struct ThemeListView: View {
                     if chosen == nil { preview }
                 }
                 .id(rowID(of: nil))
+                if chosen == nil { accentPicker }
+            } footer: {
+                if chosen == nil {
+                    Text("アクセントカラーは、フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色です。次にキーボードを出したときから変わります。")
+                }
+            }
+            .onChange(of: accentColor) { _, color in
+                KeyboardSettings.accentColor = color
             }
             ForEach(KeyboardTheme.sets) { themeSet in
                 let isChosen = themeSet.themes.contains { $0.id == themeID }
@@ -129,16 +138,32 @@ struct ThemeListView: View {
         }
     }
 
+    private var accentPicker: some View {
+        Picker("アクセントカラー", selection: $accentColor) {
+            ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
+                Label {
+                    Text(choice.title)
+                } icon: {
+                    Image(systemName: "circle.fill")
+                        .foregroundStyle(Color(hex: choice.hex))
+                }
+                .tag(choice.hex)
+            }
+        }
+        .pickerStyle(.navigationLink)
+        .accessibilityIdentifier("accent-color")
+    }
+
     private var isPreviewDark: Bool { previewsDark ?? (colorScheme == .dark) }
 
     private var preview: some View {
-        ThemePreviewWithModes(theme: chosen, previewsDark: $previewsDark)
+        ThemePreviewWithModes(theme: chosen, accentHex: accentColor, previewsDark: $previewsDark)
     }
 
     /// Whether the keyboard changes to the chosen theme
     private var chosenNote: Text {
         isUnlocked
-            ? Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、着せ替えの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
+            ? Text("次にキーボードを出したときから変わります。まわりのグレーはiOSが描く部分で、変えられません。")
             : Text("見本です。キーボードで使うには購入が必要です。購入せずにこの画面を離れると、選ぶ前に戻ります。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
     }
 
@@ -164,7 +189,7 @@ struct ThemeListView: View {
             choose(theme?.id)
         } label: {
             HStack(spacing: 12) {
-                ThemeSwatch(theme: theme, isDark: isPreviewDark)
+                ThemeSwatch(theme: theme, isDark: isPreviewDark, accentHex: accentColor)
                     .frame(width: 44, height: 30)
                 Text(theme?.name ?? "標準").foregroundStyle(Color.primary)
                 Spacer()
@@ -184,7 +209,7 @@ struct ThemeListView: View {
             choose(theme.id)
         } label: {
             VStack(spacing: 5) {
-                ThemeSwatch(theme: theme, isDark: isPreviewDark)
+                ThemeSwatch(theme: theme, isDark: isPreviewDark, accentHex: accentColor)
                     .frame(height: 48)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8)
@@ -235,6 +260,8 @@ struct ThemeListView: View {
 /// The picture of the keyboard with a switch between light and dark mode
 struct ThemePreviewWithModes: View {
     let theme: KeyboardTheme?
+    /// Used with the standard colors (theme: nil)
+    var accentHex = KeyboardSettings.accentColor
     @Binding var previewsDark: Bool?
     @Environment(\.colorScheme) private var colorScheme
     @State private var photo: UIImage?
@@ -243,7 +270,7 @@ struct ThemePreviewWithModes: View {
         VStack(spacing: 10) {
             ThemePreview(
                 theme: theme, isDark: previewsDark ?? (colorScheme == .dark), style: KeyboardSettings.keyStyle,
-                accentHex: KeyboardSettings.accentColor, photo: photo
+                accentHex: accentHex, photo: photo
             )
             Picker("見本の表示", selection: Binding(get: { previewsDark ?? (colorScheme == .dark) }, set: { previewsDark = $0 })) {
                 Text("ライト").tag(false)
@@ -264,12 +291,14 @@ struct ThemePreviewWithModes: View {
 private struct ThemeSwatch: View {
     let theme: KeyboardTheme?
     let isDark: Bool
+    /// Used with the standard colors (theme: nil)
+    let accentHex: String
 
     var body: some View {
         let colors = theme?.colors(isDark: isDark)
         let background = theme?.drawsBackground == true ? colors?.background : nil
         let keys: [Color] = colors.map { [Color(hex: $0.functionKey), Color(hex: $0.key), Color(hex: $0.accent)] }
-            ?? [Color(.systemGray4), Color(.systemBackground), Color(hex: KeyboardSettings.accentColor)]
+            ?? [Color(.systemGray4), Color(.systemBackground), Color(hex: accentHex)]
         HStack(spacing: 4) {
             ForEach(keys.indices, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 3).fill(keys[index])
