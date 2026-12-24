@@ -34,6 +34,16 @@ final class PurchaseTests: XCTestCase {
         XCTFail("ローカルのApp Storeが20秒たっても商品を返さない（\(last)）")
     }
 
+    /// Reads the purchases until the result shows. What the test session does (buying, refunding) reaches the app's
+    /// StoreKit a moment later, so the first read can still give the state before it
+    private func refresh(_ store: PurchaseStore, until isDone: () -> Bool) async {
+        for _ in 0..<50 {
+            await store.refresh()
+            if isDone() { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
     override func tearDown() async throws {
         session.clearTransactions()
         PaidFeatures.unlocked = []
@@ -64,7 +74,7 @@ final class PurchaseTests: XCTestCase {
     func testEarlierPurchaseIsFoundAtLaunch() async throws {
         _ = try await session.buyProduct(identifier: Self.productID)
         let store = PurchaseStore()
-        await store.refresh()
+        await refresh(store) { store.isUnlocked(.springThemes) }
         XCTAssertTrue(store.isUnlocked(.springThemes))
         XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
     }
@@ -72,15 +82,11 @@ final class PurchaseTests: XCTestCase {
     func testRefundLocksAgain() async throws {
         let transaction = try await session.buyProduct(identifier: Self.productID)
         let store = PurchaseStore()
-        await store.refresh()
+        await refresh(store) { store.isUnlocked(.springThemes) }
         XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
 
         try session.refundTransaction(identifier: UInt(transaction.id))
-        // The refund reaches StoreKit a moment later
-        for _ in 0..<50 where PaidFeatures.isUnlocked(.springThemes) {
-            try await Task.sleep(for: .milliseconds(100))
-            await store.refresh()
-        }
+        await refresh(store) { !store.isUnlocked(.springThemes) }
         XCTAssertFalse(store.isUnlocked(.springThemes))
         XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
     }
