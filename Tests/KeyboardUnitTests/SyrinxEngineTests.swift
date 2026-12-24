@@ -58,6 +58,18 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertEqual(state.candidates.first?.text, "Kanariaの設定")
     }
 
+    /// Syrinx converts the sentence with another word, before the keyboard drops what is left (SuppressedWords)
+    func testLeavesOutASuppressedWord() {
+        UserDictionaryStore.save([UserDictionaryEntry(word: "雨", reading: "あめ", partOfSpeech: .suppressed)])
+        state.reloadSettings()
+        type("あしたはあめがふるらしい")
+        var composing = ComposingText()
+        composing.insertAtCursorPosition("あしたはあめがふるらしい", inputStyle: .direct)
+        let texts = engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+        XCTAssertFalse(texts.contains { $0.contains("雨") }, "\(texts)")
+        XCTAssertTrue(texts.first?.hasPrefix("明日は") == true && texts.first?.hasSuffix("らしい") == true, "\(texts)")
+    }
+
     func testOffersSymbols() {
         type("ー")
         XCTAssertTrue(state.candidates.contains { $0.text == "〜" }, "\(state.candidates.map(\.text))")
