@@ -268,10 +268,10 @@ private struct ThemeSwatch: View {
     var body: some View {
         let colors = theme?.colors(isDark: isDark)
         let background = theme?.drawsBackground == true ? colors?.background : nil
-        let keys: [Color] = colors.map { [Color(hex: $0.functionKey), Color(hex: $0.key), Color(hex: $0.key), Color(hex: $0.accent)] }
-            ?? [Color(.systemGray4), Color(.systemBackground), Color(.systemBackground), Color(hex: KeyboardSettings.accentColor)]
+        let keys: [Color] = colors.map { [Color(hex: $0.functionKey), Color(hex: $0.key), Color(hex: $0.accent)] }
+            ?? [Color(.systemGray4), Color(.systemBackground), Color(hex: KeyboardSettings.accentColor)]
         HStack(spacing: 4) {
-            ForEach(0..<4, id: \.self) { index in
+            ForEach(keys.indices, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 3).fill(keys[index])
             }
         }
