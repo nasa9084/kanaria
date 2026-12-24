@@ -252,7 +252,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(note)
         assertExists(note, "購入前なのに、見本だと書いていない")
         // Each set has its own button, in the order of the screen
-        for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore"] {
+        for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore", "commerce-disclosure"] {
             let button = element(identifier)
             scrollTo(button)
             assertExists(button, "購入のボタンが出ない: \(identifier)")
