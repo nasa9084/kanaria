@@ -66,10 +66,14 @@ struct ConversionReportView: View {
                 TextField("例: 機会を逃す", text: $report.expected)
                     .accessibilityIdentifier("report-expected")
             }
-            Section("備考（なくてもかまいません）") {
-                TextField("前後の文、気づいたことなど", text: $report.note, axis: .vertical)
+            Section {
+                TextField("例: 「逃す」が続くときは「機会」のほうが自然", text: $report.note, axis: .vertical)
                     .lineLimit(3...8)
                     .accessibilityIdentifier("report-note")
+            } header: {
+                Text("ひとこと（任意）")
+            } footer: {
+                Text("その変換にしたい理由や、前後の文があれば書いてください。")
             }
             Section {
                 Button {
@@ -82,7 +86,7 @@ struct ConversionReportView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     if report.isTooLong {
-                        Text("長すぎます。読みと変換は\(ConversionReport.maxLength)文字まで、備考は\(ConversionReport.maxNoteLength)文字までにしてください。")
+                        Text("長すぎます。読みと変換は\(ConversionReport.maxLength)文字まで、ひとことは\(ConversionReport.maxNoteLength)文字までにしてください。")
                             .foregroundStyle(Color.red)
                             .accessibilityIdentifier("report-too-long")
                     }
