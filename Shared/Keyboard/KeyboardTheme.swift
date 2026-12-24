@@ -75,8 +75,7 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
         var id: PaidFeature { feature }
     }
 
-    /// All of them have a background, and one that stands out from iOS's gray:
-    /// with only the keys colored, a theme looks like nothing more than another accent color
+    /// All of them have a background: with only the keys colored, a theme looks like nothing more than another accent color
     static let sets: [ThemeSet] = [
         ThemeSet(feature: .springThemes, name: "春セット", themes: [
             preset("sakura", "桜", ("FBE6EC", "FFFFFF", "F4C9D5", "C94F78"), ("2E1C23", "553541", "41272F", "EE8FAE")),
@@ -86,8 +85,8 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
         ]),
         ThemeSet(feature: .winterThemes, name: "冬セット", themes: [
             preset("nightsky", "夜空", ("14213D", "2F416B", "1E2D50", "F2C94C"), nil),
-            preset("ice", "氷", ("C6E5F1", "FFFFFF", "9CCFE2", "1F7391"), ("0F2A36", "2B4C5B", "1A3A48", "8AD4EC")),
-            preset("snowlight", "雪明かり", ("D8D5F0", "FFFFFF", "B9B4E2", "5A53A3"), ("232140", "45426B", "302D52", "B4AFF0")),
+            preset("ice", "氷", ("E3F2F7", "FFFFFF", "BADDEA", "2A7F9E"), ("13242C", "2C4753", "1D343E", "8AD4EC")),
+            preset("snowlight", "雪明かり", ("ECEBF6", "FFFFFF", "CBC8E8", "625CA8"), ("20202E", "43435E", "2D2D42", "B4AFF0")),
             preset("fireplace", "暖炉", ("1E1B1A", "433D3A", "2E2927", "E8703A"), nil),
         ]),
     ]
