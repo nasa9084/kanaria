@@ -303,7 +303,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let standard = element("theme-standard")
         scrollBackTo(standard)
         standard.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         let accent = text(containing: "キーボードの色")
         scrollBackTo(accent)
         assertExists(accent, "標準に戻しても、キーボードの色の設定が出ない")
@@ -327,8 +327,15 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertTrue(preview.label.contains("桜"), "見本が選んだ着せ替えになっていない")
     }
 
+    private func goBack() {
+        // On the foldable's outer screen the button is not in the navigation bar, but in a toolbar at the side
+        let back = app.buttons["BackButton"]
+        assertExists(back, "戻るボタンが出ない")
+        back.tap()
+    }
+
     private func reopenThemes() {
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack()
         let link = element("themes")
         assertExists(link, "設定の画面に戻らない")
         link.tap()
