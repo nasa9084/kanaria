@@ -14,6 +14,7 @@ struct CandidateStrip: UIViewRepresentable {
     /// The question before entering long clipboard text (nil: not asking). While asking, the strip shows only it and its two buttons
     var clipboardConfirmation: String? = nil
     let accent: Color
+    var textColor = Color.primary
     let onSelect: (Int) -> Void
     let onClipboard: () -> Void
     var onConfirmClipboard: () -> Void = {}
@@ -29,6 +30,7 @@ struct CandidateStrip: UIViewRepresentable {
         view.onConfirmClipboard = onConfirmClipboard
         view.onCancelClipboard = onCancelClipboard
         view.accent = UIColor(accent)
+        view.textColor = UIColor(textColor)
         view.update(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
     }
 }
@@ -39,6 +41,12 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     var onConfirmClipboard: () -> Void = {}
     var onCancelClipboard: () -> Void = {}
     var accent: UIColor = .systemBlue
+    /// The candidates' color (a theme's; otherwise the system's)
+    var textColor: UIColor = .label {
+        didSet {
+            if textColor != oldValue { content.updateTextColor() }
+        }
+    }
 
     /// Index of the clipboard button
     static let clipboardIndex = -1
@@ -159,6 +167,8 @@ final class CandidateStripContent: UIView {
         let mark: UILabel?
         let highlight = CALayer()
         var frame: CGRect = .zero
+        /// In the candidates' color (the clipboard button and the question are in the fainter system color)
+        private(set) var usesTextColor = false
 
         enum Kind {
             case candidate
@@ -191,7 +201,7 @@ final class CandidateStripContent: UIView {
             }
             if case let .action(identifier, isProminent) = kind {
                 label.font = .systemFont(ofSize: 17, weight: isProminent ? .semibold : .regular)
-                label.textColor = .label
+                usesTextColor = true
                 icon = nil
                 mark = nil
                 label.accessibilityIdentifier = identifier
@@ -206,7 +216,7 @@ final class CandidateStripContent: UIView {
                 mark = nil
             } else {
                 label.font = .systemFont(ofSize: 18)
-                label.textColor = .label
+                usesTextColor = true
                 icon = nil
                 label.accessibilityIdentifier = "candidate-\(index)"
                 mark = FullWidthMark.needsMark(text) ? Self.makeMark() : nil
@@ -307,6 +317,7 @@ final class CandidateStripContent: UIView {
                 addSubview(mark)
             }
         }
+        updateTextColor()
         pressed = nil
     }
 
@@ -365,7 +376,13 @@ final class CandidateStripContent: UIView {
         }
     }
 
-    // MARK: - Color of the pressed candidate
+    // MARK: - Colors
+
+    func updateTextColor() {
+        for cell in cells where cell.usesTextColor {
+            cell.label.textColor = strip?.textColor ?? .label
+        }
+    }
 
     private var pressed: Int? {
         didSet {

@@ -322,13 +322,59 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         try await super.tearDown()
     }
 
+    /// Only once bought, and back to the standard colors after a refund
+    func testReloadSettingsPicksUpTheme() {
+        defer {
+            KeyboardSettings.themeID = nil
+            PaidFeatures.unlocked = []
+        }
+        KeyboardSettings.themeID = "sakura"
+        state.reloadSettings()
+        XCTAssertNil(state.theme)
+        PaidFeatures.unlocked = [.springThemes]
+        state.reloadSettings()
+        XCTAssertEqual(state.theme?.id, "sakura")
+        PaidFeatures.unlocked = []
+        state.reloadSettings()
+        XCTAssertNil(state.theme)
+    }
+
+    /// A theme changes the colors and keeps the look's shapes
+    func testThemeChangesOnlyColors() throws {
+        let theme = try XCTUnwrap(KeyboardTheme.presets.first { $0.id == "sakura" })
+        for style in KeyboardSettings.KeyStyle.allCases {
+            let plain = KeyMetrics(style: style)
+            XCTAssertEqual(KeyMetrics(style: style, theme: nil, isDark: false), plain)
+            let themed = KeyMetrics(style: style, theme: theme, isDark: false)
+            XCTAssertEqual(themed.normalColor, Color(hex: theme.light.key).opacity(1))
+            XCTAssertEqual(themed.spacing, plain.spacing)
+            XCTAssertEqual(themed.cornerRadius, plain.cornerRadius)
+            XCTAssertEqual(themed.borderWidth, plain.borderWidth)
+            XCTAssertNotEqual(themed, KeyMetrics(style: style, theme: theme, isDark: true))
+        }
+    }
+
+    /// Without a background, the candidates and the panels keep the system's colors
+    func testThemeWithoutBackgroundColorsOnlyTheKeys() throws {
+        var theme = try XCTUnwrap(KeyboardTheme.presets.first { $0.id == "sakura" })
+        theme.hasBackground = false
+        for style in KeyboardSettings.KeyStyle.allCases {
+            let plain = KeyMetrics(style: style)
+            let themed = KeyMetrics(style: style, theme: theme, isDark: false)
+            XCTAssertEqual(themed.normalColor, Color(hex: theme.light.key).opacity(1))
+            XCTAssertEqual(themed.backgroundTextColor, plain.backgroundTextColor)
+            XCTAssertEqual(themed.panelColor, plain.panelColor)
+            XCTAssertEqual(themed.panelItemColor, plain.panelItemColor)
+        }
+    }
+
     func testReloadSettingsPicksUpKeyStyle() {
-        XCTAssertEqual(state.keyMetrics, .standard)
+        XCTAssertEqual(state.keyStyle, .standard)
         let height = state.keyboardHeight
         KeyboardSettings.keyStyle = .outline
         state.reloadSettings()
         XCTAssertEqual(state.keyStyle, .outline)
-        XCTAssertEqual(state.keyMetrics, .outline)
+        XCTAssertEqual(KeyMetrics(style: state.keyStyle), .outline)
         // The keyboard keeps its height; the keys fill the space left by the gaps
         XCTAssertEqual(state.keyboardHeight, height)
     }

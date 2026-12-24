@@ -223,6 +223,59 @@ final class KeyboardSettingsUITests: AppUITestCase {
         XCTAssertFalse(folding.exists, "折りたたみでない機種なのに、Duoの画面の設定が出ている")
     }
 
+    /// Themes: seen before buying, with the purchase on the same screen; once bought, made and kept
+    func testThemes() {
+        launch("keyboard")
+        openThemes()
+        assertExists(text(containing: "購入が必要です"), "購入前なのに、見本だと書いていない")
+        let restore = element("purchase-restore")
+        scrollTo(restore)
+        assertExists(restore, "購入を復元するボタンが出ない")
+
+        launch("keyboard", environment: ["UNLOCKED": "1"])
+        openThemes()
+        assertExists(text(containing: "次にキーボードを出したとき"), "購入済みなのに、使えると書いていない")
+        XCTAssertFalse(element("purchase-buy").exists, "購入済みなのに購入のボタンが出ている")
+        let add = element("theme-add")
+        scrollTo(add)
+        add.tap()
+        assertExists(element("theme-name"), "テーマの編集の画面が出ない")
+        let separateDark = element("theme-separate-dark")
+        scrollTo(separateDark)
+        assertExists(separateDark, "ダークモードの色の設定が出ない")
+
+        relaunch("keyboard", environment: ["UNLOCKED": "1"])
+        let link = element("themes")
+        scrollTo(link)
+        XCTAssertFalse(text(containing: "キーボードの色").exists, "テーマを使っているのに、キーボードの色の設定が出ている")
+        link.tap()
+        let custom = element("theme-custom")
+        scrollTo(custom)
+        assertExists(custom, "作ったテーマが保存されていない")
+        XCTAssertTrue(custom.isSelected, "作ったテーマが選ばれていない")
+
+        // Back to the standard colors: the setting returns without leaving the app
+        let standard = element("theme-standard")
+        scrollBackTo(standard)
+        standard.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        let accent = text(containing: "キーボードの色")
+        scrollBackTo(accent)
+        assertExists(accent, "標準に戻しても、キーボードの色の設定が出ない")
+    }
+
+    private func openThemes() {
+        let link = element("themes")
+        scrollTo(link)
+        link.tap()
+        let sakura = element("theme-sakura")
+        scrollTo(sakura)
+        assertExists(sakura, "着せ替えの画面が出ない")
+        sakura.tap()
+        XCTAssertTrue(sakura.isSelected, "押したテーマが選ばれていない")
+        scrollBackTo(element("theme-preview"))
+    }
+
     /// Flick sensitivity: the slider for all keys, and a key's own setting chosen in the picture of the keyboard
     func testFlickSensitivitySettings() {
         launch("keyboard")

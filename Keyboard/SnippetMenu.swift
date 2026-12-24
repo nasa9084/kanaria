@@ -250,6 +250,7 @@ enum ContainingApp {
 struct SnippetMenu: View {
     @ObservedObject var model: SnippetMenuModel
     @Environment(\.keyboardAccent) private var accent
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -282,7 +283,7 @@ struct SnippetMenu: View {
 
     private func list(in frame: CGRect, @ViewBuilder rows: () -> some View) -> some View {
         VStack(spacing: 0, content: rows)
-            .background(Color(uiColor: .systemBackground))
+            .background(metrics.panelColor)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .shadow(color: .black.opacity(0.35), radius: 6, x: 0, y: 2)
             .frame(width: frame.width, height: frame.height)
@@ -298,7 +299,7 @@ struct SnippetMenu: View {
             .font(.system(size: 16))
             .lineLimit(1)
             .truncationMode(.tail)
-            .foregroundStyle(isHovered ? Color.white : Color.primary)
+            .foregroundStyle(isHovered ? metrics.accentTextColor : metrics.backgroundTextColor)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: SnippetMenuLayout.rowHeight)
@@ -322,7 +323,7 @@ struct SnippetMenu: View {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.secondary)
             }
         }
-        .foregroundStyle(Color.primary)
+        .foregroundStyle(metrics.backgroundTextColor)
         .padding(.horizontal, 12)
         .frame(width: SnippetMenuLayout.categoryWidth(area: model.area))
         .frame(maxWidth: .infinity, alignment: isLeftOfKey ? .trailing : .leading)
@@ -361,7 +362,7 @@ struct GlobeKey: View {
             KeyFace(color: isPressed ? metrics.functionPressedColor : metrics.functionColor, isPressed: isPressed) {
                 Image(systemName: "globe").font(.system(size: 18))
             }
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(metrics.functionTextColor)
             .accessibilityHidden(true)
             // Touches are received with UIKit (KeyTouch.swift). Even if the finger slides over the list, this key keeps the touch
             .overlay {

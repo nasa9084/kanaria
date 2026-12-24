@@ -5,6 +5,7 @@ import SwiftUI
 struct CandidatePanel: View {
     @ObservedObject var state: KeyboardState
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyboardAccent) private var accent
     /// True while a finger is touching the close button
     @State private var isClosePressed = false
 
@@ -32,11 +33,11 @@ struct CandidatePanel: View {
                                         FullWidthMarkView(isSelected: isSelected)
                                     }
                                 }
-                                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                .foregroundStyle(isSelected ? metrics.accentTextColor : metrics.textColor)
                                 .padding(.horizontal, 10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .frame(height: 46)
-                                .background(isSelected ? state.accent : metrics.normalColor)
+                                .background(isSelected ? accent : metrics.panelItemColor)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -47,7 +48,7 @@ struct CandidatePanel: View {
                     }
                 }
                 .hidingScrollEdgeEffects()
-                .background(KeyColor.function.opacity(0.4))
+                .background(metrics.panelGapColor)
                 .onChange(of: state.selectedCandidate) { _, index in
                     if let index {
                         reader.scrollTo(index, anchor: .center)
@@ -63,7 +64,7 @@ struct CandidatePanel: View {
     private var header: some View {
         HStack(spacing: 0) {
             let rest = String(state.composingText.dropFirst(state.targetText.count))
-            (Text(state.targetText).foregroundStyle(Color.white) + Text(rest).foregroundStyle(Color.primary))
+            (Text(state.targetText).foregroundStyle(metrics.accentTextColor) + Text(rest).foregroundStyle(metrics.backgroundTextColor))
                 .font(.system(size: 18))
                 .lineLimit(1)
                 .background(alignment: .leading) {
@@ -71,7 +72,7 @@ struct CandidatePanel: View {
                     Text(state.targetText)
                         .font(.system(size: 18))
                         .foregroundStyle(.clear)
-                        .background(state.accent)
+                        .background(accent)
                 }
                 .padding(.horizontal, 10)
             Spacer()
@@ -79,7 +80,7 @@ struct CandidatePanel: View {
             // Touches are received with UIKit (TouchTarget) (docs/keyboard-notes.md)
             Image(systemName: "xmark")
                 .font(.system(size: 16))
-                .foregroundStyle(Color.primary)
+                .foregroundStyle(metrics.backgroundTextColor)
                 // Dim it while pressed, like the old Button (.plain)
                 .opacity(isClosePressed ? 0.3 : 1)
                 .frame(width: 44, height: KeyboardView.candidateBarHeight)
@@ -90,7 +91,7 @@ struct CandidatePanel: View {
                     }
                 }
         }
-        .background(Color(uiColor: .systemBackground))
+        .background(metrics.panelColor)
     }
 
     /// Width of the keys that shrink / extend the range
@@ -114,16 +115,17 @@ struct CandidatePanel: View {
 /// The small "全角" mark after a full-width candidate in the list (the same as in the candidate strip)
 struct FullWidthMarkView: View {
     let isSelected: Bool
+    @Environment(\.keyMetrics) private var metrics
 
     var body: some View {
         Text(FullWidthMark.label)
             .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.secondary)
+            .foregroundStyle(isSelected ? metrics.accentTextColor.opacity(0.85) : metrics.secondaryTextColor)
             .padding(.horizontal, 3)
             .padding(.vertical, 1)
             .background(
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(isSelected ? Color.white.opacity(0.2) : Color(uiColor: .tertiarySystemFill))
+                    .fill(isSelected ? metrics.accentTextColor.opacity(0.2) : Color(uiColor: .tertiarySystemFill))
             )
             .fixedSize()
             .accessibilityHidden(true)

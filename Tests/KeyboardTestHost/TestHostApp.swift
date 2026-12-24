@@ -29,6 +29,8 @@ enum TestSettings {
         KeyboardSettings.accentColor = environment["ACCENT"] ?? KeyboardSettings.defaultAccentColor
         // KEY_STYLE: standard / flat / outline (how the keys look)
         KeyboardSettings.keyStyle = environment["KEY_STYLE"].flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) ?? .standard
+        // THEME: the ID of a theme that comes with the app, as if bought. THEME_PHOTO=1: with a made-up photo behind the keys
+        applyTheme(environment)
         KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
         // QWERTY_WIDE_ALIGNMENT: the QWERTY keyboard's position. Follows WIDE_ALIGNMENT if absent
         KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))
@@ -89,6 +91,29 @@ enum TestSettings {
             return parts.count == 2 ? Snippet(text: parts[1], category: parts[0]) : Snippet(text: parts[0])
         }
         SnippetStore.save(snippets)
+    }
+
+    private static func applyTheme(_ environment: [String: String]) {
+        PaidFeatures.unlocked = environment["THEME"] == nil ? [] : Set(PaidFeature.allCases)
+        KeyboardSettings.themeID = environment["THEME"]
+        KeyboardSettings.customThemes = []
+        guard environment["THEME_PHOTO"] == "1", var theme = KeyboardSettings.chosenTheme else { return }
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 800, height: 600)).image { context in
+            let colors = [UIColor.systemTeal.cgColor, UIColor.systemIndigo.cgColor, UIColor.systemOrange.cgColor]
+            let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!
+            context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 800, y: 600), options: [])
+            UIColor.white.setFill()
+            for x in stride(from: 40, to: 800, by: 160) {
+                context.cgContext.fillEllipse(in: CGRect(x: x, y: 80 + x / 3, width: 90, height: 90))
+            }
+        }
+        theme.id = "photo"
+        theme.keyOpacity = 0.7
+        // The test host has no App Group: a folder of its own
+        ThemePhotoStore.folderOverride = FileManager.default.temporaryDirectory.appendingPathComponent("ThemePhotos")
+        theme.photo = try? ThemePhotoStore.save(photo.jpegData(compressionQuality: 0.9)!)
+        KeyboardSettings.customThemes = [theme]
+        KeyboardSettings.themeID = theme.id
     }
 }
 

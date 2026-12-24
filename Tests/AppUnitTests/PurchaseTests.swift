@@ -1,0 +1,104 @@
+import StoreKit
+import StoreKitTest
+import XCTest
+@testable import AppTestHost
+
+/// The purchase, against a local App Store (Kanaria.storekit), and what the keyboard reads of it
+@MainActor
+final class PurchaseTests: XCTestCase {
+    private static let productID = "tech.web_apps.kanaria.theme.spring"
+    private var session: SKTestSession!
+
+    override func setUp() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Kanaria", withExtension: "storekit"))
+        session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        PaidFeatures.unlocked = []
+        try await waitForLocalStore()
+    }
+
+    /// The local App Store starts answering a moment after the session is made
+    private func waitForLocalStore() async throws {
+        let start = Date()
+        var last = "空の応答"
+        while Date().timeIntervalSince(start) < 20 {
+            do {
+                if try await !Product.products(for: [Self.productID]).isEmpty { return }
+            } catch {
+                last = "\(error)"
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("ローカルのApp Storeが20秒たっても商品を返さない（\(last)）")
+    }
+
+    override func tearDown() async throws {
+        session.clearTransactions()
+        PaidFeatures.unlocked = []
+    }
+
+    func testPurchaseUnlocksForTheKeyboard() async throws {
+        let store = PurchaseStore()
+        await store.refresh()
+        XCTAssertFalse(store.isUnlocked(.springThemes))
+        XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
+
+        await store.loadProducts()
+        XCTAssertEqual(Set(store.loaded.keys), Set(PurchaseStore.products.keys))
+        // Bought while the store is running, and found through Transaction.updates (as with Ask to Buy or another device).
+        // Not store.purchase(): on the iOS 27.2 simulator Product.purchase() never returns, even with disableDialogs
+        // (the same as https://developer.apple.com/forums/thread/830493), so the button itself is checked by hand
+        _ = try await session.buyProduct(identifier: Self.productID)
+        for _ in 0..<50 where !store.isUnlocked(.springThemes) {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        // Only what was bought
+        XCTAssertEqual(PaidFeatures.unlocked, [.springThemes])
+        XCTAssertTrue(store.isUnlocked(.springThemes))
+        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+    }
+
+    /// Bought before (on another device, or before reinstalling): found at launch without buying again
+    func testEarlierPurchaseIsFoundAtLaunch() async throws {
+        _ = try await session.buyProduct(identifier: Self.productID)
+        let store = PurchaseStore()
+        await store.refresh()
+        XCTAssertTrue(store.isUnlocked(.springThemes))
+        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+    }
+
+    func testRefundLocksAgain() async throws {
+        let transaction = try await session.buyProduct(identifier: Self.productID)
+        let store = PurchaseStore()
+        await store.refresh()
+        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+
+        try session.refundTransaction(identifier: UInt(transaction.id))
+        // The refund reaches StoreKit a moment later
+        for _ in 0..<50 where PaidFeatures.isUnlocked(.springThemes) {
+            try await Task.sleep(for: .milliseconds(100))
+            await store.refresh()
+        }
+        XCTAssertFalse(store.isUnlocked(.springThemes))
+        XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
+    }
+
+    /// Kanaria Dev has nothing to buy
+    func testAlwaysUnlocked() async {
+        let store = PurchaseStore(alwaysUnlocked: true)
+        await store.refresh()
+        XCTAssertTrue(store.isUnlocked(.springThemes))
+        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+    }
+
+    /// A settings file made by someone who bought must not unlock for the one who imports it
+    func testExportedSettingsDoNotCarryThePurchase() throws {
+        PaidFeatures.unlocked = [.springThemes]
+        let data = try KeyboardBackup.current().fileData()
+        PaidFeatures.unlocked = []
+        try KeyboardBackup.decode(data).apply()
+        XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
+    }
+}

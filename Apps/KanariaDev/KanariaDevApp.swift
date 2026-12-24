@@ -5,6 +5,8 @@ import SwiftUI
 @main
 struct KanariaDevApp: App {
     @StateObject private var model = Model()
+    // The paid features are open here: this app has its own Bundle ID, and nothing to buy
+    @State private var purchases = PurchaseStore(alwaysUnlocked: true)
 
     init() {
         AppFont.setUp()
@@ -36,6 +38,7 @@ struct KanariaDevApp: App {
                 .tabItem { Label("データのコピー", systemImage: "arrow.left.arrow.right") }
             }
             .font(.lineSeed(.body))
+            .environment(purchases)
         }
     }
 
