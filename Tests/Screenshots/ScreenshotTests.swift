@@ -83,8 +83,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(theme.waitForExistence(timeout: 15), "着せ替えの画面が出ない")
         for _ in 0..<4 where !theme.isHittable { app.swipeUp() }
         theme.tap()
-        app.swipeDown()
-        sleep(1)
+        sleep(2)
         snapshot("themes-settings")
         let add = element("theme-add")
         for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }

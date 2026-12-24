@@ -248,15 +248,32 @@ final class KeyboardSettingsUITests: AppUITestCase {
     func testThemes() {
         launch("keyboard")
         openThemes()
-        assertExists(text(containing: "購入が必要です"), "購入前なのに、見本だと書いていない")
-        let restore = element("purchase-restore")
-        scrollTo(restore)
-        assertExists(restore, "購入を復元するボタンが出ない")
+        let note = text(containing: "購入が必要です")
+        scrollTo(note)
+        assertExists(note, "購入前なのに、見本だと書いていない")
+        // Each set has its own button, in the order of the screen
+        for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore"] {
+            let button = element(identifier)
+            scrollTo(button)
+            assertExists(button, "購入のボタンが出ない: \(identifier)")
+        }
+        // Not bought: chosen only while the screen is open
+        reopenThemes()
+        assertExists(element("theme-standard"), "着せ替えの画面が出ない")
+        XCTAssertTrue(element("theme-standard").isSelected, "購入していないのに、画面を離れても標準に戻らない")
+        assertExists(element("theme-preview"), "標準の見本が出ない")
 
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
-        assertExists(text(containing: "次にキーボードを出したとき"), "購入済みなのに、使えると書いていない")
-        XCTAssertFalse(element("purchase-buy").exists, "購入済みなのに購入のボタンが出ている")
+        let usable = text(containing: "次にキーボードを出したとき")
+        scrollTo(usable)
+        assertExists(usable, "購入済みなのに、使えると書いていない")
+        XCTAssertFalse(element("purchase-springThemes").exists, "購入済みなのに購入のボタンが出ている")
+        reopenThemes()
+        let sakura = element("theme-sakura")
+        scrollTo(sakura)
+        assertExists(sakura, "着せ替えの画面が出ない")
+        XCTAssertTrue(sakura.isSelected, "購入済みなのに、画面を離れると選んだテーマが戻ってしまう")
         let add = element("theme-add")
         scrollTo(add)
         add.tap()
@@ -294,7 +311,20 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertExists(sakura, "着せ替えの画面が出ない")
         sakura.tap()
         XCTAssertTrue(sakura.isSelected, "押したテーマが選ばれていない")
-        scrollBackTo(element("theme-preview"))
+        // The picture has moved from the standard colors to below the theme
+        let preview = element("theme-preview")
+        assertExists(preview, "見本が出ない")
+        // Let the picture above close and the screen settle
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertGreaterThan(preview.frame.minY, sakura.frame.minY, "見本が、選んだテーマの下に出ていない")
+        XCTAssertTrue(preview.label.contains("桜"), "見本が選んだテーマになっていない")
+    }
+
+    private func reopenThemes() {
+        app.navigationBars.buttons.firstMatch.tap()
+        let link = element("themes")
+        assertExists(link, "設定の画面に戻らない")
+        link.tap()
     }
 
     /// Flick sensitivity: the slider for all keys, and a key's own setting chosen in the picture of the keyboard
