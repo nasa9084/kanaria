@@ -172,6 +172,10 @@ struct KeyboardGuideView: View {
                         EmojiAliasListView()
                     }
                     .accessibilityIdentifier("emoji-aliases")
+                    NavigationLink("誤変換の報告") {
+                        ConversionReportView()
+                    }
+                    .accessibilityIdentifier("conversion-report")
                     Button("変換の学習を消す", role: .destructive) {
                         isConfirmingLearningReset = true
                     }
