@@ -87,9 +87,11 @@ struct ThemeListView: View {
                     .id(themeSet.feature.rawValue)
                     PurchaseButton(feature: themeSet.feature, name: themeSet.name)
                 } header: {
-                    header(themeSet.name, themeSet.feature)
-                } footer: {
-                    if isChosen { chosenNote }
+                    DescribedSectionHeader {
+                        header(themeSet.name, themeSet.feature)
+                    } description: {
+                        if isChosen { chosenNote }
+                    }
                 }
             }
             Section {
@@ -116,11 +118,13 @@ struct ThemeListView: View {
                     .accessibilityIdentifier("theme-add")
                 PurchaseButton(feature: .customThemes, name: "自分の着せ替え")
             } header: {
-                header("自分の着せ替え", .customThemes)
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    if chosen?.feature == .customThemes { chosenNote }
-                    Text("購入済みの着せ替えか自分の着せ替えを選んでいるときは、その色から作り始めます。")
+                DescribedSectionHeader {
+                    header("自分の着せ替え", .customThemes)
+                } description: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if chosen?.feature == .customThemes { chosenNote }
+                        Text("購入済みの着せ替えか自分の着せ替えを選んでいるときは、その色から作り始めます。")
+                    }
                 }
             }
             if purchases.unlocked != Set(PaidFeature.allCases) {

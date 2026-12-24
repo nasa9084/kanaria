@@ -250,7 +250,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
         launch("keyboard")
         openThemes()
         let note = text(containing: "購入が必要です")
-        scrollTo(note)
+        // Under the title of the set, above the themes
+        scrollBackTo(note)
         assertExists(note, "購入前なのに、見本だと書いていない")
         // Each set has its own button, in the order of the screen
         for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore"] {
@@ -273,7 +274,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
         let usable = text(containing: "次にキーボードを出したとき")
-        scrollTo(usable)
+        scrollBackTo(usable)
         assertExists(usable, "購入済みなのに、使えると書いていない")
         XCTAssertFalse(element("purchase-springThemes").exists, "購入済みなのに購入のボタンが出ている")
         reopenThemes()

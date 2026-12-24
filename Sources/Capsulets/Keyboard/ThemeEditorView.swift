@@ -71,9 +71,11 @@ struct ThemeEditorView: View {
                     ), supportsOpacity: false)
                 }
             } header: {
-                Text(theme.dark == nil ? "色" : editsDark ? "ダークモードの色" : "ライトモードの色")
-            } footer: {
-                Text("アクセントは、フリックしたときの表示、変換候補の選択、確定キーの色です。")
+                DescribedSectionHeader {
+                    Text(theme.dark == nil ? "色" : editsDark ? "ダークモードの色" : "ライトモードの色")
+                } description: {
+                    Text("アクセントは、フリックしたときの表示、変換候補の選択、確定キーの色です。")
+                }
             }
             Section {
                 PhotosPicker(theme.photo == nil ? "写真を選ぶ" : "写真を選び直す", selection: $photoItem, matching: .images)
@@ -90,9 +92,10 @@ struct ThemeEditorView: View {
                     Text(photoError).foregroundStyle(.red)
                 }
             } header: {
-                Text("背景の写真")
-            } footer: {
-                Text("写真は端末の中だけに保存します。「データを書き出す」のファイルには入りません。")
+                DescribedSectionHeader(
+                    title: "背景の写真",
+                    description: "写真は端末の中だけに保存します。「データを書き出す」のファイルには入りません。"
+                )
             }
         }
         .navigationTitle("着せ替えの編集")

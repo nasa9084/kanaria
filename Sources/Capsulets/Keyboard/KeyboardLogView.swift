@@ -69,9 +69,10 @@ struct KeyboardLogView: View {
                     ForEach(Period.allCases) { Text($0.title).tag($0) }
                 }
             } header: {
-                Text("表示する記録")
-            } footer: {
-                Text("\(entries.count)行・\(shareText.count)文字（全部で\(totalCount)行）。共有ボタンでは、ここで絞り込んだ分だけを送ります。")
+                DescribedSectionHeader(
+                    title: "表示する記録",
+                    description: "\(entries.count)行・\(shareText.count)文字（全部で\(totalCount)行）。共有ボタンでは、ここで絞り込んだ分だけを送ります。"
+                )
             }
             Section {
                 if entries.isEmpty {
@@ -100,9 +101,10 @@ struct KeyboardLogView: View {
                     ))
                 }
             } header: {
-                Text("詳しい記録")
-            } footer: {
-                Text("不具合を調べるときだけオンにしてください。オンにするとキーを押すたびに記録が増え、ログが長くなります。起動・表示・メモリなどの動作の記録はいつも残ります。")
+                DescribedSectionHeader(
+                    title: "詳しい記録",
+                    description: "不具合を調べるときだけオンにしてください。オンにするとキーを押すたびに記録が増え、ログが長くなります。起動・表示・メモリなどの動作の記録はいつも残ります。"
+                )
             }
         }
         .navigationTitle("キーボードのログ")

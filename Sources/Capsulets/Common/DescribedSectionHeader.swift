@@ -1,16 +1,25 @@
 import SwiftUI
 
-/// The header of a settings section with its explanation right under the title, before the settings themselves
-struct DescribedSectionHeader: View {
-    let title: String
-    let description: String
+/// The header of a settings section with its explanation right under the title, before the settings themselves.
+/// Sections without a title keep their explanation in the footer
+struct DescribedSectionHeader<Title: View, Description: View>: View {
+    @ViewBuilder let title: Title
+    @ViewBuilder let description: Description
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title)
+            title
                 .font(.lineSeed(.subheadline, bold: true))
-            Text(description)
+            description
                 .font(.lineSeed(.footnote))
         }
+        // iOS before 26 would show "iPhone" in a header in capitals
+        .textCase(nil)
+    }
+}
+
+extension DescribedSectionHeader where Title == Text, Description == Text {
+    init(title: String, description: String) {
+        self.init { Text(title) } description: { Text(description) }
     }
 }
