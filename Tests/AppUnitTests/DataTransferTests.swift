@@ -29,6 +29,10 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
         KeyboardSettings.wideAlignment = .center
         KeyboardSettings.qwertyWideAlignmentIfSet = nil
+        KeyboardSettings.wideWidth = KeyboardSettings.defaultWideWidth
+        KeyboardSettings.qwertyWideWidthIfSet = nil
+        KeyboardSettings.sideGap = KeyboardSettings.defaultSideGap
+        KeyboardSettings.qwertySideGapIfSet = nil
         KeyboardSettings.outerAlignment = .stretch
         KeyboardSettings.qwertyOuterAlignmentIfSet = nil
         KeyboardSettings.outerWidth = KeyboardSettings.defaultOuterWidth
@@ -204,6 +208,41 @@ final class KeyboardBackupTests: XCTestCase {
         XCTAssertEqual(KeyboardSettings.qwertyOuterAlignmentIfSet, .stretch)
         XCTAssertEqual(KeyboardSettings.outerWidth, 370)
         XCTAssertEqual(KeyboardSettings.qwertyOuterWidthIfSet, 430)
+    }
+
+    func testWideWidthAndGapAreCarriedOnlyWhenChanged() throws {
+        var read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertNil(read.settings.wideWidth)
+        XCTAssertNil(read.settings.qwertyWideWidth)
+        XCTAssertNil(read.settings.sideGap)
+        XCTAssertNil(read.settings.qwertySideGap)
+        KeyboardSettings.wideWidth = 520
+        KeyboardSettings.qwertyWideWidth = 640
+        KeyboardSettings.sideGap = 80
+        KeyboardSettings.qwertySideGap = 200
+        read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        KeyboardSettings.wideWidth = KeyboardSettings.defaultWideWidth
+        KeyboardSettings.qwertyWideWidthIfSet = nil
+        KeyboardSettings.sideGap = KeyboardSettings.defaultSideGap
+        KeyboardSettings.qwertySideGapIfSet = nil
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.wideWidth, 520)
+        XCTAssertEqual(KeyboardSettings.qwertyWideWidthIfSet, 640)
+        XCTAssertEqual(KeyboardSettings.sideGap, 80)
+        XCTAssertEqual(KeyboardSettings.qwertySideGapIfSet, 200)
+    }
+
+    func testInvalidWideWidthAndGapAreDropped() throws {
+        var settings = KeyboardBackup.Settings(accentColor: nil, wideAlignment: nil, deleteFlickDistance: nil)
+        settings.wideWidth = 330
+        settings.qwertyWideWidth = 710
+        settings.sideGap = 0
+        settings.qwertySideGap = 310
+        let read = try decode(backup(settings: settings))
+        XCTAssertNil(read.settings.wideWidth)
+        XCTAssertNil(read.settings.qwertyWideWidth)
+        XCTAssertNil(read.settings.sideGap)
+        XCTAssertNil(read.settings.qwertySideGap)
     }
 
     func testInvalidOuterScreenValuesAreDropped() throws {

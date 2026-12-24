@@ -666,12 +666,14 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         return (area, left, right, description)
     }
 
-    private func check(_ alignment: String, offset: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
-        launch(settings: ["HOST_WIDTH": "\(Int(hostWidth))", "WIDE_ALIGNMENT": alignment])
+    private func check(
+        _ alignment: String, width: CGFloat = 440, offset: CGFloat, settings: [String: String] = [:], file: StaticString = #filePath, line: UInt = #line
+    ) {
+        launch(settings: settings.merging(["HOST_WIDTH": "\(Int(hostWidth))", "WIDE_ALIGNMENT": alignment]) { $1 })
         let (area, left, right, description) = measure()
         let scale = area.width / hostWidth
-        // A keyboard narrowed to 440pt (with the margin on each side) is at the offset position
-        XCTAssertEqual(right - left, (440 - margin * 2) * scale, accuracy: 3, "幅が狭まっていない: \(description)", file: file, line: line)
+        // A keyboard narrowed to the width (with the margin on each side) is at the offset position
+        XCTAssertEqual(right - left, (width - margin * 2) * scale, accuracy: 3, "幅が狭まっていない: \(description)", file: file, line: line)
         XCTAssertEqual(left - area.minX, (offset + margin) * scale, accuracy: 3, "寄せる位置が違う: \(description)", file: file, line: line)
     }
 
@@ -685,6 +687,26 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
 
     func testTrailing() {
         check("trailing", offset: 620 - 440)
+    }
+
+    /// The width chosen in the settings
+    func testChosenWidth() {
+        check("trailing", width: 540, offset: 620 - 540, settings: ["WIDE_WIDTH": "540"])
+    }
+
+    /// The space between the two sides chosen in the settings: each keyboard has its own
+    func testBothSidesGap() {
+        let settings = ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "both", "SIDE_GAP": "250", "QWERTY_SIDE_GAP": "50"]
+        // Where the right side starts, by its leftmost key: after the left side (half of the rest) and the space.
+        // (The rows of QWERTY's left side end at different places, so it is not measured from there)
+        func start(of first: String) -> CGFloat {
+            let area = element("keyboard-area").frame
+            return (key(first, in: "keys-right").frame.minX - area.minX) / (area.width / 790) - margin
+        }
+        launch(settings: settings)
+        XCTAssertEqual(start(of: "dismiss"), (790 - 250) / 2 + 250, accuracy: 6)
+        launch(settings: settings.merging(["LAYOUT": "qwerty"]) { $1 }, waitFor: "key-q")
+        XCTAssertEqual(start(of: "key-y"), (790 - 50) / 2 + 50, accuracy: 6)
     }
 
     private func key(_ identifier: String, in side: String) -> XCUIElement {
