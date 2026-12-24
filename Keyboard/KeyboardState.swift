@@ -317,7 +317,7 @@ final class KeyboardState: ObservableObject {
             if themePhoto != nil { themePhoto = nil }
         } else if newTheme?.photo != theme?.photo || themePhoto == nil {
             themePhoto = newTheme?.photo.flatMap { ThemePhotoStore.url($0) }.flatMap { UIImage(contentsOfFile: $0.path) }
-            if themePhoto == nil { KeyboardLog.add("テーマの背景の写真を読めない") }
+            if themePhoto == nil { KeyboardLog.add("着せ替えの背景の写真を読めない") }
         }
         if newTheme != theme { theme = newTheme }
     }

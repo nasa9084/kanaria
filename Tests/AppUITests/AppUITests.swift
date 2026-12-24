@@ -266,8 +266,8 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let addLocked = element("theme-add")
         scrollTo(addLocked)
         addLocked.tap()
-        assertExists(element("theme-editor-locked"), "テーマの編集の画面に、購入が必要だと書いていない")
-        assertExists(element("purchase-customThemes"), "テーマの編集の画面に、購入のボタンが出ない")
+        assertExists(element("theme-editor-locked"), "着せ替えの編集の画面に、購入が必要だと書いていない")
+        assertExists(element("purchase-customThemes"), "着せ替えの編集の画面に、購入のボタンが出ない")
 
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
@@ -279,11 +279,11 @@ final class KeyboardSettingsUITests: AppUITestCase {
         let sakura = element("theme-sakura")
         scrollTo(sakura)
         assertExists(sakura, "着せ替えの画面が出ない")
-        XCTAssertTrue(sakura.isSelected, "購入済みなのに、画面を離れると選んだテーマが戻ってしまう")
+        XCTAssertTrue(sakura.isSelected, "購入済みなのに、画面を離れると選んだ着せ替えが戻ってしまう")
         let add = element("theme-add")
         scrollTo(add)
         add.tap()
-        assertExists(element("theme-name"), "テーマの編集の画面が出ない")
+        assertExists(element("theme-name"), "着せ替えの編集の画面が出ない")
         XCTAssertFalse(element("theme-editor-locked").exists, "購入済みなのに、購入が必要だと書いてある")
         let separateDark = element("theme-separate-dark")
         scrollTo(separateDark)
@@ -292,12 +292,12 @@ final class KeyboardSettingsUITests: AppUITestCase {
         relaunch("keyboard", environment: ["UNLOCKED": "1"])
         let link = element("themes")
         scrollTo(link)
-        XCTAssertFalse(text(containing: "キーボードの色").exists, "テーマを使っているのに、キーボードの色の設定が出ている")
+        XCTAssertFalse(text(containing: "キーボードの色").exists, "着せ替えを使っているのに、キーボードの色の設定が出ている")
         link.tap()
         let custom = element("theme-custom")
         scrollTo(custom)
-        assertExists(custom, "作ったテーマが保存されていない")
-        XCTAssertTrue(custom.isSelected, "作ったテーマが選ばれていない")
+        assertExists(custom, "作った着せ替えが保存されていない")
+        XCTAssertTrue(custom.isSelected, "作った着せ替えが選ばれていない")
 
         // Back to the standard colors: the setting returns without leaving the app
         let standard = element("theme-standard")
@@ -317,14 +317,14 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(sakura)
         assertExists(sakura, "着せ替えの画面が出ない")
         sakura.tap()
-        XCTAssertTrue(sakura.isSelected, "押したテーマが選ばれていない")
+        XCTAssertTrue(sakura.isSelected, "押した着せ替えが選ばれていない")
         // The picture has moved from the standard colors to below the theme
         let preview = element("theme-preview")
         assertExists(preview, "見本が出ない")
         // Let the picture above close and the screen settle
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertGreaterThan(preview.frame.minY, sakura.frame.minY, "見本が、選んだテーマの下に出ていない")
-        XCTAssertTrue(preview.label.contains("桜"), "見本が選んだテーマになっていない")
+        XCTAssertGreaterThan(preview.frame.minY, sakura.frame.minY, "見本が、選んだ着せ替えの下に出ていない")
+        XCTAssertTrue(preview.label.contains("桜"), "見本が選んだ着せ替えになっていない")
     }
 
     private func reopenThemes() {

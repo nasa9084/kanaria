@@ -111,16 +111,16 @@ struct ThemeListView: View {
                     customThemes.remove(atOffsets: offsets)
                     saveCustomThemes()
                 }
-                Button("新しいテーマを作る", action: addTheme)
+                Button("新しい着せ替えを作る", action: addTheme)
                     .disabled(customThemes.count >= KeyboardTheme.maxCustomThemes)
                     .accessibilityIdentifier("theme-add")
-                PurchaseButton(feature: .customThemes, name: "自分のテーマ")
+                PurchaseButton(feature: .customThemes, name: "自分の着せ替え")
             } header: {
-                header("自分のテーマ", .customThemes)
+                header("自分の着せ替え", .customThemes)
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     if chosen?.feature == .customThemes { chosenNote }
-                    Text("購入済みのテーマか自分のテーマを選んでいるときは、その色から作り始めます。")
+                    Text("購入済みの着せ替えか自分の着せ替えを選んでいるときは、その色から作り始めます。")
                 }
             }
             if purchases.unlocked != Set(PaidFeature.allCases) {
@@ -138,7 +138,7 @@ struct ThemeListView: View {
     /// Whether the keyboard changes to the chosen theme
     private var chosenNote: Text {
         isUnlocked
-            ? Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、テーマの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
+            ? Text("次にキーボードを出したときから変わります。「キーボードの色」の代わりに、着せ替えの色を使います。まわりのグレーはiOSが描く部分で、変えられません。")
             : Text("見本です。キーボードで使うには購入が必要です。購入せずにこの画面を離れると、選ぶ前に戻ります。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
     }
 
@@ -218,7 +218,7 @@ struct ThemeListView: View {
         var theme = KeyboardTheme.starter
         if let chosen, isUnlocked || chosen.feature == .customThemes { theme = chosen }
         theme.id = UUID().uuidString
-        theme.name = "テーマ\(customThemes.count + 1)"
+        theme.name = "着せ替え\(customThemes.count + 1)"
         customThemes.append(theme)
         saveCustomThemes()
         choose(theme.id)

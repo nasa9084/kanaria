@@ -29,10 +29,10 @@ struct ThemeEditorView: View {
             if showsPurchase {
                 Section {
                     if !purchases.isUnlocked(.customThemes) {
-                        Label("自分のテーマをキーボードで使うには、購入が必要です。購入する前でも、作って保存しておけます。", systemImage: "lock")
+                        Label("自分の着せ替えをキーボードで使うには、購入が必要です。購入する前でも、作って保存しておけます。", systemImage: "lock")
                             .accessibilityIdentifier("theme-editor-locked")
                     }
-                    PurchaseButton(feature: .customThemes, name: "自分のテーマ")
+                    PurchaseButton(feature: .customThemes, name: "自分の着せ替え")
                 }
             }
             Section {
@@ -95,7 +95,7 @@ struct ThemeEditorView: View {
                 Text("写真は端末の中だけに保存します。「データを書き出す」のファイルには入りません。")
             }
         }
-        .navigationTitle("テーマの編集")
+        .navigationTitle("着せ替えの編集")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if !purchases.isUnlocked(.customThemes) { showsPurchase = true } }
         .onChange(of: theme) { _, theme in
