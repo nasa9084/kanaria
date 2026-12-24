@@ -8,8 +8,9 @@ struct WideAlignmentPicker: View {
     }
 
     enum Screen {
-        /// A wide screen, such as the inner screen of the iPhone Duo
-        case wide
+        /// A wide screen, such as the inner screen of the iPhone Duo, with the width (pt) of the keyboard when narrowed
+        /// and the space (pt) between the two sides
+        case wide(keyboardWidth: Double, gap: Double)
         /// The outer screen of the iPhone Duo, with the width (pt) of the keyboard when narrowed
         case outer(keyboardWidth: Double)
 
@@ -31,11 +32,21 @@ struct WideAlignmentPicker: View {
         /// The narrowed keyboard's share of the screen's width
         var narrowShare: CGFloat {
             switch self {
-            // 440pt on a screen about 880pt wide
-            case .wide: 0.5
+            case .wide(let keyboardWidth, _): keyboardWidth / Self.wideScreenWidth
             case .outer(let keyboardWidth): keyboardWidth / 466
             }
         }
+
+        /// The share of each side when the keys are on both sides (offered only on a wide screen)
+        var sideShare: CGFloat {
+            switch self {
+            case .wide(_, let gap): (1 - gap / Self.wideScreenWidth) / 2
+            case .outer: 0.5
+            }
+        }
+
+        /// The width the inner screen of the iPhone Duo gives a keyboard (about 790pt)
+        private static let wideScreenWidth: Double = 790
 
         /// The keyboard's share of the screen's height
         var keyboardShare: CGFloat {
@@ -48,7 +59,7 @@ struct WideAlignmentPicker: View {
 
     let title: String
     let layout: Layout
-    var screen = Screen.wide
+    let screen: Screen
     @Binding var selection: KeyboardSettings.WideAlignment
     /// The color chosen for the keyboard (the frame around the chosen picture)
     let accentHex: String
@@ -99,9 +110,6 @@ private struct ScreenPicture: View {
     let isSelected: Bool
     let accent: Color
 
-    /// The share of each side when the keys are on both sides
-    private static let sideShare: CGFloat = 0.4
-
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
@@ -115,10 +123,10 @@ private struct ScreenPicture: View {
                     if alignment == .both {
                         HStack(spacing: 0) {
                             KeysPicture(layout: layout, isHalf: true)
-                                .frame(width: inner.width * Self.sideShare)
+                                .frame(width: inner.width * screen.sideShare)
                             Spacer(minLength: 0)
                             KeysPicture(layout: layout, isHalf: true)
-                                .frame(width: inner.width * Self.sideShare)
+                                .frame(width: inner.width * screen.sideShare)
                         }
                     } else {
                         KeysPicture(layout: layout)
@@ -208,7 +216,7 @@ private struct KeysPicture: View {
     @Previewable @State var flick: KeyboardSettings.WideAlignment = .center
     @Previewable @State var qwerty: KeyboardSettings.WideAlignment = .stretch
     Form {
-        WideAlignmentPicker(title: "フリック", layout: .flick, selection: $flick, accentHex: "3478F6", identifier: "flick")
-        WideAlignmentPicker(title: "QWERTY", layout: .qwerty, selection: $qwerty, accentHex: "3478F6", identifier: "qwerty")
+        WideAlignmentPicker(title: "フリック", layout: .flick, screen: .wide(keyboardWidth: 440, gap: 150), selection: $flick, accentHex: "3478F6", identifier: "flick")
+        WideAlignmentPicker(title: "QWERTY", layout: .qwerty, screen: .wide(keyboardWidth: 440, gap: 150), selection: $qwerty, accentHex: "3478F6", identifier: "qwerty")
     }
 }

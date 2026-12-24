@@ -34,6 +34,12 @@ enum TestSettings {
         KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
         // QWERTY_WIDE_ALIGNMENT: the QWERTY keyboard's position. Follows WIDE_ALIGNMENT if absent
         KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))
+        // WIDE_WIDTH, SIDE_GAP: the width when narrowed there, and the space between the two sides.
+        // QWERTY_WIDE_WIDTH, QWERTY_SIDE_GAP: the QWERTY keyboard's. Follow the ones above if absent
+        KeyboardSettings.wideWidth = environment["WIDE_WIDTH"].flatMap(Double.init) ?? KeyboardSettings.defaultWideWidth
+        KeyboardSettings.qwertyWideWidthIfSet = environment["QWERTY_WIDE_WIDTH"].flatMap(Double.init)
+        KeyboardSettings.sideGap = environment["SIDE_GAP"].flatMap(Double.init) ?? KeyboardSettings.defaultSideGap
+        KeyboardSettings.qwertySideGapIfSet = environment["QWERTY_SIDE_GAP"].flatMap(Double.init)
         // OUTER_ALIGNMENT, OUTER_WIDTH: the position and width on the iPhone Duo's outer screen.
         // QWERTY_OUTER_ALIGNMENT, QWERTY_OUTER_WIDTH: the QWERTY keyboard's. Follow the ones above if absent
         KeyboardSettings.outerAlignment = KeyboardSettings.outerAlignment(from: environment["OUTER_ALIGNMENT"]) ?? .stretch

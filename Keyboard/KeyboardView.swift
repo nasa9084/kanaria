@@ -27,35 +27,37 @@ struct KeyboardView: View {
     }
     /// On screens wider than this (such as the inner screen of the iPhone Duo), narrow the keyboard and move it to the left, right, or center
     static let wideThreshold: CGFloat = 600
-    /// Keyboard width on wide screens (about the same as a larger iPhone)
-    static let wideWidth: CGFloat = 440
     /// The outer screen of the iPhone Duo (466pt) is wider than this and not wider than wideThreshold.
     /// Every other iPhone held upright is this wide or narrower, and always uses its full width
     static let outerThreshold: CGFloat = 440
-    /// Width of each side when the keys are on both sides ("both"). About the reach of a thumb from the edge.
-    /// (The inner screen of the iPhone Duo gives a keyboard about 790pt, which leaves about 150pt empty in the middle)
-    static let maxSideWidth: CGFloat = 320
-    /// The empty space kept between the two sides, at least
-    static let minSideGap: CGFloat = 24
+    /// When the keys are on both sides ("both"), the space chosen for the middle shrinks before a side gets narrower than this.
+    /// (The inner screen of the iPhone Duo gives a keyboard about 790pt, enough for every space that can be chosen)
+    static let minSideWidth: CGFloat = 240
 
-    static func sideWidth(in width: CGFloat) -> CGFloat {
-        min(maxSideWidth, (width - minSideGap) / 2)
+    /// The width of each side. Screens wider than wideThreshold always have room for two sides of minSideWidth
+    static func sideWidth(in width: CGFloat, gap: CGFloat) -> CGFloat {
+        max((width - gap) / 2, minSideWidth)
     }
 
     /// The keyboard's width and place within the width iOS gives it
     struct Placement: Equatable {
         var width: CGFloat
         var alignment: Alignment = .center
-        var isOnBothSides = false
+        /// The width of each side when the keys are on both sides
+        var sideWidth: CGFloat?
     }
 
     /// Decided by the width alone, not by the device, so it follows when the device is opened, closed or turned
     static func placement(
-        in width: CGFloat, wide: KeyboardSettings.WideAlignment, outer: KeyboardSettings.WideAlignment, outerWidth: CGFloat
+        in width: CGFloat, wide: KeyboardSettings.WideAlignment, wideWidth: CGFloat, sideGap: CGFloat,
+        outer: KeyboardSettings.WideAlignment, outerWidth: CGFloat
     ) -> Placement {
         if width > wideThreshold {
             // "Full width" and "both sides" use the whole width of a wide screen
-            return Placement(width: wide.isNarrowed ? wideWidth : width, alignment: wide.alignment, isOnBothSides: wide == .both)
+            return Placement(
+                width: wide.isNarrowed ? min(wideWidth, width) : width, alignment: wide.alignment,
+                sideWidth: wide == .both ? sideWidth(in: width, gap: sideGap) : nil
+            )
         }
         if width > outerThreshold, outer.isNarrowed {
             return Placement(width: min(outerWidth, width), alignment: outer.alignment)
@@ -75,9 +77,10 @@ struct KeyboardView: View {
     var body: some View {
         GeometryReader { geometry in
             let placement = Self.placement(
-                in: geometry.size.width, wide: state.wideAlignment, outer: state.outerAlignment, outerWidth: state.outerWidth
+                in: geometry.size.width, wide: state.wideAlignment, wideWidth: state.wideWidth, sideGap: state.sideGap,
+                outer: state.outerAlignment, outerWidth: state.outerWidth
             )
-            content(width: placement.width, isOnBothSides: placement.isOnBothSides)
+            content(width: placement.width, sideWidth: placement.sideWidth)
                 .frame(width: placement.width)
                 .frame(maxWidth: .infinity, alignment: placement.alignment)
         }
@@ -94,7 +97,7 @@ struct KeyboardView: View {
         }
     }
 
-    private func content(width: CGFloat, isOnBothSides: Bool) -> some View {
+    private func content(width: CGFloat, sideWidth: CGFloat?) -> some View {
         Group {
             if state.isCandidatePanelOpen {
                 CandidatePanel(state: state)
@@ -103,7 +106,7 @@ struct KeyboardView: View {
                 EmojiPicker(state: state, model: state.emoji)
                     .clipShape(panelShape)
             } else {
-                keys(width: width, isOnBothSides: isOnBothSides)
+                keys(width: width, sideWidth: sideWidth)
             }
         }
         .frame(height: state.keyboardHeight)
@@ -144,7 +147,7 @@ struct KeyboardView: View {
     /// Note: in the real keyboard extension, touching the band about 17pt from the top of the keyboard does not start SwiftUI gestures (including Button)
     /// (the touch arrives, but SwiftUI does not receive it). Pressable things placed in this band (the candidate strip, the candidate list header, and so on)
     /// must receive touches with UIKit (CandidateStrip, TouchTarget). Confirmed by the extension-e2e tests. See docs/keyboard-notes.md
-    private func keys(width: CGFloat, isOnBothSides: Bool) -> some View {
+    private func keys(width: CGFloat, sideWidth: CGFloat?) -> some View {
         VStack(spacing: 0) {
             CandidateBar(state: state)
                 .frame(height: Self.candidateBarHeight)
@@ -152,8 +155,7 @@ struct KeyboardView: View {
                 .overlay(alignment: .bottom) {
                     Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
                 }
-            if isOnBothSides {
-                let sideWidth = Self.sideWidth(in: width)
+            if let sideWidth {
                 HStack(spacing: 0) {
                     // The snippet list of each side's globe key may use the empty middle too
                     keyArea(.left, menuMinX: 0, menuMaxX: width - sideWidth)
@@ -741,7 +743,8 @@ struct TapKey: View {
             color: metrics.normalColor, pressedColor: metrics.pressedColor,
             identifier: nil, accessibilityLabel: label, kind: "文字キー", action: action
         ) {
-            Text(label).font(.system(size: 17))
+            // One line even on the narrow keys of a side ("both") with a wide space in the middle
+            Text(label).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }
@@ -772,7 +775,7 @@ struct FunctionKey: View {
         ) {
             switch label {
             case .text(let text):
-                Text(text).font(.system(size: 15))
+                Text(text).font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.6)
             case .symbol(let name):
                 Image(systemName: name).font(.system(size: 18))
             }

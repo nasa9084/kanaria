@@ -22,14 +22,20 @@ struct OuterScreenSection: View {
             )
             // The width has no effect while the keyboard uses the full width, so it is not shown then
             if alignment.isNarrowed {
-                OuterWidthSlider(title: "フリックの幅", width: $width, identifier: "outer-width-flick")
+                KeyboardLengthSlider(
+                    title: "フリックの幅", value: $width, range: KeyboardSettings.outerWidthRange,
+                    step: KeyboardSettings.outerWidthStep, identifier: "outer-width-flick"
+                )
             }
             WideAlignmentPicker(
                 title: "QWERTY", layout: .qwerty, screen: .outer(keyboardWidth: qwertyWidth),
                 selection: $qwertyAlignment, accentHex: accentHex, identifier: "outer-alignment-qwerty"
             )
             if qwertyAlignment.isNarrowed {
-                OuterWidthSlider(title: "QWERTYの幅", width: $qwertyWidth, identifier: "outer-width-qwerty")
+                KeyboardLengthSlider(
+                    title: "QWERTYの幅", value: $qwertyWidth, range: KeyboardSettings.outerWidthRange,
+                    step: KeyboardSettings.outerWidthStep, identifier: "outer-width-qwerty"
+                )
             }
         } header: {
             Text("外側の画面での位置と幅")
@@ -54,29 +60,6 @@ struct OuterScreenSection: View {
             if width != KeyboardSettings.qwertyOuterWidth {
                 KeyboardSettings.qwertyOuterWidth = width
             }
-        }
-    }
-}
-
-private struct OuterWidthSlider: View {
-    let title: String
-    @Binding var width: Double
-    let identifier: String
-
-    private var widthText: String { "\(Int(width))pt" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            LabeledContent(title, value: widthText)
-            Slider(value: $width, in: KeyboardSettings.outerWidthRange, step: KeyboardSettings.outerWidthStep) {
-                Text(title)
-            } minimumValueLabel: {
-                Text("狭い").font(.lineSeed(.caption))
-            } maximumValueLabel: {
-                Text("広い").font(.lineSeed(.caption))
-            }
-            .accessibilityIdentifier(identifier)
-            .accessibilityValue(widthText)
         }
     }
 }
