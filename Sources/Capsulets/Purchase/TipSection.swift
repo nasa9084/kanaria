@@ -75,7 +75,7 @@ extension View {
         alert("ありがとうございます！", isPresented: isPresented) {
             Button("閉じる", role: .cancel) {}
         } message: {
-            Text("応援を受け取りました。これからの開発の励みにします。")
+            Text("応援を受け取りました！これからの開発の励みにします！")
         }
     }
 }
