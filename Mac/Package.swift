@@ -29,7 +29,7 @@ let package = Package(
     dependencies: [
         .package(path: "../Packages/Conversion"),
         // The dictionary (scripts/build-app.sh) must have the format this revision reads
-        .package(url: "https://github.com/nasa9084/syrinx", revision: "e61ac8c35b8e05104bbfbd6161d9155135d67977"),
+        .package(url: "https://github.com/nasa9084/syrinx", revision: "ccb075d784fb6b61e3554546ec763942db609a6e"),
     ],
     targets: targets
 )
