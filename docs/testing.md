@@ -23,7 +23,7 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 
 ## Linuxで動くユニットテスト（`Tests/Linux`）
 
-iOSに依存しないユニットテスト（約250件）は、Linuxでも動かす。GitHubのMacが足りないときでも、数分で結果が出る。
+iOSに依存しないユニットテスト（約250件）は、Linuxでも動かす。GitHubのMacが足りないときでも、1分ほどで結果が出る。
 
 ```sh
 swift test --package-path Tests/Linux
@@ -49,8 +49,8 @@ PR と main への push では、`test.yml` のMacのジョブが、テストの
 
 | いつ | スイート | かかる時間（実測） |
 | --- | --- | --- |
-| PR と main への push | Linuxのユニットテスト | 約 3 分 |
-| PR と main への push（アプリに関わる変更があるとき） | Release ビルドの確認と `unit smoke`（Mac 1台） | 約 15〜22 分 |
+| PR と main への push | Linuxのユニットテスト | 約 1 分 |
+| PR と main への push（アプリに関わる変更があるとき） | Release ビルドの確認と `unit smoke`（Mac 1台） | 約 30 分（Macが空くまでの待ちを除く。開発版もビルドしたとき） |
 | 毎晩 2:23（日本時間） | `all` | 約 25〜45 分 |
 | 手動 | 選んだもの | — |
 
