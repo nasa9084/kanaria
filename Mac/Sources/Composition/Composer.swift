@@ -40,6 +40,12 @@ public final class Composer {
         /// The candidates shown together
         public static let pageSize = 9
 
+        public init(texts: [String], selected: Int?, position: Int) {
+            self.texts = texts
+            self.selected = selected
+            self.position = position
+        }
+
         public var page: Range<Int> {
             let start = (selected ?? 0) / Self.pageSize * Self.pageSize
             return start..<min(start + Self.pageSize, texts.count)

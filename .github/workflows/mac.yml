@@ -57,6 +57,13 @@ jobs:
       - name: Type
         run: Mac/scripts/check-typing.sh
 
+      - name: Look at the settings
+        continue-on-error: true
+        run: |
+          osascript -e 'tell application "System Events" to tell process "TextInputMenuAgent"' -e 'click menu bar item 1 of menu bar 2' -e 'delay 1' -e 'click menu item "設定…" of menu 1 of menu bar item 1 of menu bar 2' -e 'end tell' || true
+          sleep 3
+          screencapture -x Mac/build/screenshots/4-settings.png
+
       - name: What the system says
         if: failure()
         run: log show --last 5m --style compact --predicate 'process == "KanariaInputMethod" OR eventMessage CONTAINS "inputmethod.Kanaria"' | tail -80
