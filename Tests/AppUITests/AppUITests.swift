@@ -1073,6 +1073,7 @@ final class SyrinxLookupUITests: AppUITestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH 'lookup-row-' AND label CONTAINS 'KANARIA'")).firstMatch
         assertExists(registered, "登録した単語が候補にない")
         XCTAssertTrue(registered.label.contains("単語登録があるので出ている"), registered.label)
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; add(shot)
         let toggle = app.switches["lookup-dictionary"]
         // The switch itself: a tap in the middle of the row does nothing
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()

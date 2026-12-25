@@ -121,6 +121,13 @@ jobs:
         # SUITES is whitespace-separated, and only names the script knows are accepted
         run: .github/scripts/run-tests.sh $SUITES
 
+      - if: always()
+        run: for r in build/*.xcresult; do xcrun xcresulttool export attachments --path "$r" --output-path "build/shots/$(basename $r)" || true; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shots
+          path: build/shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
