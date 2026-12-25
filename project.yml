@@ -35,7 +35,7 @@ packages:
   # Zenzai for the engines without their own (Mozc): zenz with a llama.cpp apart from azooKey's (zenz/)
   Zenz:
     path: Packages/Zenz
-  # Our own conversion engine, only in Kanaria Dev. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
+  # Our own conversion engine. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
   Syrinx:
     url: https://github.com/nasa9084/syrinx
     revision: 27c80add1b9675bbb1aa6d20a74f926d8535504a
@@ -100,11 +100,15 @@ targetTemplates:
       # Mozc's conversion data (.github/scripts/fetch-mozc.sh)
       - path: Vendor/Mozc/mozc.data
         buildPhase: resources
+      # Syrinx's dictionary (.github/scripts/fetch-syrinx-dictionary.sh)
+      - path: Vendor/Syrinx/mozc.syrinxdict
+        buildPhase: resources
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
       - package: Conversion
       - package: Zenz
+      - package: Syrinx
       # Mozc, a conversion engine to choose instead of azooKey (a static library with a C interface; mozc/)
       - framework: Vendor/Mozc/KanariaMozc.xcframework
         embed: false
@@ -177,10 +181,6 @@ targets:
     sources:
       - Dev/Keyboard
       - Dev/Shared
-      - path: Vendor/Syrinx/mozc.syrinxdict
-        buildPhase: resources
-    dependencies:
-      - package: Syrinx
     info:
       path: Apps/KanariaDevExtension/Info.plist
       properties:

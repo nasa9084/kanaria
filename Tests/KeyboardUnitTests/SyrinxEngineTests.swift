@@ -2,18 +2,17 @@ import Conversion
 import XCTest
 @testable import KeyboardTestHost
 
-/// Syrinx as the keyboard's engine (only in Kanaria Dev). Needs its dictionary, bundled by .github/scripts/fetch-syrinx-dictionary.sh
+/// Syrinx as the keyboard's engine. Needs its dictionary, bundled by .github/scripts/fetch-syrinx-dictionary.sh
 @MainActor
 final class SyrinxEngineTests: KeyboardStateTestCase {
     private var engine: SyrinxEngine!
 
     override func setUp() async throws {
         try await super.setUp()
-        ConversionEngines.available = [.azooKey, .mozc, .syrinx]
         try? FileManager.default.removeItem(at: SyrinxEngine.historyURL)
         let engine = try XCTUnwrap(SyrinxEngine())
         self.engine = engine
-        EngineFactory.available = [.azooKey, .mozc, EngineFactory(descriptor: .syrinx) { _ in engine }]
+        EngineFactory.available = [EngineFactory(descriptor: .syrinx) { _ in engine }, .azooKey, .mozc]
         KeyboardSettings.conversionEngine = .syrinx
         state.reloadSettings()
     }
@@ -24,8 +23,7 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         engine = nil
         UserDictionaryStore.save([])
         KeyboardSettings.conversionEngine = .azooKey
-        ConversionEngines.available = [.azooKey, .mozc]
-        EngineFactory.available = [.azooKey, .mozc]
+        EngineFactory.available = [.syrinx, .azooKey, .mozc]
         state.reloadSettings()
         try await super.tearDown()
     }
@@ -110,29 +108,6 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
 
         engine.resetLearning()
         XCTAssertFalse(FileManager.default.fileExists(atPath: SyrinxEngine.historyURL.path))
-    }
-
-    /// Kanaria itself does not have it: a copied setting falls back to azooKey
-    func testAppWithoutItUsesAzooKey() {
-        ConversionEngines.available = [.azooKey, .mozc]
-        XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
-    }
-}
-
-final class SlowConversionsTests: XCTestCase {
-    func testReportsTheSlowestOfABatch() throws {
-        var conversions = SlowConversions()
-        var line: String?
-        for index in 1...SlowConversions.batch {
-            XCTAssertNil(line)
-            let start = SlowConversions.Usage(time: Double(index), cpu: 0, reads: 0, faults: 0)
-            let end = SlowConversions.Usage(time: Double(index) + Double(index) / 1000, cpu: 0.002, reads: 1, faults: 3)
-            line = conversions.add(length: index, from: start, to: end)
-        }
-        let reported = try XCTUnwrap(line)
-        XCTAssertTrue(
-            reported.hasPrefix("syrinx の遅い変換: 100文字 100.0ms（CPU 2.0ms、読み込み1、フォールト3、間隔0.9秒）、99文字 99.0ms"), reported)
-        XCTAssertFalse(reported.contains("95文字"))
     }
 }
 
