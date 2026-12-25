@@ -1,12 +1,14 @@
 name: Retry unstarted jobs
 
-# GitHub sometimes has no free Mac and cancels a job before it starts ("The job was not acquired by Runner").
-# When that happens in the workflow below, run those jobs again (see docs/testing.md).
-# Not for testflight.yml: an upload that starts hours late could put an older version after a newer one
+# GitHub is often short of Macs and cancels a job before it starts ("The job was not acquired by Runner"), after trying for
+# 15 minutes. When that happens in the workflows below, run those jobs again (see docs/testing.md).
+# The other apps' repositories call this workflow for theirs
 on:
   workflow_run:
-    workflows: [Test]
+    # Every workflow with a job on a Mac
+    workflows: [Test, Screenshots, Upload to TestFlight (Kanaria), Mac, Mozc, Zenz]
     types: [completed]
+  workflow_call:
 
 # Grant no permissions by default
 permissions: {}
@@ -14,20 +16,19 @@ permissions: {}
 jobs:
   retry:
     name: Retry
-    # Runs started by hand are watched by whoever started them
-    if: >-
-      contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
-      && github.event.workflow_run.event != 'workflow_dispatch'
+    if: contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
     permissions:
       contents: read
       checks: read
       actions: write
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       # The default branch, never the code of the run being retried
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: nasa9084/kanaria
+          ref: main
           persist-credentials: false
 
       - name: Run

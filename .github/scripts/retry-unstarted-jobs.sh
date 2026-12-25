@@ -52,15 +52,30 @@ if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
   exit 0
 fi
 
-# Rerunning an old run would cancel the newer one of the same branch (they share a concurrency group)
+# A pull request that was merged, closed or pushed to since does not need the result any more
+if [ "$(jq -r .event <<<"$run")" = pull_request ]; then
+  head=$(gh api "$(jq -r '"repos/" + (.head_repository.full_name // "gone/gone") + "/branches/" + (.head_branch | @uri)' <<<"$run")" --jq .commit.sha 2>/dev/null || true)
+  if [ "$head" != "$(jq -r .head_sha <<<"$run")" ]; then
+    summary "PRのブランチがもうないか、先に進んでいるので、動かし直さない"
+    exit 0
+  fi
+fi
+
+# Rerunning an old run would cancel the newer one of the same branch (they share a concurrency group), or send an older
+# build to TestFlight after a newer one. The title tells the apps sent by the same workflow apart
 latest=$(jq -r '[.workflow_id, .event, (.head_branch | @uri)] | @tsv' <<<"$run" | {
   IFS=$'\t' read -r workflow event branch
-  read_api "repos/$REPO/actions/workflows/$workflow/runs?event=$event&branch=$branch&per_page=1" | jq -r '.workflow_runs[0].id'
-})
+  read_api "repos/$REPO/actions/workflows/$workflow/runs?event=$event&branch=$branch&per_page=30"
+} | jq -r --argjson run "$run" '[.workflow_runs[] | select(.event != "workflow_dispatch" or .display_title == $run.display_title)][0].id')
 if [ "$latest" != "$RUN_ID" ]; then
   summary "同じブランチに新しい実行（$latest）があるので、動かし直さない"
   exit 0
 fi
 
-gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs" >/dev/null
+if ! gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs" >/dev/null; then
+  # Someone may have been faster
+  [ "$(read_api "repos/$REPO/actions/runs/$RUN_ID" | jq -r .run_attempt)" -gt "$attempt" ] || exit 1
+  summary "ほかで動かし直されていた"
+  exit 0
+fi
 summary "動かし直した（$((attempt + 1)) 回目）"
