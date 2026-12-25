@@ -61,6 +61,29 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertEqual(engine.candidates(for: ConversionRequest(reading: "きょう")).first?.text, "今日")
     }
 
+    /// 2十五日 and 二重5日 came first after some texts, or once learned
+    func testKeepsANumberWholeWhateverComesBefore() {
+        engine.resetLearning()
+        let mistake = ConversionRequest(reading: "に")
+        if let two = engine.candidates(for: mistake).first(where: { $0.text == "2" }) { engine.commit(two, learns: true) }
+        for context in ["", "。", "\n", "前の文です。\n", "日常とかも変だし"] {
+            let texts = engine.candidates(for: ConversionRequest(reading: "にじゅうごにち", leftContext: context)).map(\.text)
+            XCTAssertEqual(Array(texts.prefix(2)), ["二十五日", "25日"], context)
+            XCTAssertFalse(texts.contains { $0.contains("重") || $0.contains("2十") || $0.hasSuffix("日常") }, "\(texts)")
+        }
+    }
+
+    /// Not even further back
+    func testLeavesOutUnlikelyCandidates() {
+        engine.resetLearning()
+        func texts(_ reading: String) -> [String] { engine.candidates(for: ConversionRequest(reading: reading)).map(\.text) }
+        XCTAssertEqual(texts("さすがに。").first, "さすがに。")
+        XCTAssertFalse(texts("さすがに。").contains { ["さすが2。", "さすが似。", "さすが荷。", "さすが煮。"].contains($0) })
+        XCTAssertEqual(texts("ぶらうさひらくけど、").first, "ブラウザ開くけど、")
+        XCTAssertFalse(texts("ぶらうさひらくけど、").contains { $0.contains("うさ開") || $0.contains("差開") })
+        XCTAssertTrue(texts("に").contains("2"))
+    }
+
     /// Choosing the first phrase leaves the rest to convert
     func testCommitsTheFirstPhraseAndConvertsTheRest() throws {
         type("きょうはいいてんきですね")
