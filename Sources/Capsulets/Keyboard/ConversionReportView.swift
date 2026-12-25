@@ -2,7 +2,7 @@ import Conversion
 import SwiftUI
 
 /// A wrong conversion to report. Only what the user typed on the report screen, never what was typed with the keyboard
-struct ConversionReport {
+struct ConversionReport: Equatable {
     static let formURL = URL(string: "https://tally.so/r/LD0VJz")!
     /// The text travels in the form's address, which must not get too long
     static let maxLength = 100
@@ -44,10 +44,15 @@ struct ConversionReport {
     }
 }
 
-/// Write down a wrong conversion, then open the form in the browser with it filled in
+/// Write down a wrong conversion, then open the form in the browser with it filled in.
+/// The screen closes once the form is open, so that the user comes back to the settings
 struct ConversionReportView: View {
+    /// The report the form was last opened with, kept until the app quits: the form cannot be edited,
+    /// so correcting it means opening it again from here
+    @Binding var lastOpened: ConversionReport?
     @State private var report = ConversionReport()
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
 
     private let engine = ConversionEngines.descriptor(KeyboardSettings.conversionEngine)
     /// Off for an engine that does not use Zenzai, whatever the setting says
@@ -55,6 +60,14 @@ struct ConversionReportView: View {
 
     var body: some View {
         Form {
+            if let lastOpened, report == ConversionReport() {
+                Section {
+                    Button("前に書いた内容を入れる") { report = lastOpened }
+                        .accessibilityIdentifier("report-restore")
+                } footer: {
+                    Text("フォームを開いたあとで直したいときに使います。")
+                }
+            }
             Section("読み") {
                 TextField("例: きかいをのがす", text: $report.reading)
                     .accessibilityIdentifier("report-reading")
@@ -76,7 +89,12 @@ struct ConversionReportView: View {
             }
             Section {
                 Button {
-                    openURL(report.url(engine: engine.id, zenzai: zenzai))
+                    openURL(report.url(engine: engine.id, zenzai: zenzai)) { isOpen in
+                        // Otherwise stay, with what was written
+                        guard isOpen else { return }
+                        lastOpened = report
+                        dismiss()
+                    }
                 } label: {
                     Label("フォームを開いて送る", systemImage: "paperplane")
                 }
@@ -102,6 +120,6 @@ struct ConversionReportView: View {
 
 #Preview {
     NavigationStack {
-        ConversionReportView()
+        ConversionReportView(lastOpened: .constant(nil))
     }
 }

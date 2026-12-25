@@ -960,28 +960,57 @@ final class AboutUITests: AppUITestCase {
     }
 }
 
-/// Reporting a wrong conversion. The button leaves the app for the browser, so it is not tapped here
+/// Reporting a wrong conversion. The form is not really opened (OPEN_URL)
 final class ConversionReportUITests: AppUITestCase {
     func testReportCanBeSentOnlyWhenFilledIn() {
-        launch("keyboard")
+        launch("keyboard", environment: ["OPEN_URL": "failed"])
+        openReport()
+        let send = app.buttons["report-send"]
+        fillIn()
+        // The keyboard covers the button
+        scrollTo(send)
+        assertExists(send, "フォームを開くボタンがない")
+        XCTAssertTrue(send.isEnabled, "全部書いたのに送れない")
+        // The form did not open: what was written stays
+        send.tap()
+        scrollBackTo(element("report-reading"))
+        XCTAssertEqual(element("report-reading").value as? String, "kikai", "フォームが開かなかったのに、書いた内容が消えた")
+        element("report-reading").tap()
+        element("report-reading").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+        scrollTo(send)
+        XCTAssertFalse(send.isEnabled, "読みが空なのに送れる")
+    }
+
+    func testClosesOnceTheFormIsOpenAndCanRestoreTheReport() {
+        launch("keyboard", environment: ["OPEN_URL": "opened"])
+        openReport()
+        XCTAssertFalse(element("report-restore").exists, "まだ何も送っていないのに、前の内容のボタンが出ている")
+        fillIn()
+        let send = app.buttons["report-send"]
+        scrollTo(send)
+        send.tap()
+        assertExists(element("conversion-report"), "フォームを開いたのに、設定に戻らない")
+        openReport()
+        let restore = element("report-restore")
+        assertExists(restore, "前に書いた内容を入れるボタンがない")
+        restore.tap()
+        assertGone(restore, "内容を入れたのに、ボタンが残っている")
+        XCTAssertEqual(element("report-reading").value as? String, "kikai", "前に書いた内容が入らない")
+    }
+
+    private func openReport() {
         let entry = element("conversion-report")
         scrollTo(entry)
         entry.tap()
-        let send = app.buttons["report-send"]
+        assertExists(element("report-reading"), "報告の画面が出ない")
+    }
+
+    private func fillIn() {
         for (field, text) in [("report-reading", "kikai"), ("report-actual", "machine"), ("report-expected", "chance")] {
             scrollTo(element(field))
             element(field).tap()
             element(field).typeText(text)
         }
-        // The keyboard covers the button
-        scrollTo(send)
-        assertExists(send, "フォームを開くボタンがない")
-        XCTAssertTrue(send.isEnabled, "全部書いたのに送れない")
-        scrollBackTo(element("report-reading"))
-        element("report-reading").tap()
-        element("report-reading").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
-        scrollTo(send)
-        XCTAssertFalse(send.isEnabled, "読みが空なのに送れる")
     }
 }
 
