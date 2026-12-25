@@ -1,11 +1,11 @@
 name: Retry unstarted jobs
 
 # GitHub sometimes has no free Mac and cancels a job before it starts ("The job was not acquired by Runner").
-# When that happens in the workflows below, run those jobs again (see docs/testing.md).
+# When that happens in the workflow below, run those jobs again (see docs/testing.md).
 # Not for testflight.yml: an upload that starts hours late could put an older version after a newer one
 on:
   workflow_run:
-    workflows: [Test, Build]
+    workflows: [Test]
     types: [completed]
 
 # Grant no permissions by default

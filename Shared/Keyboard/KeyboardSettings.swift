@@ -1,6 +1,6 @@
 import Conversion
 import Foundation
-import SwiftUI
+import Foundation
 
 /// Keyboard settings (changed in the app and read by the keyboard extension; App Group UserDefaults)
 enum KeyboardSettings {
@@ -55,15 +55,6 @@ enum KeyboardSettings {
             case .trailing: "右"
             case .stretch: "全幅"
             case .both: "両側"
-            }
-        }
-
-        var alignment: Alignment {
-            switch self {
-            case .leading: .leading
-            case .center: .center
-            case .trailing: .trailing
-            case .stretch, .both: .center
             }
         }
     }
@@ -455,17 +446,5 @@ enum KeyboardSettings {
             values[FlickSensitivity.deleteKeyID] = isOwn ? newValue : nil
             flickDistanceOverrides = values
         }
-    }
-}
-
-extension Color {
-    /// Build from a hex RGB ("3478F6")
-    init(hex: String) {
-        let value = UInt32(hex, radix: 16) ?? 0x3478F6
-        self.init(
-            red: Double((value >> 16) & 0xFF) / 255,
-            green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255
-        )
     }
 }

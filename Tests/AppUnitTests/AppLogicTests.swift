@@ -168,7 +168,7 @@ final class SharedKeyboardSettingsTests: XCTestCase {
     }
 
     func testAppGroupIDIsDerivedFromBundleID() {
-        XCTAssertEqual(AppGroup.id, "group." + (Bundle.main.bundleIdentifier ?? ""))
+        XCTAssertEqual(AppGroup.id, "group." + (Bundle.main.bundleIdentifier ?? AppGroup.baseBundleID))
     }
 
     /// Snippets saved before categories existed are in no category
