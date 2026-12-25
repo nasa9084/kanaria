@@ -371,24 +371,6 @@ enum ClipboardConfirmation {
     }
 }
 
-/// Touch decisions for the candidate strip (the screen-independent part; kept outside the View so it can be unit tested)
-enum CandidateTouch {
-    /// Which index in the list at release corresponds to the candidate at oldIndex in the list when the finger landed.
-    /// If the list is unchanged, the same index. If it changed, the same position if it holds the same text, otherwise the first candidate with the same text.
-    /// nil when it cannot be found (it disappeared from the list before release) and when oldIndex is outside the list
-    static func resolvePressedCandidate(oldItems: [String], oldIndex: Int, newItems: [String]) -> Int? {
-        guard oldItems.indices.contains(oldIndex) else { return nil }
-        let item = oldItems[oldIndex]
-        if newItems == oldItems {
-            return oldIndex
-        }
-        if newItems.indices.contains(oldIndex), newItems[oldIndex] == item {
-            return oldIndex
-        }
-        return newItems.firstIndex(of: item)
-    }
-}
-
 // MARK: - Keys
 
 enum KeyColor {
@@ -556,14 +538,11 @@ struct FlickKey: View {
     let flick: FlickModel
     let action: (String) -> Void
 
-    /// The distance beyond which moving the finger counts as a flick, when nothing is set
-    static let threshold = CGFloat(FlickSensitivity.defaultDistance)
-
     /// The position where the press began. Held by reference so it does not trigger a redraw
     private final class Touch {
         var start: CGPoint?
         /// The distance that counts as a flick. Reloaded from settings at the start of a press, so a change applies right away
-        var threshold = FlickKey.threshold
+        var threshold = FlickDirection.defaultThreshold
         /// When the press began (system uptime, in seconds)
         var startTime: TimeInterval = 0
         /// The time (ms) within which a press counts as a tap a little past the threshold (QuickTap; 0 is off). Reloaded per press
@@ -631,7 +610,7 @@ struct FlickKey: View {
                     },
                     moved: { point, _ in show(point, geometry) },
                     ended: { point, _ in
-                        let direction = Self.kanaDirection(
+                        let direction = FlickDirection.index(
                             from: touch.start ?? point, to: point, labels: labels, threshold: touch.currentThreshold
                         )
                         touch.start = nil
@@ -654,27 +633,12 @@ struct FlickKey: View {
     }
 
     private func show(_ point: CGPoint, _ geometry: GeometryProxy) {
-        let direction = Self.kanaDirection(from: touch.start ?? point, to: point, labels: labels, threshold: touch.currentThreshold)
+        let direction = FlickDirection.index(from: touch.start ?? point, to: point, labels: labels, threshold: touch.currentThreshold)
         flick.update(FlickPreview(
             frame: geometry.frame(in: .named(KeyboardView.coordinateSpace)),
             direction: direction,
             text: labels[direction]
         ), for: touch)
-    }
-
-    static func kanaDirection(
-        from start: CGPoint, to location: CGPoint, labels: [String], threshold: CGFloat = FlickKey.threshold
-    ) -> Int {
-        let (dx, dy) = (location.x - start.x, location.y - start.y)
-        guard max(abs(dx), abs(dy)) >= threshold else { return 0 }
-        let index: Int
-        if abs(dx) > abs(dy) {
-            index = dx < 0 ? 1 : 3
-        } else {
-            index = dy < 0 ? 2 : 4
-        }
-        // Use the center character for directions with no assignment
-        return labels[index].isEmpty ? 0 : index
     }
 }
 

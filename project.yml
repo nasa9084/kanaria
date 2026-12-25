@@ -38,7 +38,7 @@ packages:
   # Our own conversion engine. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
   Syrinx:
     url: https://github.com/nasa9084/syrinx
-    revision: d58a90430f7823308f320630aa0ecf23dbeb2ce6
+    revision: af65e162dd6dc669adb16923c9fd8b5cfbe5b5a0
 # What Kanaria and Kanaria Dev have in common. A change here reaches both
 targetTemplates:
   # The app: try-typing, settings, snippets, user dictionary, log
@@ -354,7 +354,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.ScreenshotUITests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  # The app (build.yml builds it unsigned; testflight.yml archives it in Release)
+  # The app (test.yml builds it unsigned; testflight.yml archives it in Release)
   Kanaria:
     build:
       targets:
@@ -365,7 +365,7 @@ schemes:
     archive:
       config: Release
 
-  # Kanaria Dev (testflight.yml archives it when chosen; build.yml builds it when something of its own changed)
+  # Kanaria Dev (testflight.yml archives it when chosen; test.yml builds it when something of its own changed)
   KanariaDev:
     build:
       targets:

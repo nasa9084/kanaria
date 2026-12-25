@@ -1,5 +1,5 @@
 import Foundation
-#if DEBUG
+#if DEBUG && canImport(os)
 import os
 #endif
 
@@ -80,7 +80,7 @@ enum KeyboardLog {
     }
 
     private static let maxLines = 2000
-    #if DEBUG
+    #if DEBUG && canImport(os)
     private static let debugLogger = Logger(subsystem: "tech.web-apps.kanaria", category: "KeyboardLog")
     #endif
     private static let queue = DispatchQueue(label: "tech.web-apps.kanaria.keyboard-log")
@@ -115,7 +115,9 @@ enum KeyboardLog {
         #if DEBUG
         // Also to the system log, so CI can read it from the simulator (the App Group file needs Full Access).
         // Every kind goes here, turned on or not
+        #if canImport(os)
         debugLogger.log("KeyboardLog \(line, privacy: .public)")
+        #endif
         guard recording else { return }
         #endif
         queue.async {
@@ -225,6 +227,7 @@ enum KeyboardLog {
     }
 
     static func memoryMB() -> Double? {
+        #if canImport(Darwin)
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -234,5 +237,9 @@ enum KeyboardLog {
         }
         guard result == KERN_SUCCESS else { return nil }
         return Double(info.phys_footprint) / 1_048_576
+        #else
+        // The unit tests on Linux (Tests/Linux)
+        return nil
+        #endif
     }
 }

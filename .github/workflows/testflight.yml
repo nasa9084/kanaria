@@ -90,7 +90,7 @@ jobs:
           sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
 
-      # Same as build.yml: pin the version and verify the hash before using it
+      # Same as setup-xcode.sh: pin the version and verify the hash before using it
       - name: Install XcodeGen
         if: steps.ready.outputs.ok == 'true'
         env:

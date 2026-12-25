@@ -24,27 +24,27 @@ final class DefaultEngineTests: XCTestCase {
         KeyboardSettings.conversionEngine = .azooKey
     }
 
-    func testAppDecides() {
+    func testAppDecides() async {
         XCTAssertEqual(DefaultEngine.decidedByApp(isKeyboardAdded: false, hasSettings: false), .syrinx)
         XCTAssertEqual(DefaultEngine.decidedByApp(isKeyboardAdded: true, hasSettings: true), .azooKey)
         XCTAssertEqual(DefaultEngine.decidedByApp(isKeyboardAdded: false, hasSettings: true), .azooKey)
         XCTAssertNil(DefaultEngine.decidedByApp(isKeyboardAdded: true, hasSettings: false))
     }
 
-    func testAppKeepsTheChosenEngine() {
+    func testAppKeepsTheChosenEngine() async {
         KeyboardSettings.conversionEngine = .mozc
         DefaultEngine.decideInApp(isKeyboardAdded: false, own: own)
         XCTAssertEqual(KeyboardSettings.conversionEngine, .mozc)
     }
 
     /// What is stored later says nothing about whether the user is new
-    func testAppDecidesOnlyTheFirstTime() {
+    func testAppDecidesOnlyTheFirstTime() async {
         own.set(true, forKey: DefaultEngine.checkedKey)
         DefaultEngine.decideInApp(isKeyboardAdded: false, own: own)
         XCTAssertFalse(KeyboardSettings.hasChosenEngine)
     }
 
-    func testKeyboardUsesSyrinxTheFirstTimeAndKeepsIt() throws {
+    func testKeyboardUsesSyrinxTheFirstTimeAndKeepsIt() async throws {
         DefaultEngine.decideInKeyboard(learningDirectory: learningDirectory, hasFullAccess: false, own: own)
         XCTAssertEqual(own.string(forKey: DefaultEngine.decidedKey), "syrinx")
         XCTAssertFalse(KeyboardSettings.hasChosenEngine)
@@ -55,13 +55,13 @@ final class DefaultEngineTests: XCTestCase {
         XCTAssertEqual(KeyboardSettings.conversionEngine, .syrinx)
     }
 
-    func testKeyboardUsedBeforeKeepsAzooKey() throws {
+    func testKeyboardUsedBeforeKeepsAzooKey() async throws {
         try FileManager.default.createDirectory(at: learningDirectory, withIntermediateDirectories: true)
         DefaultEngine.decideInKeyboard(learningDirectory: learningDirectory, hasFullAccess: true, own: own)
         XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
     }
 
-    func testKeyboardKeepsTheChosenEngine() {
+    func testKeyboardKeepsTheChosenEngine() async {
         KeyboardSettings.conversionEngine = .mozc
         DefaultEngine.decideInKeyboard(learningDirectory: learningDirectory, hasFullAccess: true, own: own)
         XCTAssertEqual(KeyboardSettings.conversionEngine, .mozc)
@@ -69,7 +69,7 @@ final class DefaultEngineTests: XCTestCase {
     }
 
     /// Without Full Access only the keyboard's own defaults hold what it decided
-    func testSettingFallsBackToTheKeyboardsDecision() {
+    func testSettingFallsBackToTheKeyboardsDecision() async {
         XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
         UserDefaults.standard.set("syrinx", forKey: DefaultEngine.decidedKey)
         XCTAssertEqual(KeyboardSettings.conversionEngine, .syrinx)

@@ -960,6 +960,31 @@ final class AboutUITests: AppUITestCase {
     }
 }
 
+/// Reporting a wrong conversion. The button leaves the app for the browser, so it is not tapped here
+final class ConversionReportUITests: AppUITestCase {
+    func testReportCanBeSentOnlyWhenFilledIn() {
+        launch("keyboard")
+        let entry = element("conversion-report")
+        scrollTo(entry)
+        entry.tap()
+        let send = app.buttons["report-send"]
+        for (field, text) in [("report-reading", "kikai"), ("report-actual", "machine"), ("report-expected", "chance")] {
+            scrollTo(element(field))
+            element(field).tap()
+            element(field).typeText(text)
+        }
+        // The keyboard covers the button
+        scrollTo(send)
+        assertExists(send, "フォームを開くボタンがない")
+        XCTAssertTrue(send.isEnabled, "全部書いたのに送れない")
+        scrollBackTo(element("report-reading"))
+        element("report-reading").tap()
+        element("report-reading").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+        scrollTo(send)
+        XCTAssertFalse(send.isEnabled, "読みが空なのに送れる")
+    }
+}
+
 /// The first row of the settings screen: how to add the keyboard, and what Full Access is for
 final class KeyboardSetupUITests: AppUITestCase {
     func testSetupStepsAndFullAccess() {

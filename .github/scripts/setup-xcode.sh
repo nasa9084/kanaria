@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prepare a test job: select the newest Xcode, install XcodeGen, and generate the project.
-# Download a pinned XcodeGen version and verify its contents against the expected hash before using it (same version as build.yml)
+# Download a pinned XcodeGen version and verify its contents against the expected hash before using it (same version as testflight.yml)
 set -euo pipefail
 
 XCODEGEN_VERSION="2.48.0"

@@ -49,6 +49,18 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertFalse(state.isComposing)
     }
 
+    /// 25日 for にじゅうごにち, and the date for きょう, which is not learned
+    func testWritesNumbersAndDatesInDigits() throws {
+        XCTAssertEqual(
+            engine.candidates(for: ConversionRequest(reading: "にじゅうごにち")).prefix(2).map(\.text), ["二十五日", "25日"])
+        let day = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: Date())
+        let date = "\(try XCTUnwrap(day.month))月\(try XCTUnwrap(day.day))日"
+        type("きょう")
+        state.tapCandidate(try XCTUnwrap(state.candidates.firstIndex { $0.text == date }, "\(state.candidates.map(\.text))"))
+        XCTAssertEqual(proxy.committed, date)
+        XCTAssertEqual(engine.candidates(for: ConversionRequest(reading: "きょう")).first?.text, "今日")
+    }
+
     /// Choosing the first phrase leaves the rest to convert
     func testCommitsTheFirstPhraseAndConvertsTheRest() throws {
         type("きょうはいいてんきですね")
@@ -119,18 +131,5 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
 
         engine.resetLearning()
         XCTAssertFalse(FileManager.default.fileExists(atPath: SyrinxEngine.historyURL.path))
-    }
-}
-
-final class ConversionTimesTests: XCTestCase {
-    func testReportsEveryBatchForOneEngine() {
-        var times = ConversionTimes()
-        XCTAssertNil(times.add(9, engine: .mozc))
-        for index in 1..<ConversionTimes.batch {
-            XCTAssertNil(times.add(Double(index) / 1000, engine: .syrinx))
-        }
-        let line = times.add(0.1, engine: .syrinx)
-        XCTAssertEqual(line, "syrinx の変換100回: 中央値50.0ms、95%が95.0ms以内、最大100.0ms")
-        XCTAssertNil(times.add(0.1, engine: .syrinx))
     }
 }

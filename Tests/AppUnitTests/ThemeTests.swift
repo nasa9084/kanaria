@@ -1,4 +1,6 @@
+#if canImport(UIKit)
 import UIKit
+#endif
 import XCTest
 @testable import AppTestHost
 
@@ -54,6 +56,7 @@ final class ThemeTests: XCTestCase {
         XCTAssertNil(KeyboardSettings.activeTheme)
     }
 
+    #if canImport(StoreKit)
     /// Every set and the user's own themes are each sold as a product of their own
     @MainActor
     func testEveryThemeHasAProduct() {
@@ -64,6 +67,7 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(KeyboardTheme.presets.first { $0.id == "nightsky" }?.feature, .winterThemes)
         XCTAssertEqual(custom().feature, .customThemes)
     }
+    #endif
 
     /// Saved by the first version: must be readable whatever is added to KeyboardTheme later
     func testReadsThemeSavedByFirstVersion() throws {
@@ -107,6 +111,7 @@ final class ThemeTests: XCTestCase {
         XCTAssertNil(theme.sanitized)
     }
 
+    #if canImport(UIKit)
     func testPhotosAreShrunkAndUnusedOnesRemoved() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -127,4 +132,5 @@ final class ThemeTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent(unused).path))
         XCTAssertNil(ThemePhotoStore.url("../secret.jpg"))
     }
+    #endif
 }

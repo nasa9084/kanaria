@@ -33,7 +33,7 @@
 
 ## 送信のしくみ（`.github/workflows/testflight.yml`）
 
-- 手で動かしたときだけ、main からだけ動く。秘密の値は Environment `testflight` にあり、PR で動く `build.yml`・`test.yml` には渡らない
+- 手で動かしたときだけ、main からだけ動く。秘密の値は Environment `testflight` にあり、PR で動く `test.yml` には渡らない
 - `xcodebuild archive` は署名しない（`CODE_SIGNING_ALLOWED=NO`）。そのあと各バンドルを、そのターゲットの entitlements で ad-hoc 署名する（書き出しは archive の署名に入っている entitlements しか引き継がないため）
 - 署名と送信は `-exportArchive` の自動署名（method `app-store-connect`、destination `upload`）だけで行う。配布用の証明書は Apple のクラウド証明書で、秘密鍵は CI に来ない
   - archive で署名させると、まっさらな CI のマシンで毎回「Apple Development」の証明書が API で作られ、上限に達して失敗する
@@ -49,8 +49,8 @@
 
 ## App Store に出すときのメモ
 
-- 更新内容は`CHANGELOG.md`にだけ書く。アプリの「このアプリについて」→「更新履歴」に出るのはこのファイルで、App Storeの「このバージョンの新機能」にも同じ文を使う（行頭の「- 」を「・」にし、見出しの「### 」を取る）
-  - 使う人に関わる変更は、その変更のPRで、出す予定のバージョンの所に書く。書けるのは`## バージョン`・`### 見出し`・1行の`- 変更`だけ。太字やリンクなどは使えない
+- 更新内容は`CHANGELOG.md`にだけ書く。アプリの「このアプリについて」→「更新履歴」に出るのはこのファイルで、App Storeの「このバージョンの新機能」にも同じ文を使う（行頭の「- 」を「・」にし、「### 新機能」の行は消して、ほかの見出しは「### 」を取る）
+  - 使う人に関わる変更は、その変更のPRで、出す予定のバージョンの「### 新機能」か「### 直したこと」の下に書く。書けるのは`## バージョン`・`### 見出し`・1行の`- 変更`だけ。太字やリンクなどは使えない
   - `MARKETING_VERSION`のバージョンが`CHANGELOG.md`にないと、単体テストが失敗する
 - プライバシーマニフェストはアプリと拡張機能それぞれにある（`Apps/*/PrivacyInfo.xcprivacy`。追跡なし・収集なし。理由が要る API は UserDefaults と、拡張機能だけが使う起動からの経過時間（キーや候補を押していた時間を測る））。通信するコードはなく、データは端末の中だけなので、「App のプライバシー」は「データの収集なし」で答えられる
 - 輸出規制は `ITSAppUsesNonExemptEncryption = NO` を付けてある
