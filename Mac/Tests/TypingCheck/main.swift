@@ -1,6 +1,6 @@
 // Types into a text field with the installed input method, as a person would, and checks what comes out.
 // The keys go through the system, so this needs the permission to control the computer (GitHub's runners have it).
-// Usage: TypingCheck <folder for screenshots>
+// Usage: TypingCheck <folder for screenshots>, after TypingCheck --enable
 import Carbon
 import Cocoa
 
@@ -29,16 +29,36 @@ private func currentInputSource() -> String {
     return Unmanaged<CFString>.fromOpaque(id).takeUnretainedValue() as String
 }
 
-private func selectInputMethod() {
-    let sources = inputSources()
-    print("input sources: \(sources.map(\.id))")
-    // The input method itself before its modes
-    for (id, source) in sources.sorted(by: { $0.id.count < $1.id.count }) {
-        print("enable \(id): \(TISEnableInputSource(source))")
-    }
-    guard let japanese = inputSources().first(where: { $0.id == bundleID + ".Japanese" }) else { fail("the input method is not registered") }
-    print("select: \(TISSelectInputSource(japanese.source))")
+private func isTrue(_ property: CFString, of source: TISInputSource) -> Bool {
+    guard let value = TISGetInputSourceProperty(source, property) else { return false }
+    return CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(value).takeUnretainedValue())
 }
+
+private func isEnabled() -> Bool {
+    inputSources().contains { $0.id == bundleID + ".Japanese" && isTrue(kTISPropertyInputSourceIsEnabled, of: $0.source) }
+}
+
+private func enableInputMethod() {
+    // The input method itself before its modes
+    for (id, source) in inputSources().sorted(by: { $0.id.count < $1.id.count }) {
+        print("enable \(id): \(TISEnableInputSource(source)), enabled: \(isTrue(kTISPropertyInputSourceIsEnabled, of: source))")
+    }
+}
+
+private func selectInputMethod() -> Bool {
+    guard let japanese = inputSources().first(where: { $0.id == bundleID + ".Japanese" }) else { fail("the input method is not registered") }
+    print(
+        "select: \(TISSelectInputSource(japanese.source)), enabled: \(isTrue(kTISPropertyInputSourceIsEnabled, of: japanese.source)),",
+        "can be selected: \(isTrue(kTISPropertyInputSourceIsSelectCapable, of: japanese.source))")
+    return currentInputSource() == bundleID + ".Japanese"
+}
+
+// Enabling shows only in processes started after it, so it is a step of its own
+if CommandLine.arguments.contains("--enable") {
+    enableInputMethod()
+    exit(0)
+}
+if CommandLine.arguments.contains("--is-enabled") { exit(isEnabled() ? 0 : 1) }
 
 // MARK: - Keys
 
@@ -104,8 +124,18 @@ private func expect(_ expected: String, marked: Bool = false, _ step: String) {
 
 Thread.detachNewThread {
     Thread.sleep(forTimeInterval: 2)
-    onMain { selectInputMethod() }
-    Thread.sleep(forTimeInterval: 3)
+    // A click makes it the active application, as nothing else surely does
+    let middle = onMain { CGPoint(x: window.frame.midX, y: NSScreen.screens[0].frame.height - window.frame.midY) }
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: middle, mouseButton: .left)?.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    Thread.sleep(forTimeInterval: 1)
+    for _ in 0..<10 {
+        if onMain({ selectInputMethod() }) { break }
+        Thread.sleep(forTimeInterval: 1)
+    }
+    Thread.sleep(forTimeInterval: 2)
     print("now: \(onMain { currentInputSource() }), active: \(onMain { application.isActive })")
 
     type("kyouhaiitenkidesune.")
@@ -139,8 +169,6 @@ Thread.detachNewThread {
     press(kVK_Return)
     expect("今日はいい天気ですね。abcスシ", "commit after letters")
     print("PASSED")
-    // Time to look at the input menu (the workflow)
-    if CommandLine.arguments.contains("--stay") { Thread.sleep(forTimeInterval: 20) }
     exit(0)
 }
 application.run()
