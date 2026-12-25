@@ -946,6 +946,18 @@ final class AboutUITests: AppUITestCase {
         assertExists(text, "ライセンスの本文が出ない")
         XCTAssertTrue(text.label.contains("MIT License"), "本文が違う")
     }
+
+    func testChangelogListsVersions() {
+        launch("keyboard")
+        element("about").tap()
+        let changelog = element("about-changelog")
+        assertExists(changelog, "更新履歴の行がない")
+        changelog.tap()
+        assertExists(app.navigationBars["更新履歴"], "更新履歴の画面が出ない")
+        // The oldest version is at the bottom
+        scrollTo(element("changelog-1.0"))
+        assertExists(element("changelog-1.0"), "1.0の更新内容がない")
+    }
 }
 
 /// The first row of the settings screen: how to add the keyboard, and what Full Access is for

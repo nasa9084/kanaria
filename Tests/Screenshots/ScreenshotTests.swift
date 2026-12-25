@@ -76,6 +76,7 @@ final class ScreenshotTests: XCTestCase {
         takeFunctionKeyScreenshots(host: host)
         takeThemeScreenshots()
         takeWideScreenSettingsScreenshot()
+        takeAboutScreenshots()
         session.clearTransactions()
     }
 
@@ -105,6 +106,23 @@ final class ScreenshotTests: XCTestCase {
         sleep(2)
         showPrice("purchase-customThemes", "300")
         snapshot("editor-settings")
+        app.terminate()
+    }
+
+    /// "About this app" and the list of what changed in each version. For checking
+    private func takeAboutScreenshots() {
+        app.launch()
+        let about = element("about")
+        XCTAssertTrue(about.waitForExistence(timeout: 30), "(i) ボタンがない")
+        about.tap()
+        let changelog = element("about-changelog")
+        XCTAssertTrue(changelog.waitForExistence(timeout: 15), "更新履歴の行がない")
+        sleep(1)
+        snapshot("about-settings")
+        changelog.tap()
+        XCTAssertTrue(app.navigationBars["更新履歴"].waitForExistence(timeout: 15), "更新履歴の画面が出ない")
+        sleep(1)
+        snapshot("changelog-settings")
         app.terminate()
     }
 
