@@ -45,7 +45,24 @@ struct PurchaseButton: View {
     }
 }
 
-/// The button that finds earlier purchases, in a section of its own
+/// The page about the seller, prices and refunds that Japanese law asks for where something is sold
+struct CommerceDisclosureLink: View {
+    static let url = URL(string: "https://privacy.web-apps.tech/tokushoho/")!
+
+    var body: some View {
+        Link(destination: Self.url) {
+            HStack {
+                Text("特定商取引法に基づく表示")
+                Spacer()
+                Image(systemName: "arrow.up.right.square")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityIdentifier("commerce-disclosure")
+    }
+}
+
+/// The button that finds earlier purchases and the link about the sale, in a section of its own
 struct RestorePurchasesSection: View {
     @Environment(PurchaseStore.self) private var store
     @State private var message: PurchaseMessage?
@@ -57,6 +74,7 @@ struct RestorePurchasesSection: View {
                 .disabled(store.isPurchasing || isRestoring)
                 .accessibilityIdentifier("purchase-restore")
             if let message { PurchaseMessageText(message: message) }
+            CommerceDisclosureLink()
         } footer: {
             Text("どれも買い切りです。同じApple Accountのほかの端末で購入したものも、「購入を復元」で使えます。")
         }

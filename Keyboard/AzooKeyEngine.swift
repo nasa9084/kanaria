@@ -1,3 +1,4 @@
+import Conversion
 import Foundation
 import KanaKanjiConverterModuleWithDefaultDictionary
 
@@ -27,6 +28,8 @@ final class AzooKeyEngine: ConversionEngine {
     private var suppressedWords = SuppressedWords()
     /// What stands in for a suppressed word, by reading (katakana). Kept during a composition
     private var replacements: [String: Candidate?] = [:]
+    /// azooKey's candidates behind the last ones given
+    private var issued = IssuedCandidates<Candidate>()
     private var zenzaiLogged = false
     /// For the Zenzai log: requests since the composition started, whether a part was committed just before,
     /// and how many first candidates were set aside as predictions since the last line about a real mismatch
@@ -71,10 +74,29 @@ final class AzooKeyEngine: ConversionEngine {
         return converter
     }
 
-    func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
+    func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         leftContextCount = min(request.leftContext.count, Self.maxLeftContextLength)
-        return requestCandidates(composing, options: options(for: request)).map {
-            ConversionCandidate(text: $0.text, composingCount: $0.composingCount, source: .azooKey($0), reading: $0.data.map(\.ruby).joined())
+        issued.startRequest()
+        return requestCandidates(Self.composingText(request.reading), options: options(for: request)).map {
+            ConversionCandidate(
+                text: $0.text, coveredCount: Self.coveredCount($0.composingCount), reading: Self.reading(of: $0),
+                token: issued.issue($0), typed: request.reading
+            )
+        }
+    }
+
+    /// The reading in the form azooKey takes. Each kana is one input
+    private static func composingText(_ reading: String) -> ComposingText {
+        var composing = ComposingText()
+        composing.insertAtCursorPosition(reading, inputStyle: .direct)
+        return composing
+    }
+
+    /// How many characters of the reading a candidate covers. azooKey counts inputs or characters, which are the same here
+    static func coveredCount(_ count: ComposingCount) -> Int {
+        switch count {
+        case let .inputCount(count), let .surfaceCount(count): count
+        case let .composite(left, right): coveredCount(left) + coveredCount(right)
         }
     }
 
@@ -171,9 +193,7 @@ final class AzooKeyEngine: ConversionEngine {
         options.requireJapanesePrediction = false
         options.needTypoCorrection = false
         options.learningType = .onlyOutput
-        var word = ComposingText()
-        word.insertAtCursorPosition(UserDictionary.normalizedReading(reading), inputStyle: .direct)
-        let found = exact.requestCandidates(word, options: options).mainResults.first {
+        let found = exact.requestCandidates(Self.composingText(KanaReading.normalized(reading)), options: options).mainResults.first {
             Self.reading(of: $0) == ruby && suppressedWords.range(in: Self.segments($0.data)) == nil
                 && !suppressedWords.isUsed(in: $0.text, reading: ruby)
         }
@@ -190,8 +210,8 @@ final class AzooKeyEngine: ConversionEngine {
     /// The converter's options for a request
     private func options(for request: ConversionRequest) -> ConvertRequestOptions {
         var options = baseOptions
-        options.requireJapanesePrediction = request.prediction
-        if request.zenzai, let model = ZenzaiModel.url {
+        options.requireJapanesePrediction = request.allowsPrediction
+        if request.usesZenzai, let model = ZenzaiModel.url {
             // The text before the composing text is given as context (it reads the sentence so far)
             options.zenzaiMode = .on(
                 weight: model,
@@ -323,23 +343,9 @@ final class AzooKeyEngine: ConversionEngine {
         return origins.isEmpty ? "辞書" : origins.sorted().joined(separator: "・")
     }
 
-    /// The reading (katakana) of a candidate, joined from its words (for tests)
-    static func reading(of candidate: ConversionCandidate) -> String {
-        guard case let .azooKey(candidate) = candidate.source else { return "" }
-        return candidate.data.map(\.ruby).joined()
-    }
-
-    /// Whether a candidate has a word from learning (for tests)
-    static func isLearned(_ candidate: ConversionCandidate) -> Bool {
-        guard case let .azooKey(candidate) = candidate.source else { return false }
-        return candidate.data.contains { $0.metadata.contains(.isLearned) }
-    }
-
-    /// Candidates for kana typed into a new composing text (for tests)
-    func candidates(typing kana: String, request: ConversionRequest) -> [ConversionCandidate] {
-        var composing = ComposingText()
-        composing.insertAtCursorPosition(kana, inputStyle: .direct)
-        return candidates(for: composing, request: request)
+    /// Whether a candidate of the last request has a word from learning (for tests)
+    func isLearned(_ candidate: ConversionCandidate) -> Bool {
+        issued.original(of: candidate)?.data.contains { $0.metadata.contains(.isLearned) } ?? false
     }
 
     /// Whether a candidate's reading (katakana, from the dictionary) is the typed kana or the start of it
@@ -362,7 +368,7 @@ final class AzooKeyEngine: ConversionEngine {
     }
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
-        guard case let .azooKey(candidate) = candidate.source else { return }
+        guard let candidate = issued.original(of: candidate) else { return }
         correcting.setCompletedData(candidate)
         exactStorage?.setCompletedData(candidate)
         afterPartialCommit = true

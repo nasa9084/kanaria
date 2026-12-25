@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Takes the App Store screenshots: the keyboard screens in the keyboard test host, the app's own screens in Kanaria.
@@ -7,9 +8,14 @@ import XCTest
 final class ScreenshotTests: XCTestCase {
     private let app = XCUIApplication()
 
-    func testTakeScreenshots() {
+    func testTakeScreenshots() throws {
         continueAfterFailure = false
         executionTimeAllowance = 900
+        // The themes are shown with their prices in yen: without a local store, the simulator asks the App Store of the US
+        let store = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Kanaria", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: store)
+        session.resetToDefaultState()
+        session.clearTransactions()
         app.launchArguments = ["-KanariaDemoData", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
 
         // 1 and 2: the keyboard screens are taken in the keyboard test host (a plain note screen with the same
@@ -70,9 +76,10 @@ final class ScreenshotTests: XCTestCase {
         takeFunctionKeyScreenshots(host: host)
         takeThemeScreenshots()
         takeWideScreenSettingsScreenshot()
+        session.clearTransactions()
     }
 
-    /// The theme screens in the app
+    /// The theme screens in the app: one for each product, also used for its review in App Store Connect
     private func takeThemeScreenshots() {
         app.launch()
         let link = element("themes")
@@ -84,13 +91,29 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<4 where !theme.isHittable { app.swipeUp() }
         theme.tap()
         sleep(2)
+        showPrice("purchase-springThemes", "200")
         snapshot("themes-settings")
+        let winter = element("theme-nightsky")
+        for _ in 0..<4 where !(winter.exists && winter.isHittable) { app.swipeUp() }
+        winter.tap()
+        sleep(2)
+        showPrice("purchase-winterThemes", "200")
+        snapshot("winter-settings")
         let add = element("theme-add")
         for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }
         add.tap()
         sleep(2)
+        showPrice("purchase-customThemes", "300")
         snapshot("editor-settings")
         app.terminate()
+    }
+
+    /// Brings a purchase button onto the screen and checks that its price is the one in Kanaria.storekit
+    private func showPrice(_ identifier: String, _ price: String) {
+        let button = element(identifier)
+        for _ in 0..<4 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
+        sleep(1)
+        XCTAssertTrue(button.exists && button.label.contains(price), "\(identifier) の価格が円で出ない")
     }
 
     /// The settings for the wide screen, shown as on the iPhone Duo: flick on both sides, QWERTY narrowed

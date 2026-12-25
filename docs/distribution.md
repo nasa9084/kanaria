@@ -11,7 +11,7 @@
 | テスト用ターゲットの ID の接頭辞 | `project.yml` の `options.bundleIdPrefix` | テストにしか使わないが、自分のものにそろえておく |
 | チーム ID | `project.yml` の `APP_STORE_TEAM_ID` | Membership の Team ID（10 文字、秘密ではない）。空なら TestFlight への送信は何もせずに終わる |
 | 表示名・著作権 | `project.yml` の `CFBundleDisplayName`、`Sources/Capsulets/About/AboutView.swift` の `copyright` | |
-| プライバシーポリシー・サポートページ | `AboutView.swift` のリンク、`website/`、`.github/workflows/pages.yml` | `website/` は kanaria.web-apps.tech 用のページ。自分のページを使うなら、`website/` と `pages.yml` は消してよい |
+| プライバシーポリシー・サポートページ | `AboutView.swift` のリンク、`PurchaseSection.swift` の特定商取引法に基づく表示のリンク、`website/`、`.github/workflows/pages.yml` | `website/` は kanaria.web-apps.tech 用のページ。自分のページを使うなら、`website/` と `pages.yml` は消してよい |
 | ビルド番号 | `.github/workflows/testflight.yml` の `BUILD_NUMBER_OFFSET` | ビルド番号は「ワークフローの実行番号＋この値」。新しいアプリなら 0 でよい |
 
 ## Apple 側の準備（最初の1回）

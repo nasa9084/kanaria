@@ -45,9 +45,10 @@ struct SymbolLayoutView: View {
                 TextField("ここで打って試せます", text: $text, axis: .vertical)
                     .accessibilityIdentifier("symbol-layout-try")
             } header: {
-                Text("試し打ち")
-            } footer: {
-                Text("変えた並びは、次にキーボードを出したときから使われます。")
+                DescribedSectionHeader(
+                    title: "試し打ち",
+                    description: "変えた並びは、次にキーボードを出したときから使われます。"
+                )
             }
             pictureSection
             if let selected {
@@ -181,9 +182,10 @@ struct SymbolLayoutView: View {
                     .accessibilityIdentifier("symbol-reset-key")
             }
         } header: {
-            Text("「\(key.center)」のキー")
-        } footer: {
-            Text("タップか、フリックの向きを選んでから、入れる記号を選びます。入れ替えると、フリックの記号も一緒に移ります。")
+            DescribedSectionHeader(
+                title: "「\(key.center)」のキー",
+                description: "タップか、フリックの向きを選んでから、入れる記号を選びます。入れ替えると、フリックの記号も一緒に移ります。"
+            )
         }
     }
 

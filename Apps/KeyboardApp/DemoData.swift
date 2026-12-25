@@ -1,4 +1,5 @@
 #if DEBUG
+import Conversion
 import Foundation
 
 /// Made-up snippets and words for the App Store screenshots (Tests/Screenshots). Debug builds only:

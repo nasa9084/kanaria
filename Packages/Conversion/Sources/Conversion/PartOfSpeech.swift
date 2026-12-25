@@ -1,9 +1,7 @@
-import Foundation
-
 /// The part of speech of a word in the user dictionary. Each conversion engine turns it into its own
 /// (AzooKeyUserDictionary, MozcEngine.partOfSpeechName). Verbs and adjectives are registered in the dictionary form,
 /// and the engines also offer their inflected forms (ググる → ググった, ググらない)
-enum PartOfSpeech: String, CaseIterable {
+public enum PartOfSpeech: String, CaseIterable, Sendable {
     /// Nouns, including those that する can follow (デプロイ)
     case noun
     case personName
@@ -19,16 +17,16 @@ enum PartOfSpeech: String, CaseIterable {
     /// Not a word to offer but one to keep out of the candidates (抑制単語): SuppressedWords
     case suppressed
 
-    var isVerb: Bool { self == .godanVerb || self == .ichidanVerb }
+    public var isVerb: Bool { self == .godanVerb || self == .ichidanVerb }
 
     /// Whether the word can be used as this part of speech. Verbs and adjectives must be in the dictionary form, with the
     /// word and the reading ending in the same kana, as the inflected forms replace that kana in both.
     /// The reading itself, in hiragana or katakana, cannot be suppressed: it could not be typed any more
-    func accepts(word: String, reading: String) -> Bool {
+    public func accepts(word: String, reading: String) -> Bool {
         let endings: String
         switch self {
         case .noun, .personName, .placeName, .shortcut: return true
-        case .suppressed: return UserDictionary.normalizedReading(word) != reading
+        case .suppressed: return KanaReading.normalized(word) != reading
         case .godanVerb: endings = "うくぐすつぬぶむる"
         case .ichidanVerb: endings = "る"
         case .adjective: endings = "い"
@@ -41,13 +39,13 @@ enum PartOfSpeech: String, CaseIterable {
 
     /// Whether a verb with this reading can be either 五段 or 一段 (変える and 帰る are both かえる).
     /// 一段 verbs end in る after a kana of the い or え row, so any other verb is 五段
-    static func isVerbClassAmbiguous(reading: String) -> Bool {
+    public static func isVerbClassAmbiguous(reading: String) -> Bool {
         likelyVerbClass(reading: reading) != nil
     }
 
     /// The verb class to start from for a reading. Among the words people register, those in the え row are mostly 一段
     /// (萌える, 映える) and those in the い row mostly 五段 (チキる, ビビる); the person can choose the other when it is ambiguous
-    static func verbClass(reading: String) -> PartOfSpeech {
+    public static func verbClass(reading: String) -> PartOfSpeech {
         likelyVerbClass(reading: reading) ?? .godanVerb
     }
 
@@ -62,7 +60,7 @@ enum PartOfSpeech: String, CaseIterable {
     // MARK: - Examples of the inflected forms
 
     /// The negative, past and conditional forms, to show what registering the word gives (empty for words without inflection)
-    func examples(word: String, reading: String) -> [String] {
+    public func examples(word: String, reading: String) -> [String] {
         guard accepts(word: word, reading: reading), let last = word.last else { return [] }
         let stem = String(word.dropLast())
         switch self {

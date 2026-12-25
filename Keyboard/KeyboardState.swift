@@ -1,5 +1,5 @@
 import AudioToolbox
-import KanaKanjiConverterModuleWithDefaultDictionary
+import Conversion
 import SwiftUI
 import UIKit
 
@@ -171,9 +171,11 @@ final class KeyboardState: ObservableObject {
     /// `converterQueue`. Candidate requests run there asynchronously so that typing does not wait for conversion;
     /// everything else uses `converterQueue.sync` from the main thread
     private static var sharedConverter: (any ConversionEngine)?
-    /// Which engine `sharedConverter` is, and which one the settings ask for. Accessed only on `converterQueue`
-    private static var sharedConverterKind: KeyboardSettings.ConversionEngineKind?
-    private static var engineKind = KeyboardSettings.ConversionEngineKind.azooKey
+    /// Which engine was asked for when `sharedConverter` was made, and which one the settings ask for. Accessed only on `converterQueue`
+    private static var sharedConverterID: EngineID?
+    /// Which engine `sharedConverter` really is: azooKey when the one asked for could not start. Accessed only on `converterQueue`
+    private static var runningEngine = ConversionEngines.standard
+    private static var engineID = ConversionEngines.standard.id
     private static let converterQueue = DispatchQueue(label: "tech.web-apps.kanaria.converter", qos: .userInitiated)
     /// Whether candidate requests run on `converterQueue` without blocking the main thread.
     /// Unit tests that read `candidates` right after typing turn this off (or call `waitForCandidates()`)
@@ -198,39 +200,16 @@ final class KeyboardState: ObservableObject {
         }
         KeyboardLog.add("変換エンジンの準備を開始")
         let start = Date()
-        let (converter, kind) = Self.makeEngine(Self.engineKind)
-        KeyboardLog.add("変換エンジン（\(kind.rawValue)）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
+        let (converter, descriptor) = EngineFactory.makeEngine(Self.engineID, settings: KeyboardSettings.engineSettings)
+        KeyboardLog.add("変換エンジン（\(descriptor.id.rawValue)）の準備完了（\(Int(Date().timeIntervalSince(start) * 1000))ms）")
         converterStorage = converter
-        // The kind asked for (not the one used after a fallback), so the next appearance does not retry Mozc every time
-        Self.sharedConverterKind = Self.engineKind
+        Self.runningEngine = descriptor
+        // The one asked for (not the one used after a fallback), so the next appearance does not retry it every time
+        Self.sharedConverterID = Self.engineID
         // A newly created conversion engine does not yet have the user dictionary
         Self.importedUserDictionary = nil
         syncUserDictionaryOnQueue()
         return converter
-    }
-
-    /// Makes an engine that Kanaria does not have (set only in Kanaria Dev and tests). nil: it could not start
-    static var makeAdditionalEngine: ((KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine)?)?
-
-    /// Create the conversion engine chosen in the settings. If it cannot start (no data in this build), azooKey is used
-    private static func makeEngine(_ kind: KeyboardSettings.ConversionEngineKind) -> (any ConversionEngine, KeyboardSettings.ConversionEngineKind) {
-        if kind == .mozc {
-            if let mozc = MozcEngine(profileDirectory: mozcProfileDirectory, usesToggleTable: KeyboardSettings.mozcToggleTable) {
-                return (mozc, .mozc)
-            }
-            KeyboardLog.add("Mozc を使えなかったので azooKey を使う（データ: \(MozcEngine.dataURL == nil ? "なし" : "あり")）")
-        } else if kind == .syrinx {
-            if let syrinx = makeAdditionalEngine?(kind) {
-                return (syrinx, .syrinx)
-            }
-            KeyboardLog.add("Syrinx を使えなかったので azooKey を使う")
-        }
-        return (AzooKeyEngine(learningDirectory: learningDirectory), .azooKey)
-    }
-
-    /// Where Mozc keeps what it learned and its user dictionary
-    static var mozcProfileDirectory: URL {
-        learningDirectory.appendingPathComponent("Mozc", isDirectory: true)
     }
 
     /// The number of KeyboardState instances currently alive. Incremented in init and decremented in deinit (so logs and tests can check that closed screens are not left behind)
@@ -247,7 +226,7 @@ final class KeyboardState: ObservableObject {
                 converterStorage?.saveLearning()
             }
         }
-        composing = ComposingText()
+        composing = ComposingBuffer()
         candidates = []
         completions = []
         emoji.releaseCache()
@@ -270,12 +249,12 @@ final class KeyboardState: ObservableObject {
             converterStorage?.saveLearning()
             guard includingConverter else { return }
             converterStorage = nil
-            Self.sharedConverterKind = nil
+            Self.sharedConverterID = nil
             Self.importedUserDictionary = nil
             KeyboardLog.add("変換エンジンを解放（\(reason)）")
         }
     }
-    private var composing = ComposingText()
+    private var composing = ComposingBuffer()
 
     /// Hears what is committed and deleted (only in Kanaria Dev and tests)
     static var conversionObserver: (any ConversionObserver)?
@@ -293,9 +272,10 @@ final class KeyboardState: ObservableObject {
     /// Tell the observer about a commit. Call before `composing` changes
     private func notifyCommit(of text: String, chosen: Int?) {
         guard let observer = Self.conversionObserver, !isSensitiveField else { return }
+        let isUpToDate = appliedGeneration == requestedGeneration
         observer.didCommit(ConversionCommit(
             composition: compositionNumber, composing: composing, leftContext: contextBeforeComposition, text: text,
-            chosen: chosen, candidates: appliedGeneration == requestedGeneration ? candidates : [], usesZenzai: usesZenzai
+            chosen: chosen, candidates: isUpToDate ? candidates : [], engine: isUpToDate ? candidatesEngine : nil, usesZenzai: usesZenzai
         ))
         contextBeforeComposition += text
     }
@@ -405,20 +385,19 @@ final class KeyboardState: ObservableObject {
         let composing = isComposing
         Self.converterQueue.sync {
             // A different engine was chosen: drop the current one (when not composing); the chosen one is made on the next input
-            Self.engineKind = engine
-            if let current = Self.sharedConverterKind, current != engine, !composing {
+            Self.engineID = engine
+            if let current = Self.sharedConverterID, current != engine, !composing {
                 converterStorage?.saveLearning()
                 converterStorage = nil
-                Self.sharedConverterKind = nil
+                Self.sharedConverterID = nil
                 Self.importedUserDictionary = nil
                 KeyboardLog.add("変換エンジンを切り替える（\(current.rawValue) → \(engine.rawValue)）")
             }
         }
-        let toggleTable = KeyboardSettings.mozcToggleTable
         Self.converterQueue.sync {
-            // Mozc's toggle table setting applies from the next reading (it does not need a new engine)
-            if !composing, let mozc = converterStorage as? MozcEngine {
-                mozc.usesToggleTable = toggleTable
+            // The engine's own settings apply from the next reading (they do not need a new engine)
+            if !composing {
+                converterStorage?.apply(KeyboardSettings.engineSettings(for: Self.runningEngine))
             }
         }
         Self.converterQueue.sync {
@@ -500,9 +479,12 @@ final class KeyboardState: ObservableObject {
         // Remove the files on the converter queue as well, so a learning write from the engine cannot run in between
         let removal = Self.converterQueue.sync { () -> Result<Int, Error> in
             converterStorage?.resetLearning()
-            // Mozc's learning is in its own folder. Remove it only when Mozc is not running (a running Mozc cleared it above)
-            if !(converterStorage is MozcEngine) {
-                try? FileManager.default.removeItem(at: Self.mozcProfileDirectory)
+            // Engines with a folder of their own: remove it only when the engine is not running (a running one cleared it above)
+            let running = converterStorage == nil ? nil : Self.runningEngine.id
+            for factory in EngineFactory.available where factory.id != running {
+                if let folder = factory.learningFolder {
+                    try? FileManager.default.removeItem(at: folder)
+                }
             }
             return Result { try LearningReset.removeLearningFiles(in: Self.learningDirectory) }
         }
@@ -548,7 +530,7 @@ final class KeyboardState: ObservableObject {
             // Release the engine: it writes what it has learned, and reads the files again when it is next made
             converterStorage?.saveLearning()
             converterStorage = nil
-            Self.sharedConverterKind = nil
+            Self.sharedConverterID = nil
             Self.importedUserDictionary = nil
             return handler.perform(request, hasFullAccess: hasFullAccess)
         }
@@ -589,7 +571,7 @@ final class KeyboardState: ObservableObject {
         resetCompletion()
         reconcileCompositionWithField()
         noteCompositionStart()
-        composing.insertAtCursorPosition(text, inputStyle: .direct)
+        composing.insert(text)
         refresh()
     }
 
@@ -1097,11 +1079,11 @@ final class KeyboardState: ObservableObject {
         playSound(.input)
         reconcileCompositionWithField()
         guard isComposing,
-              let last = composing.convertTargetBeforeCursor.last,
+              let last = composing.textBeforeCursor.last,
               let next = KanaTable.nextVariant(of: last)
         else { return }
-        composing.deleteBackwardFromCursorPosition(count: 1)
-        composing.insertAtCursorPosition(String(next), inputStyle: .direct)
+        composing.deleteBackward()
+        composing.insert(String(next))
         refresh()
     }
 
@@ -1133,7 +1115,7 @@ final class KeyboardState: ObservableObject {
             }
             return
         }
-        composing.deleteBackwardFromCursorPosition(count: 1)
+        composing.deleteBackward()
         if composing.isEmpty {
             showMarkedText("")
             proxy?.unmarkText()
@@ -1246,10 +1228,7 @@ final class KeyboardState: ObservableObject {
     /// Show the selected candidate followed by the remaining hiragana not covered by it as the unconfirmed text
     private func showSelectedCandidate() {
         guard let index = selectedCandidate, candidates.indices.contains(index) else { return }
-        var rest = composing
-        rest.prefixComplete(composingCount: candidates[index].composingCount)
-        let restText = rest.isEmpty ? "" : rest.convertTarget
-        let text = candidates[index].text + restText
+        let text: String = candidates[index].text + composing.text.dropFirst(candidates[index].coveredCount)
         proxy?.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0))
     }
 
@@ -1278,10 +1257,10 @@ final class KeyboardState: ObservableObject {
             proxy?.adjustTextPosition(byCharacterOffset: offset)
             return
         }
-        let moved = composing.moveCursorFromCursorPosition(count: offset)
-        if composing.isAtStartIndex {
+        let moved = composing.moveCursor(by: offset)
+        if composing.isAtStart {
             // Do not shrink until the range becomes empty
-            _ = composing.moveCursorFromCursorPosition(count: -moved)
+            composing.moveCursor(by: -moved)
             return
         }
         if moved != 0 {
@@ -1338,7 +1317,7 @@ final class KeyboardState: ObservableObject {
         Self.converterQueue.sync {
             converter.commit(candidate, learns: learns)
         }
-        composing.prefixComplete(composingCount: candidate.composingCount)
+        composing.removePrefix(candidate.coveredCount)
         if composing.isEmpty {
             finishComposition()
         } else {
@@ -1398,16 +1377,16 @@ final class KeyboardState: ObservableObject {
     /// From there it behaves like the cursor keys: the part before the cursor is the range to convert
     private func followCursorInComposingText() {
         guard isComposing else { return }
-        let current = composing.convertTargetBeforeCursor.count
+        let current = composing.cursor
         let before = proxy?.documentContextBeforeInput ?? ""
         let after = proxy?.documentContextAfterInput ?? ""
         let selected = proxy?.selectedText ?? ""
         noteFieldAroundComposingText(before: before, after: after, selected: selected, current: current)
         guard selectedCandidate == nil, selected.isEmpty else { return }
         guard let position = ComposingCursor.tappedPosition(
-            in: composing.convertTarget, before: before, after: after, current: current
+            in: composing.text, before: before, after: after, current: current
         ) else { return }
-        guard composing.moveCursorFromCursorPosition(count: position - current) != 0 else { return }
+        guard composing.moveCursor(by: position - current) != 0 else { return }
         KeyboardLog.add("入力中の文字の中をタップされたので、カーソルを合わせた（\(current)文字目 → \(position)文字目）")
         refresh()
     }
@@ -1419,11 +1398,11 @@ final class KeyboardState: ObservableObject {
     /// "everything before the cursor, nothing selected" (lengths only, never the text). Only when the way it differs
     /// changes, so ordinary typing adds no lines
     private func noteFieldAroundComposingText(before: String, after: String, selected: String, current: Int) {
-        let characters = Array(composing.convertTarget)
+        let characters = Array(composing.text)
         let count = characters.count
         let head = (0...count).last { before.hasSuffix(String(characters[..<$0])) || $0 == 0 } ?? 0
         let tail = (0...count).last { after.hasPrefix(String(characters[(count - $0)...])) || $0 == 0 } ?? 0
-        let selectedInside = !selected.isEmpty && composing.convertTarget.contains(selected)
+        let selectedInside = !selected.isEmpty && composing.text.contains(selected)
         if head == count, selected.isEmpty, current == count {
             notedFieldDifference = nil
             return
@@ -1446,11 +1425,11 @@ final class KeyboardState: ObservableObject {
         let after = proxy?.documentContextAfterInput
         let selected = proxy?.selectedText
         func length(_ text: String?) -> String { text.map { String($0.count) } ?? "nil" }
-        let target = composing.convertTarget
+        let target = composing.text
         KeyboardLog.add(
             .conversion,
             "PROBE \(when): 前\(length(before))・後\(length(after))・選択\(length(selected))、hasText \(proxy?.hasText ?? false)、"
-                + "入力中\(target.count)（カーソル\(composing.convertTargetBeforeCursor.count)）、"
+                + "入力中\(target.count)（カーソル\(composing.cursor)）、"
                 + "前が入力中の全部で終わる \((before ?? "").hasSuffix(target))、前が入力中を含む \((before ?? "").contains(target))、"
                 + "後が入力中を含む \((after ?? "").contains(target))、選択が入力中と同じ \(selected == target)"
         )
@@ -1463,7 +1442,7 @@ final class KeyboardState: ObservableObject {
             afterLength: (proxy?.documentContextAfterInput ?? "").count,
             selectedLength: (proxy?.selectedText ?? "").count,
             hasText: proxy?.hasText ?? false,
-            composingLength: composing.convertTarget.count
+            composingLength: composing.text.count
         )
     }
 
@@ -1476,8 +1455,8 @@ final class KeyboardState: ObservableObject {
     /// Commit as hiragana without converting
     func commitAsIs() {
         guard isComposing else { return }
-        commitMarkedText(as: composing.convertTarget)
-        notifyCommit(of: composing.convertTarget, chosen: nil)
+        commitMarkedText(as: composing.text)
+        notifyCommit(of: composing.text, chosen: nil)
         finishComposition()
     }
 
@@ -1491,7 +1470,7 @@ final class KeyboardState: ObservableObject {
 
     private func finishComposition() {
         cancelCandidateRequests()
-        composing = ComposingText()
+        composing = ComposingBuffer()
         candidates = []
         isComposing = false
         isCandidatePanelOpen = false
@@ -1515,11 +1494,11 @@ final class KeyboardState: ObservableObject {
     /// Only the part from the start to the cursor is converted. Moving the cursor with the arrow keys changes to the candidates for that range
     private func refresh() {
         isComposing = true
-        let target = composing.prefixToCursorPosition()
-        let text = composing.convertTarget
+        let target = composing.textBeforeCursor
+        let text = composing.text
         // Show the range to convert as selected (when the range is the whole text, just put the cursor at the end)
-        let targetLength = (target.convertTarget as NSString).length
-        let isWhole = composing.isAtEndIndex
+        let targetLength = (target as NSString).length
+        let isWhole = composing.isAtEnd
         proxy?.setMarkedText(
             text,
             selectedRange: isWhole
@@ -1527,18 +1506,15 @@ final class KeyboardState: ObservableObject {
                 : NSRange(location: 0, length: targetLength)
         )
         composingText = text
-        targetText = target.convertTarget
+        targetText = target
         // While the range is being shrunk, do not show prediction candidates.
         // Predictions include readings beyond the range ("感じ" for "かん"), so choosing one would overlap the remaining text ("感じじ")
-        var request = ConversionRequest(prediction: isWhole)
-        request.zenzai = usesZenzai
         // The text before the composing text is given as context (it reads the sentence so far)
         var context = proxy?.documentContextBeforeInput ?? ""
         if context.hasSuffix(text) {
             context.removeLast(text.count)
         }
-        request.leftContext = context
-        requestCandidates(for: target, request: request)
+        requestCandidates(for: ConversionRequest(reading: target, leftContext: context, allowsPrediction: isWhole, usesZenzai: usesZenzai))
     }
 
     // MARK: - Candidate requests
@@ -1547,10 +1523,12 @@ final class KeyboardState: ObservableObject {
     private var requestedGeneration = 0
     private var appliedGeneration = 0
     private let candidateRequests = CandidateRequests()
+    /// The engine that gave `candidates` (nil if it gave none)
+    private var candidatesEngine: EngineDescriptor?
 
     /// Ask the conversion engine for candidates. The keys stay responsive while it works: the result is shown when it
     /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
-    private func requestCandidates(for target: ComposingText, request: ConversionRequest) {
+    private func requestCandidates(for request: ConversionRequest) {
         requestedGeneration += 1
         let generation = requestedGeneration
         candidateRequests.request(generation)
@@ -1560,17 +1538,18 @@ final class KeyboardState: ObservableObject {
             let start = Date()
             let converter = self.converter
             let conversionStart = Date()
-            var results = converter.candidates(for: target, request: request)
-            Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.engineKind)
+            var results = converter.candidates(for: request)
+            let engine = results.isEmpty ? nil : Self.runningEngine
+            Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.runningEngine.id)
             results = Self.suppressedWords.removed(from: results)
             if halfWidth {
-                results = HalfWidthKatakana.adding(to: results, reading: target.convertTarget)
+                results = HalfWidthKatakana.adding(to: results, reading: request.reading)
             }
             let elapsed = Date().timeIntervalSince(start)
             if elapsed > 0.3 {
-                KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(target.convertTarget.count)文字）")
+                KeyboardLog.add("変換に時間がかかった（\(Int(elapsed * 1000))ms、\(request.reading.count)文字）")
             }
-            self.candidateRequests.finish(generation, results)
+            self.candidateRequests.finish(generation, results, engine: engine)
         }
         guard Self.convertsInBackground else {
             Self.converterQueue.sync(execute: work)
@@ -1589,7 +1568,8 @@ final class KeyboardState: ObservableObject {
     private func applyFinishedCandidates() {
         guard let results = candidateRequests.take(requestedGeneration), isComposing else { return }
         appliedGeneration = requestedGeneration
-        candidates = results
+        candidates = results.candidates
+        candidatesEngine = results.engine
         // While the candidate list is open, keep the first candidate selected even after the range changes
         selectedCandidate = isCandidatePanelOpen && !candidates.isEmpty ? 0 : nil
         if selectedCandidate != nil {
@@ -1679,7 +1659,7 @@ enum ComposingCursor {
 private final class CandidateRequests {
     private let lock = NSLock()
     private var latest = 0
-    private var finished: (generation: Int, candidates: [ConversionCandidate])?
+    private var finished: (generation: Int, candidates: [ConversionCandidate], engine: EngineDescriptor?)?
 
     /// Record the newest request (requests older than this are skipped or discarded)
     func request(_ generation: Int) {
@@ -1697,19 +1677,19 @@ private final class CandidateRequests {
         return latest == generation
     }
 
-    func finish(_ generation: Int, _ candidates: [ConversionCandidate]) {
+    func finish(_ generation: Int, _ candidates: [ConversionCandidate], engine: EngineDescriptor?) {
         lock.lock()
         defer { lock.unlock() }
         guard latest == generation else { return }
-        finished = (generation, candidates)
+        finished = (generation, candidates, engine)
     }
 
     /// The result for the given request, once (nil if it has not arrived or was replaced)
-    func take(_ generation: Int) -> [ConversionCandidate]? {
+    func take(_ generation: Int) -> (candidates: [ConversionCandidate], engine: EngineDescriptor?)? {
         lock.lock()
         defer { lock.unlock() }
         guard let finished, finished.generation == generation else { return nil }
         self.finished = nil
-        return finished.candidates
+        return (finished.candidates, finished.engine)
     }
 }

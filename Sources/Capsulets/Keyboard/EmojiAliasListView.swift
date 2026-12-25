@@ -106,9 +106,10 @@ private struct EmojiAliasEditor: View {
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("emoji-alias-name")
                 } header: {
-                    Text("別名")
-                } footer: {
-                    Text("英字・数字と「_」「-」「+」で、\(EmojiAliases.minNameLength)文字以上。大文字は小文字に直します。")
+                    DescribedSectionHeader(
+                        title: "別名",
+                        description: "英字・数字と「_」「-」「+」で、\(EmojiAliases.minNameLength)文字以上。大文字は小文字に直します。"
+                    )
                 }
                 if let error {
                     Section {

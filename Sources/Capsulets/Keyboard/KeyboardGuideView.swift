@@ -14,9 +14,6 @@ struct KeyboardGuideView: View {
     @State private var activeTheme = KeyboardSettings.activeTheme
     @State private var keyStyle = KeyboardSettings.keyStyle
     @State private var wideAlignment = KeyboardSettings.wideAlignment
-    @State private var zenzaiEnabled = KeyboardSettings.zenzaiEnabled
-    @State private var conversionEngine = KeyboardSettings.conversionEngine
-    @State private var mozcToggleTable = KeyboardSettings.mozcToggleTable
     @State private var qwertyWideAlignment = KeyboardSettings.qwertyWideAlignment
     @State private var wideWidth = KeyboardSettings.wideWidth
     @State private var qwertyWideWidth = KeyboardSettings.qwertyWideWidth
@@ -88,28 +85,6 @@ struct KeyboardGuideView: View {
                         SnippetListView()
                     }
                 }
-                // A theme has an accent color of its own
-                if activeTheme == nil {
-                    Section {
-                        Picker("キーボードの色", selection: $accentColor) {
-                            ForEach(KeyboardSettings.accentColorChoices, id: \.hex) { choice in
-                                Label {
-                                    Text(choice.title)
-                                } icon: {
-                                    Image(systemName: "circle.fill")
-                                        .foregroundStyle(Color(hex: choice.hex))
-                                }
-                                .tag(choice.hex)
-                            }
-                        }
-                        .pickerStyle(.navigationLink)
-                    } footer: {
-                        Text("フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色。次にキーボードを出したときから変わります。")
-                    }
-                    .onChange(of: accentColor) { _, color in
-                        KeyboardSettings.accentColor = color
-                    }
-                }
                 Section {
                     KeyStylePicker(selection: $keyStyle, accentHex: shownAccent)
                 }
@@ -117,8 +92,11 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.keyStyle = style
                 }
                 ThemeSection()
-                    // Also when coming back from the themes
-                    .onAppear { activeTheme = KeyboardSettings.activeTheme }
+                    // Also when coming back from the themes, where both are set
+                    .onAppear {
+                        activeTheme = KeyboardSettings.activeTheme
+                        accentColor = KeyboardSettings.accentColor
+                    }
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,
@@ -187,9 +165,10 @@ struct KeyboardGuideView: View {
                             .accessibilityIdentifier("learning-reset-status")
                     }
                 } header: {
-                    Text("変換")
-                } footer: {
-                    Text("単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。")
+                    DescribedSectionHeader(
+                        title: "変換",
+                        description: "単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。"
+                    )
                 }
                 .confirmationDialog("変換の学習を消しますか？", isPresented: $isConfirmingLearningReset, titleVisibility: .visible) {
                     Button("学習を消す", role: .destructive) {
@@ -201,45 +180,7 @@ struct KeyboardGuideView: View {
                 } message: {
                     Text("どの候補を選んだかの記録を消します。登録した単語、定型文、キーボードの設定は消えません。元に戻せません。消えるのは、次にキーボードを開いたときです。")
                 }
-                Section {
-                    Picker("変換エンジン", selection: $conversionEngine) {
-                        ForEach(KeyboardSettings.ConversionEngineKind.available) { kind in
-                            Text(kind.title).tag(kind)
-                        }
-                    }
-                    .accessibilityIdentifier("conversion-engine")
-                } footer: {
-                    Text("かなを漢字に変えるしくみを選びます。登録した単語は、どれでも候補に出ます。次にキーボードを出したときから変わります。")
-                }
-                .onChange(of: conversionEngine) { _, kind in
-                    KeyboardSettings.conversionEngine = kind
-                }
-                // Zenzai: azooKey's own, or ordering Mozc's best conversions (MozcEngine). Syrinx does not use it yet
-                if conversionEngine != .syrinx {
-                    Section {
-                        Toggle("Zenzai（実験）", isOn: $zenzaiEnabled)
-                            .accessibilityIdentifier("zenzai")
-                    } footer: {
-                        Text(conversionEngine == .mozc
-                            ? "文の流れを読む小さな言語モデルで、Mozcが出した上位の候補を並べ替えます（「冷凍食品をかいとう」→「解凍」が先頭に）。Mozcの候補に無いものは出ません。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）"
-                            : "文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。メモリを多く使うので、キーボードが落ちることがあります。変換も少し遅くなります。次にキーボードを出したときから変わります。モデル: zenz-v3-small（Keita Miwa、CC BY-SA 4.0）")
-                    }
-                    .onChange(of: zenzaiEnabled) { _, isOn in
-                        KeyboardSettings.zenzaiEnabled = isOn
-                    }
-                }
-                // The toggle table is Mozc's
-                if conversionEngine == .mozc {
-                    Section {
-                        Toggle("トグル入力の変換表を使う", isOn: $mozcToggleTable)
-                            .accessibilityIdentifier("mozc-toggle-table")
-                    } footer: {
-                        Text("オンにすると、Mozcが打った文字をトグル入力（同じキーを続けて押すと次の文字に進む）の表に通してから変換します。「、、」は「。」、「、、、」は「？」、「ああ」は「い」として変換され、「かかく」から「価格」は出なくなります。キーボードの打ち方は変わりません。")
-                    }
-                    .onChange(of: mozcToggleTable) { _, isOn in
-                        KeyboardSettings.mozcToggleTable = isOn
-                    }
-                }
+                ConversionEngineSection()
                 Section {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
@@ -258,9 +199,10 @@ struct KeyboardGuideView: View {
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("データの引き継ぎ")
-                } footer: {
-                    Text("定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。")
+                    DescribedSectionHeader(
+                        title: "データの引き継ぎ",
+                        description: "定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。"
+                    )
                 }
                 // Rarely used (for troubleshooting), so it sits at the bottom
                 Section {

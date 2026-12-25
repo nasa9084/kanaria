@@ -1,3 +1,4 @@
+import Conversion
 import Foundation
 
 /// How long the engine takes for the candidates of each character typed. Every `batch` conversions, writes a line to the
@@ -5,11 +6,11 @@ import Foundation
 struct ConversionTimes {
     static let batch = 100
 
-    private var engine: KeyboardSettings.ConversionEngineKind?
+    private var engine: EngineID?
     private var times: [TimeInterval] = []
 
     /// The line to log once there is a batch. Times of different engines are not mixed
-    mutating func add(_ time: TimeInterval, engine: KeyboardSettings.ConversionEngineKind) -> String? {
+    mutating func add(_ time: TimeInterval, engine: EngineID) -> String? {
         if engine != self.engine {
             self.engine = engine
             times = []

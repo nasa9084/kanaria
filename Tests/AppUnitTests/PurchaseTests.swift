@@ -34,10 +34,14 @@ final class PurchaseTests: XCTestCase {
         XCTFail("ローカルのApp Storeが20秒たっても商品を返さない（\(last)）")
     }
 
-    /// Reads the purchases until the result shows. What the test session does (buying, refunding) reaches the app's
-    /// StoreKit a moment later, so the first read can still give the state before it
+    /// How long what the test session does (buying, refunding) may take to reach the app's StoreKit. Usually a moment, but
+    /// more than 5 seconds on a busy runner, where the local store itself took 12 to start. The waits end once it is there
+    private static let deliveryTimeout: TimeInterval = 30
+
+    /// Reads the purchases until the result shows: the first read can still give the state before it
     private func refresh(_ store: PurchaseStore, until isDone: () -> Bool) async {
-        for _ in 0..<50 {
+        let start = Date()
+        while Date().timeIntervalSince(start) < Self.deliveryTimeout {
             await store.refresh()
             if isDone() { return }
             try? await Task.sleep(for: .milliseconds(100))
@@ -61,7 +65,8 @@ final class PurchaseTests: XCTestCase {
         // Not store.purchase(): on the iOS 27.2 simulator Product.purchase() never returns, even with disableDialogs
         // (the same as https://developer.apple.com/forums/thread/830493), so the button itself is checked by hand
         _ = try await session.buyProduct(identifier: Self.productID)
-        for _ in 0..<50 where !store.isUnlocked(.springThemes) {
+        let start = Date()
+        while !store.isUnlocked(.springThemes), Date().timeIntervalSince(start) < Self.deliveryTimeout {
             try await Task.sleep(for: .milliseconds(100))
         }
         // Only what was bought

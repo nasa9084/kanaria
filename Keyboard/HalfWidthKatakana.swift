@@ -1,5 +1,5 @@
+import Conversion
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
 
 /// Half-width katakana candidates ("いいはなしだなー" → "ｲｲﾊﾅｼﾀﾞﾅｰ"), added after the engine's candidates whichever engine is used.
 ///
@@ -27,11 +27,7 @@ enum HalfWidthKatakana {
     /// The candidates with the half-width katakana one added (unchanged if the reading has no half-width form)
     static func adding(to candidates: [ConversionCandidate], reading: String) -> [ConversionCandidate] {
         guard let half = convert(reading), !candidates.contains(where: { $0.text == half }) else { return candidates }
-        let candidate = ConversionCandidate(
-            text: half,
-            composingCount: .surfaceCount(reading.count),
-            source: .halfWidthKatakana
-        )
+        let candidate = ConversionCandidate(text: half, coveredCount: reading.count, kind: .added)
         var result = candidates
         let fullWidth = String(String.UnicodeScalarView(reading.unicodeScalars.map(toKatakana)))
         if let index = result.firstIndex(where: { $0.text == fullWidth }) {

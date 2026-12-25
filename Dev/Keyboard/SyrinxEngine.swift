@@ -1,5 +1,5 @@
+import Conversion
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
 import Syrinx
 
 /// Syrinx (https://github.com/nasa9084/syrinx), our own conversion engine, only in Kanaria Dev while it grows.
@@ -13,6 +13,8 @@ final class SyrinxEngine: ConversionEngine {
     static let historyURL = KeyboardState.learningDirectory.appendingPathComponent("syrinxHistory.json")
 
     private let converter: Converter
+    /// Syrinx's candidates behind the last ones given
+    private var issued = IssuedCandidates<Candidate>()
     /// The text before the reading of the last request
     private var context = ""
     private var hasUnsavedLearning = false
@@ -43,26 +45,27 @@ final class SyrinxEngine: ConversionEngine {
         }
     }
 
-    func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
-        let reading = composing.convertTarget
+    func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
+        let reading = request.reading
         context = request.leftContext
         let start = SlowConversions.Usage.now
-        let candidates = converter.candidates(for: reading, after: context, predicts: request.prediction)
+        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction)
         if let line = slowConversions.add(length: reading.count, from: start, to: .now) {
             KeyboardLog.add(line)
         }
+        issued.startRequest()
         return candidates.map { candidate in
             // Syrinx counts UTF-16 units, the keyboard characters
             let covered = String(decoding: reading.utf16.prefix(candidate.readingLength), as: UTF16.self)
             return ConversionCandidate(
-                text: candidate.text, composingCount: .surfaceCount(covered.count), source: .syrinx, reading: candidate.reading
+                text: candidate.text, coveredCount: covered.count, reading: candidate.reading, token: issued.issue(candidate), typed: reading
             )
         }
     }
 
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
         converter.userWords = entries.map {
-            UserWord(reading: UserDictionary.normalizedReading($0.reading), text: $0.word, kind: Self.kind($0.partOfSpeech))
+            UserWord(reading: KanaReading.normalized($0.reading), text: $0.word, kind: Self.kind($0.partOfSpeech))
         }
     }
 
@@ -82,8 +85,8 @@ final class SyrinxEngine: ConversionEngine {
     // MARK: - Learning
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
-        guard learns, case .syrinx = candidate.source, let reading = candidate.reading else { return }
-        converter.learn(candidate.text, for: reading, after: context)
+        guard learns, let candidate = issued.original(of: candidate) else { return }
+        converter.learn(candidate.text, for: candidate.reading, after: context)
         hasUnsavedLearning = true
     }
 
@@ -112,4 +115,8 @@ final class SyrinxEngine: ConversionEngine {
         hasUnsavedLearning = false
         saveQueue.sync { try? FileManager.default.removeItem(at: Self.historyURL) }
     }
+}
+
+extension EngineFactory {
+    static let syrinx = EngineFactory(descriptor: .syrinx) { _ in SyrinxEngine() }
 }
