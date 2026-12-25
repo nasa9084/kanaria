@@ -8,6 +8,7 @@ struct AboutView: View {
     static let copyright = "© 2026 nasa9084"
 
     @Environment(\.dismiss) private var dismiss
+    @State private var tipsSent = TipSection.initialSentCount
 
     /// "1.0 (108)": the version and the build number
     static var versionText: String {
@@ -67,8 +68,9 @@ struct AboutView: View {
                     }
                     .accessibilityIdentifier("about-licenses")
                 }
-                TipSection()
+                TipSection(sentCount: $tipsSent)
             }
+            .scrollsToTipThanks(sentCount: tipsSent)
             .navigationTitle("このアプリについて")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

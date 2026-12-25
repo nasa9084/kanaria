@@ -4,16 +4,17 @@ import SwiftUI
 /// Tips for the developer, at the bottom of the About screen. They say thanks and unlock nothing.
 /// Only here: the app does not ask for them anywhere else, and the keyboard may not (App Review Guidelines 4.4)
 struct TipSection: View {
+    /// How many tips were sent while the screen is open. The thanks show from the first, and the heart bounces for each.
+    /// The screen keeps it, to scroll to the thanks (`scrollsToTipThanks`)
+    @Binding var sentCount: Int
     @Environment(PurchaseStore.self) private var store
     @State private var message: PurchaseMessage?
     @State private var isLoading = false
-    /// How many tips were sent while the screen is open. The thanks show from the first, and the heart bounces for each
-    @State private var sentCount = TipSection.initialSentCount
 
     var body: some View {
         if store.offersTips {
             Section {
-                if sentCount > 0 { TipThanks(sentCount: sentCount) }
+                if sentCount > 0 { TipThanks(sentCount: sentCount).id(TipThanks.scrollID) }
                 if store.tips.isEmpty {
                     if isLoading {
                         Text("商品の情報を取得しています")
@@ -71,7 +72,7 @@ struct TipSection: View {
     }
 
     /// Buying never finishes on the simulator, so the screenshots ask for the thanks (Debug builds only)
-    private static var initialSentCount: Int {
+    static var initialSentCount: Int {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-KanariaTipThanks") { return 1 }
         #endif
@@ -79,9 +80,27 @@ struct TipSection: View {
     }
 }
 
+extension View {
+    /// For the list with the TipSection in it: brings the thanks onto the screen. They go in above the row that was tapped,
+    /// which can be at the bottom edge with no room left for them
+    func scrollsToTipThanks(sentCount: Int) -> some View {
+        ScrollViewReader { scroll in
+            onChange(of: sentCount, initial: true) {
+                guard sentCount > 0 else { return }
+                Task {
+                    // The list has the new row a moment later
+                    try? await Task.sleep(for: .milliseconds(100))
+                    withAnimation { scroll.scrollTo(TipThanks.scrollID, anchor: .center) }
+                }
+            }
+        }
+    }
+}
+
 /// The thanks for a tip, at the top of the section, right above what was tapped. Not an alert: the App Store has just shown
 /// its own, and there is nothing to choose in this one
 private struct TipThanks: View {
+    static let scrollID = "tip-thanks"
     static let title = "ありがとうございます！"
     static let text = "応援を受け取りました！これからの開発の励みにします！"
 

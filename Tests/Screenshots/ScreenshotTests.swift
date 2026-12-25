@@ -130,9 +130,10 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 30), "(i) ボタンが出ない")
         about.tap()
         let thanks = element("tip-thanks")
-        for _ in 0..<4 where !(thanks.exists && thanks.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(thanks.exists, "お礼が出ない")
-        sleep(1)
+        // Without swiping: the screen brings them into view by itself
+        XCTAssertTrue(thanks.waitForExistence(timeout: 15), "お礼が出ない")
+        sleep(2)
+        XCTAssertTrue(app.frame.contains(thanks.frame), "お礼が画面からはみ出している")
         snapshot("thanks-settings")
         app.terminate()
         app.launchArguments = arguments
