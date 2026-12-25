@@ -16,7 +16,8 @@ only() {
 }
 only 'KanaKanjiConverterModule[A-Za-z]*' 'Keyboard/AzooKey[A-Za-z]*\.swift'
 only 'KanariaMozc' 'Keyboard/MozcEngine\.swift'
-only 'Syrinx' 'Keyboard/SyrinxEngine\.swift'
+# Also Kanaria Dev's screen for looking up its candidates, and its test
+only 'Syrinx' 'Keyboard/Syrinx(Engine|Conversion)\.swift|Dev/App/SyrinxLookup\.swift|Tests/AppUnitTests/SyrinxLookupTests\.swift'
 
 imports=$(grep -rhE '^ *(@[A-Za-z_]+ +)*import ' Packages/Conversion/Sources | grep -vxE 'import Foundation' || true)
 if [ -n "$imports" ]; then
