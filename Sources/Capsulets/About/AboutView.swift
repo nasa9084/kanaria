@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// General information about the app: logo, name, version, copyright, and links to the privacy policy, the feedback form and licenses.
+/// General information about the app: logo, name, version, copyright, what changed in each version, and links to the privacy policy, the feedback form and licenses.
 /// Opened from the (i) button on the keyboard screen
 struct AboutView: View {
     static let privacyPolicyURL = URL(string: "https://privacy.web-apps.tech/#kanaria")!
@@ -39,6 +39,10 @@ struct AboutView: View {
                     .listRowBackground(Color.clear)
                 }
                 Section {
+                    NavigationLink("更新履歴") {
+                        ChangelogView()
+                    }
+                    .accessibilityIdentifier("about-changelog")
                     Link(destination: Self.privacyPolicyURL) {
                         HStack {
                             Text("プライバシーポリシー")
@@ -63,6 +67,7 @@ struct AboutView: View {
                     }
                     .accessibilityIdentifier("about-licenses")
                 }
+                TipSection()
             }
             .navigationTitle("このアプリについて")
             .navigationBarTitleDisplayMode(.inline)

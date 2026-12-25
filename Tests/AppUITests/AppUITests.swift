@@ -935,6 +935,9 @@ final class AboutUITests: AppUITestCase {
         assertExists(element("about-privacy-policy"), "プライバシーポリシーのリンクがない")
         assertExists(element("about-feedback"), "ご意見・不具合を送るリンクがない")
 
+        scrollTo(element("about-tips"))
+        assertExists(element("about-tips"), "開発を応援する欄がない")
+        scrollTo(element("about-licenses"))
         element("about-licenses").tap()
         let engine = element("license-AzooKeyKanaKanjiConverter")
         assertExists(engine, "ライセンスの一覧に変換エンジンがない")
@@ -942,6 +945,18 @@ final class AboutUITests: AppUITestCase {
         let text = element("license-text")
         assertExists(text, "ライセンスの本文が出ない")
         XCTAssertTrue(text.label.contains("MIT License"), "本文が違う")
+    }
+
+    func testChangelogListsVersions() {
+        launch("keyboard")
+        element("about").tap()
+        let changelog = element("about-changelog")
+        assertExists(changelog, "更新履歴の行がない")
+        changelog.tap()
+        assertExists(app.navigationBars["更新履歴"], "更新履歴の画面が出ない")
+        // The oldest version is at the bottom
+        scrollTo(element("changelog-1.0"))
+        assertExists(element("changelog-1.0"), "1.0の更新内容がない")
     }
 }
 

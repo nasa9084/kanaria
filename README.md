@@ -1,6 +1,6 @@
 # Kanaria
 
-自作の日本語入力キーボード（iOS）。フリックと QWERTY、定型文、ユーザー辞書、絵文字。かな漢字変換は [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) を使う。
+自作の日本語入力キーボード（iOS）。フリックと QWERTY、定型文、ユーザー辞書、絵文字。かな漢字変換エンジンは、[Syrinx](https://github.com/nasa9084/syrinx)、[azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter)、[Mozc](https://github.com/google/mozc)から設定で選ぶ。
 
 アプリ（`KeyboardApp`）は使い方・試し打ち・設定・定型文・単語の登録・ログの画面で、キーボード本体は拡張機能（`KeyboardAppExtension`）。
 
@@ -27,14 +27,17 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェスト（`Info.plist` は XcodeGen が作る）
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
 - `mozc/` — 変換エンジンのMozcのビルド、`zenz/` — Zenzaiのモデルで候補に点数を付ける部品（llama.cpp）のビルド
-- `Packages/Conversion/` — キーボードと変換エンジンの間の型（入力中の文字、変換の依頼、候補、エンジンのプロトコル、ユーザー辞書の語）。何にも依存しない。各エンジンの型を使うのは`Keyboard/AzooKey*.swift`、`Keyboard/MozcEngine.swift`、`Dev/Keyboard/SyrinxEngine.swift`だけ
+- `Packages/Conversion/` — キーボードと変換エンジンの間の型（入力中の文字、変換の依頼、候補、エンジンのプロトコル、ユーザー辞書の語）。何にも依存しない。各エンジンの型を使うのは`Keyboard/AzooKey*.swift`、`Keyboard/MozcEngine.swift`、`Keyboard/SyrinxEngine.swift`だけ
   - エンジンを足すときは、`ConversionEngines.swift`に設定画面へ出す内容（`EngineDescriptor`）、`Keyboard/EngineFactory.swift`に作り方（`EngineFactory`）を足す。`KeyboardState`と設定画面は変えなくてよい
+  - はじめの変換エンジンは、1.5以降に使い始めた人はSyrinx、それより前から使っていて選んだことがない人はazooKey。見分け方は`Shared/Keyboard/DefaultEngine.swift`
+  - Syrinxを更新するときは、`project.yml`の`revision`と`.github/scripts/fetch-syrinx-dictionary.sh`の辞書をそろえて変える（辞書の形式の版が合わないと読めず、azooKeyで動く）
 - `Packages/Zenz/` — `zenz/`をSwiftから使うパッケージ。変換エンジンには依存しない
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル、`Sources/Capsulets/Purchase/` — アプリ内課金。フォルダ名は分ける前（Capsulets）のまま
 - `Dev/`・`Apps/KanariaDev/` — 開発版の別アプリ「Kanaria Dev」だけに入るコード（`docs/kanaria-dev.md`）
 - `Tests/` — テスト（`docs/testing.md`）
 - `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き、`docs/distribution.md` — 自分でビルドして TestFlight・App Store に出す手順
+- `CHANGELOG.md` — バージョンごとの更新内容。アプリの「更新履歴」の画面にそのまま出る（書き方は `docs/distribution.md`）
 - `website/` — サポートページ（https://kanaria.web-apps.tech/、`pages.yml` で公開）
 
 ## CI

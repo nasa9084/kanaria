@@ -7,7 +7,7 @@ options:
     iOS: "17.0"
 settings:
   base:
-    MARKETING_VERSION: "1.4"
+    MARKETING_VERSION: "1.5"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
     SWIFT_VERSION: "5.0"
@@ -35,10 +35,10 @@ packages:
   # Zenzai for the engines without their own (Mozc): zenz with a llama.cpp apart from azooKey's (zenz/)
   Zenz:
     path: Packages/Zenz
-  # Our own conversion engine, only in Kanaria Dev. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
+  # Our own conversion engine. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
   Syrinx:
     url: https://github.com/nasa9084/syrinx
-    revision: 27c80add1b9675bbb1aa6d20a74f926d8535504a
+    revision: d58a90430f7823308f320630aa0ecf23dbeb2ce6
 # What Kanaria and Kanaria Dev have in common. A change here reaches both
 targetTemplates:
   # The app: try-typing, settings, snippets, user dictionary, log
@@ -50,6 +50,9 @@ targetTemplates:
         buildPhase: resources
       # LINE Seed JP (SIL OFL 1.1) for the app's screens, with its license text. Not in the keyboard extension
       - path: Resources/Fonts
+        buildPhase: resources
+      # What changed in each version, shown in the app
+      - path: CHANGELOG.md
         buildPhase: resources
       - Sources/Capsulets/Keyboard
       - Sources/Capsulets/Common
@@ -100,11 +103,15 @@ targetTemplates:
       # Mozc's conversion data (.github/scripts/fetch-mozc.sh)
       - path: Vendor/Mozc/mozc.data
         buildPhase: resources
+      # Syrinx's dictionary (.github/scripts/fetch-syrinx-dictionary.sh)
+      - path: Vendor/Syrinx/mozc.syrinxdict
+        buildPhase: resources
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
       - package: Conversion
       - package: Zenz
+      - package: Syrinx
       # Mozc, a conversion engine to choose instead of azooKey (a static library with a C interface; mozc/)
       - framework: Vendor/Mozc/KanariaMozc.xcframework
         embed: false
@@ -177,10 +184,6 @@ targets:
     sources:
       - Dev/Keyboard
       - Dev/Shared
-      - path: Vendor/Syrinx/mozc.syrinxdict
-        buildPhase: resources
-    dependencies:
-      - package: Syrinx
     info:
       path: Apps/KanariaDevExtension/Info.plist
       properties:
@@ -262,6 +265,8 @@ targets:
     platform: iOS
     sources:
       - Sources/Capsulets
+      - path: CHANGELOG.md
+        buildPhase: resources
       - Shared
       # Kanaria Dev's own screens and logic are tested here too
       - Dev/App

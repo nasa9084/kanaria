@@ -1,15 +1,12 @@
 import Conversion
 import Foundation
 
-/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed and our own conversion engine (Syrinx)
+/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed
 final class DevKeyboardViewController: KeyboardViewController {
     private static let recorder = InputRecordStore.own.map { InputRecorder(store: $0) }
 
     override func viewDidLoad() {
         KeyboardState.conversionObserver = Self.recorder
-        // Set, not appended: the process can make the controller more than once
-        ConversionEngines.available = [.azooKey, .mozc, .syrinx]
-        EngineFactory.available = [.azooKey, .mozc, .syrinx]
         super.viewDidLoad()
     }
 }
