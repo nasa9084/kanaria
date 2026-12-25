@@ -130,7 +130,7 @@ run_group() {
     allowance=360
   fi
   local scheme=("${common[@]}")
-  if [ "$name" = ui-app-launch ]; then scheme=("${keyboard_app[@]}"); fi
+  case "$name" in ui-app-launch*) scheme=("${keyboard_app[@]}") ;; esac
   case "$name" in ui-extension-e2e*) scheme=("${extension_e2e[@]}") ;; esac
   xcodebuild test-without-building "${scheme[@]}" "${only[@]}" ${retry[@]+"${retry[@]}"} \
     -parallel-testing-enabled NO \
@@ -251,7 +251,7 @@ terminate_test_apps() {
   xcrun simctl terminate "$UDID" tech.web-apps.kanaria.tests.AppTestHost >/dev/null 2>&1 || true
 }
 
-# Run one UI test class (or a few) in its own xcodebuild, and if it fails, once more.
+# Run one UI test class (or a few, or a suite with the real app) in its own xcodebuild, and if it fails, once more.
 # -retry-tests-on-failure does not help when a test hangs: after the time allowance xcodebuild restarts the runner
 # and goes on with the next test, and the retry of the hung test is never run ("Executed 0 tests"). A real failure fails both times
 run_ui_group() {
@@ -260,6 +260,8 @@ run_ui_group() {
   if run_group "ui-$name" "$@"; then return 0; fi
   summary "  - $name をもう 1 回動かす"
   terminate_test_apps
+  # Also restarts the simulator, which may be why it stalled
+  case "$name" in extension-e2e*) enable_extension_keyboard || return 1 ;; esac
   run_group "ui-$name-again" "$@"
 }
 
@@ -294,7 +296,7 @@ for suite in ${ui[@]+"${ui[@]}"}; do
       run_ui_group smoke-app smoke-app || status=1
       ;;
     KeyboardUITests/* | AppUITests/*) run_ui_group "${suite#*/}" "class:$suite" || status=1 ;;
-    *) run_group "ui-$suite" "$suite" || status=1 ;;
+    *) run_ui_group "$suite" "$suite" || status=1 ;;
   esac
   case "$suite" in extension-e2e*) dump_extension_diagnostics "$suite" ;; esac
 done

@@ -67,10 +67,15 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 - `keyboard-ui` と `app-ui` は、さらにテストのクラスごとに別の `xcodebuild` で動かし、失敗したクラスだけもう 1 回動かす。
   シミュレータが固まってテストが時間切れになると、xcodebuild はその回の残りのテストを動かさずに終わる（再試行もされない）ため
 - `smoke` も、キーボードの UI テストとアプリ本体の UI テストを別々の `xcodebuild` で動かし（間でテスト用アプリを終わらせる）、失敗した方だけもう 1 回動かす
+- `app-launch` と `extension-e2e` も、失敗したらスイートごともう 1 回動かす（`extension-e2e` はシミュレータを起動し直してから）。
+  混んだマシンでは、画面の読み取りが 30 秒 × 3 回とも返ってこず `Timed out while evaluating UI query` で落ちることがある（拡張機能を使わない `app-ui` でも起きる）
 - UI テストは、失敗したものだけもう 1 回動かす（シミュレータがまれにアプリを起動できないため）。2 回とも失敗したら失敗になる。もう 1 回で通ったテストはログの `Test Case ... failed` で分かる
   - ただし、テストが固まって時間切れになったときは、`xcodebuild` の再試行（`-retry-tests-on-failure`）は動かない。上の「`xcodebuild` ごともう 1 回」で拾う
 - UI テストでアプリを起動する前に、前のアプリが終わりきるのを待つ（終わりきる前に起動すると、起動が固まって `does not have a process ID` で失敗することがあった）
+- 毎晩の実行と手動の `all` は、5 つのジョブに分ける（同時に使える Mac は 5 台まで。短いスイートは同じジョブで続けて動かす）
 - 毎晩の実行が失敗すると、Actions に失敗した実行として残る
+- GitHub の Mac が足りないと、ジョブは始まらないまま取り消される（`The job was not acquired by Runner of type hosted`）。
+  `Test` と `Build` では、`retry.yml` がそのジョブを動かし直す（合わせて 5 回まで。同じブランチに新しい実行があるとき、手で動かしたとき、`testflight.yml` は動かし直さない）
 - リポジトリの変数 `UI_TESTS_ON_PUSH` を `false` にすると、PR と push では `smoke` も止まり `unit` だけになる
 - 失敗したときは、実行の Artifacts の `test-results` に `.xcresult` が入っている
 

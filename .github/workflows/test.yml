@@ -4,9 +4,9 @@ name: Test
 # - PRs and pushes to main: unit tests and a few of the UI tests (smoke). This is all you wait for
 #   Setting the repository variable UI_TESTS_ON_PUSH to false stops smoke too
 #   (Settings → Secrets and variables → Actions → Variables)
-# - Every night at 2:23 (Japan time): all tests. Each suite runs concurrently in its own job (if one fails, the others still run to the end).
+# - Every night at 2:23 (Japan time): all tests. The suites are spread over 5 concurrent jobs, as many Macs as we can have at once (if one fails, the others still run to the end).
 #   On failure, this workflow run is left as failed
-# - Manual (Actions → Test → Run workflow): choose which suites to run. Choosing all gives one job per suite, same as the nightly run
+# - Manual (Actions → Test → Run workflow): choose which suites to run. Choosing all gives the same jobs as the nightly run
 on:
   push:
     branches: [main]
@@ -54,8 +54,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Nightly and manual all use one job per suite. Otherwise, one job runs the chosen suites together
-        suites: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suites == 'all')) && '["unit","keyboard-ui","app-ui","app-launch","extension-e2e-touch","extension-e2e-flick","extension-e2e-dictionary","extension-e2e-cursor"]' || format('["{0}"]', github.event_name == 'workflow_dispatch' && inputs.suites || vars.UI_TESTS_ON_PUSH == 'false' && 'unit' || 'unit smoke')) }}
+        # Nightly and manual all: 5 jobs, the most Macs GitHub gives us at once. The short suites share a job. Otherwise, one job runs the chosen suites together
+        suites: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suites == 'all')) && '["keyboard-ui","app-ui","unit app-launch","extension-e2e-touch extension-e2e-cursor","extension-e2e-flick extension-e2e-dictionary"]' || format('["{0}"]', github.event_name == 'workflow_dispatch' && inputs.suites || vars.UI_TESTS_ON_PUSH == 'false' && 'unit' || 'unit smoke')) }}
     # Tests use no secrets and no write permission (the same thing runs for PRs from forks)
     permissions:
       contents: read
