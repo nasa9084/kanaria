@@ -35,6 +35,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Dev/`・`Apps/KanariaDev/` — 開発版の別アプリ「Kanaria Dev」だけに入るコード（`docs/kanaria-dev.md`）
 - `Tests/` — テスト（`docs/testing.md`）
 - `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き、`docs/distribution.md` — 自分でビルドして TestFlight・App Store に出す手順
+- `CHANGELOG.md` — バージョンごとの更新内容。アプリの「更新履歴」の画面にそのまま出る（書き方は `docs/distribution.md`）
 - `website/` — サポートページ（https://kanaria.web-apps.tech/、`pages.yml` で公開）
 
 ## CI
