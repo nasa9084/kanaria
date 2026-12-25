@@ -99,12 +99,29 @@ if [ "$wants_e2e" = true ]; then
   summary "- Kanaria（キーボード拡張機能入り）のビルド: $((SECONDS - t)) 秒"
 fi
 
+# Start the simulator without the services of iOS that the tests do not need. launchd of the simulator reads this file at every boot
+# (it is what `simctl spawn launchctl disable` writes)
+turn_off_services() {
+  local dir="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$UDID"
+  local label
+  mkdir -p "$dir"
+  {
+    echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
+    grep -E '^com\.' .github/scripts/simulator-services-off.txt | while read -r label; do echo "<key>$label</key><true/>"; done
+    echo '</dict></plist>'
+  } > "$dir/disabled.plist"
+  plutil -lint "$dir/disabled.plist"
+}
+turn_off_services
+
 # Boot the simulator after the build finishes. The first boot uses up the machine for a few minutes,
 # and booting during the build stretched it from 2 to 18 minutes (the total wait is the same either way)
 t=$SECONDS
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 summary "- シミュレータの起動: $((SECONDS - t)) 秒"
+# Only slower if this stops working in another iOS, so say it in the summary instead of failing
+summary "- 止めたiOSのサービス: $(xcrun simctl spawn "$UDID" launchctl print-disabled system 2>/dev/null | grep -cE '=> (disabled|true)' || true) 個"
 # Run unit tests and UI tests in separate xcodebuild invocations. Running them back to back in one go sometimes failed the first launch:
 # the UI test tried to launch the same app while the test app that hosted the unit tests had not fully exited yet
 run_group() {
@@ -134,6 +151,7 @@ run_group() {
   case "$name" in ui-extension-e2e*) scheme=("${extension_e2e[@]}") ;; esac
   xcodebuild test-without-building "${scheme[@]}" "${only[@]}" ${retry[@]+"${retry[@]}"} \
     -parallel-testing-enabled NO \
+    -collect-test-diagnostics never \
     -test-timeouts-enabled YES -default-test-execution-time-allowance "$allowance" \
     -resultBundlePath "build/$name.xcresult" 2>&1 | quiet | tee "build/$name.log" || result=$?
   if [ "$result" -eq 0 ]; then
