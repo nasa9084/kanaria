@@ -1,7 +1,7 @@
 import Foundation
 
 // Generated from the license files of the dependencies (AzooKeyKanaKanjiConverter 0.11.2 and what it brings in,
-// and Mozc (mozc/MOZC_COMMIT) with protobuf and abseil)
+// Mozc (mozc/MOZC_COMMIT) with protobuf and abseil, and Syrinx with its dictionary (LICENSE-dictionary.txt in its release))
 // and of the bundled font (LINE Seed JP, Resources/Fonts).
 // When a dependency is added or updated, update this list and the texts.
 
@@ -19,6 +19,53 @@ struct OpenSourceComponent: Identifiable, Hashable {
 
 enum OpenSourceLicenses {
     static let components: [OpenSourceComponent] = [
+        OpenSourceComponent(
+            name: "Syrinx",
+            url: "https://github.com/nasa9084/syrinx",
+            purpose: "かな漢字変換エンジン",
+            licenseName: "MIT License",
+            licenseText: #"""
+MIT License
+
+Copyright (c) 2026 nasa9084
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""#
+        ),
+        OpenSourceComponent(
+            name: "Syrinxの辞書",
+            url: "https://github.com/nasa9084/syrinx/releases",
+            purpose: "Syrinxが変換に使う辞書",
+            licenseName: "Mozcの辞書の条件（語の組み合わせの重みはCC BY-SA 4.0などの文章から学習）",
+            licenseText: #"""
+Mozc（https://github.com/google/mozc）のデータから作った辞書です。ライセンスの全文は、この一覧の「Mozc」にあります。
+
+語の組み合わせの重みは、次の文章から学習しました。文章そのものは入っていません。
+
+- Tatoeba（https://tatoeba.org）: CC BY 2.0 FR
+  https://creativecommons.org/licenses/by/2.0/fr/
+- 日本語版ウィキペディア（https://ja.wikipedia.org）: CC BY-SA 4.0
+  https://creativecommons.org/licenses/by-sa/4.0/
+- JESC, the Japanese-English Subtitle Corpus（https://nlp.stanford.edu/projects/jesc/）: CC BY-SA 4.0
+  https://creativecommons.org/licenses/by-sa/4.0/
+"""#
+        ),
         OpenSourceComponent(
             name: "AzooKeyKanaKanjiConverter",
             url: "https://github.com/azooKey/AzooKeyKanaKanjiConverter",
@@ -1046,7 +1093,7 @@ SPDX-License-Identifier: Unicode-3.0
         OpenSourceComponent(
             name: "Mozc",
             url: "https://github.com/google/mozc",
-            purpose: "かな漢字変換エンジン（設定で選んだとき）と、その辞書（IPAdic・ICOT・沖縄辞書を含む）",
+            purpose: "かな漢字変換エンジン（設定で選んだとき）と、その辞書（IPAdic・ICOT・沖縄辞書を含む。Syrinxの辞書の元データ）",
             licenseName: "BSD 3-Clause License（辞書はIPAdic・ICOTの条件）",
             licenseText: #"""
 Copyright 2010-2018, Google Inc.

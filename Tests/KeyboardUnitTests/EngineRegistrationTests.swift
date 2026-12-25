@@ -14,8 +14,8 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         let engine = MockEngine()
         self.engine = engine
         KeyboardSettings.setEngineOption(option, true)
-        ConversionEngines.available = [.azooKey, .mozc, descriptor]
-        EngineFactory.available = [.azooKey, .mozc, EngineFactory(descriptor: descriptor) { [unowned self] settings in
+        ConversionEngines.available = [.syrinx, .azooKey, .mozc, descriptor]
+        EngineFactory.available = [.syrinx, .azooKey, .mozc, EngineFactory(descriptor: descriptor) { [unowned self] settings in
             settingsWhenMade = settings
             return engine
         }]
@@ -27,8 +27,8 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         state.commitAsIs()
         KeyboardSettings.setEngineOption(option, false)
         KeyboardSettings.conversionEngine = .azooKey
-        ConversionEngines.available = [.azooKey, .mozc]
-        EngineFactory.available = [.azooKey, .mozc]
+        ConversionEngines.available = [.syrinx, .azooKey, .mozc]
+        EngineFactory.available = [.syrinx, .azooKey, .mozc]
         state.reloadSettings()
         try await super.tearDown()
     }
@@ -78,10 +78,10 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
 
     /// One that cannot start, and one this app does not have
     func testFallsBackToAzooKey() {
-        EngineFactory.available = [.azooKey, .mozc, EngineFactory(descriptor: descriptor) { _ in nil }]
+        EngineFactory.available = [.syrinx, .azooKey, .mozc, EngineFactory(descriptor: descriptor) { _ in nil }]
         type("かんじ")
         XCTAssertTrue(state.candidates.contains { $0.text == "漢字" })
-        ConversionEngines.available = [.azooKey, .mozc]
+        ConversionEngines.available = [.syrinx, .azooKey, .mozc]
         XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
     }
 }

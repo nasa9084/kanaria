@@ -255,11 +255,22 @@ enum KeyboardSettings {
 
     private static let conversionEngineKey = "conversionEngine"
 
-    /// Which engine converts (azooKey unless another was chosen). Takes effect the next time the keyboard appears.
-    /// An engine this app does not have can be stored (settings copied from Kanaria Dev): azooKey then
+    /// Which engine converts. Takes effect the next time the keyboard appears.
+    /// Unless one was chosen, it is what the keyboard decided on (DefaultEngine).
+    /// An engine this app does not have can be stored (settings from a newer version): azooKey then
     static var conversionEngine: EngineID {
-        get { ConversionEngines.descriptor(EngineID(rawValue: storage.defaults.string(forKey: storage.key(conversionEngineKey)) ?? "")).id }
+        get {
+            let id = storage.string(conversionEngineKey) ?? UserDefaults.standard.string(forKey: DefaultEngine.decidedKey) ?? ""
+            return ConversionEngines.descriptor(EngineID(rawValue: id)).id
+        }
         set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
+    }
+
+    static var hasChosenEngine: Bool { storage.string(conversionEngineKey) != nil }
+
+    /// Whether anything of the keyboard is stored: a setting, a snippet, a registered word
+    static var hasAny: Bool {
+        storage.defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix(storage.key("")) }
     }
 
     /// The settings only this engine has

@@ -17,6 +17,8 @@ final class KeyboardLifecycleTests: XCTestCase {
     }()
 
     override func setUp() async throws {
+        // Otherwise the keyboard decides on one here, and later tests would run with it (DefaultEngine)
+        KeyboardSettings.conversionEngine = .azooKey
         _ = Self.keepAlive
     }
 

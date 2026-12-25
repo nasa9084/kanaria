@@ -52,14 +52,9 @@
 
 「直後」は確定から60秒以内で、カーソルの前がその文字で終わっている間。1回消すごとに1行増えるので、いちばん大きい`deleted`を見る。
 
-## 変換エンジンSyrinx
+## 変換の速さ
 
-自前の変換エンジン[Syrinx](https://github.com/nasa9084/syrinx)を、設定の「変換エンジン」で選べる。予測と学習があり、Zenzaiはまだない。選べるのは開発版だけで、Kanariaには入れない。
-
-- つなぎ目は`Dev/Keyboard/SyrinxEngine.swift`。開発版が`ConversionEngines.available`（設定画面）と`EngineFactory.available`（キーボード）に登録する
-- 学習は、azooKeyの学習と同じフォルダの`syrinxHistory.json`に保存する。学習の消去とコピーでも一緒に扱う
-- 更新するときは、`project.yml`の`revision`と`.github/scripts/fetch-syrinx-dictionary.sh`の辞書をそろえて変える（辞書の形式の版が合わないと読めず、azooKeyで動く）
-- 速さとメモリは「キーボードのログ」で見る。どのエンジンでも、変換100回ごとに中央値・95%・最大の時間を1行書く（行の頭にメモリの使用量が付く）。Syrinxでは、そのうち遅かった5回の読みの文字数、CPU時間、ストレージからの読み込みとページフォールトの回数、前の変換からの間隔も書く
+どの変換エンジンでも、変換100回ごとに中央値・95%・最大の時間を「キーボードのログ」に1行書く。行の頭にメモリの使用量が付く。
 
 ## TestFlightに出す
 

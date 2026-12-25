@@ -2,10 +2,9 @@ import Conversion
 
 /// The conversion engines to choose from in the settings. Another one is added here, with an EngineFactory for the keyboard
 enum ConversionEngines {
-    /// The engines this app has. Kanaria Dev adds its own when it starts, in the app and in the keyboard
-    static var available: [EngineDescriptor] = [.azooKey, .mozc]
+    static var available: [EngineDescriptor] = [.syrinx, .azooKey, .mozc]
 
-    /// Used unless another was chosen, and when the chosen one cannot start
+    /// Used when the chosen one cannot start, and while none is chosen or decided on (DefaultEngine)
     static let standard = EngineDescriptor.azooKey
 
     /// The engine with the ID, or the standard one if this app does not have it
@@ -15,11 +14,15 @@ enum ConversionEngines {
 }
 
 extension EngineID {
+    static let syrinx = EngineID(rawValue: "syrinx")
     static let azooKey = EngineID(rawValue: "azooKey")
     static let mozc = EngineID(rawValue: "mozc")
 }
 
 extension EngineDescriptor {
+    /// Our own engine. It does not use Zenzai yet
+    static let syrinx = EngineDescriptor(id: .syrinx, name: "Syrinx")
+
     static let azooKey = EngineDescriptor(
         id: .azooKey, name: "azooKey",
         zenzaiDescription: "文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Download the dictionary of Syrinx (our own conversion engine, only in Kanaria Dev) into Vendor/Syrinx.
+# Download the dictionary of Syrinx (our own conversion engine) into Vendor/Syrinx.
 # Pinned to a release of https://github.com/nasa9084/syrinx and checked against its SHA-256. The format version in the tag
 # must be the one the Syrinx package reads (its revision is in project.yml), so change the two together.
 set -euo pipefail

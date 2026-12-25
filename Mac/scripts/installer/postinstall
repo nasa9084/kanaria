@@ -1,0 +1,10 @@
+#!/bin/bash
+# Runs as root after the files are in place
+app="/Library/Input Methods/Kanaria.app"
+user=$(stat -f %Su /dev/console)
+# Nobody is logged in: the input method shows up at the next login
+[ -n "$user" ] && [ "$user" != root ] && [ "$user" != loginwindow ] || exit 0
+# The one that runs is the old version. The system starts the new one at the next key
+killall KanariaInputMethod 2>/dev/null
+launchctl asuser "$(id -u "$user")" sudo -u "$user" "$app/Contents/MacOS/KanariaInputMethod" --register
+exit 0
