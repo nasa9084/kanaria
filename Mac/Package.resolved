@@ -1,0 +1,14 @@
+{
+  "originHash" : "af08b809b23a215d6e4bfc29c0240708ef2dd9e3e24f3325adf90441ad3a89dd",
+  "pins" : [
+    {
+      "identity" : "syrinx",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/nasa9084/syrinx",
+      "state" : {
+        "revision" : "ccb075d784fb6b61e3554546ec763942db609a6e"
+      }
+    }
+  ],
+  "version" : 3
+}

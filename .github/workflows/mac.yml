@@ -1,0 +1,92 @@
+name: Mac
+
+# Kanaria for the Mac (Mac/): test it, build the installer, and type with the installed input method
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "Mac/**"
+      - "Packages/Conversion/**"
+      - ".github/scripts/fetch-syrinx-dictionary.sh"
+      - ".github/workflows/mac.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+# Grant no permissions by default
+permissions: {}
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Test, build and type
+    runs-on: macos-26
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the dictionary
+        run: .github/scripts/fetch-syrinx-dictionary.sh
+
+      - name: Test
+        run: swift test --package-path Mac
+
+      - name: Build the installer
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: Mac/scripts/build-app.sh --pkg
+
+      # Not signed by a known developer: macOS asks before opening it
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Kanaria-mac
+          path: Mac/build/*.pkg
+
+      - name: Install
+        run: |
+          sudo installer -pkg Mac/build/*.pkg -target /
+          codesign --display --entitlements - "/Library/Input Methods/Kanaria.app"
+
+      - name: Type
+        run: |
+          # The runner starts with it open, in front
+          killall "System Settings" || true
+          Mac/scripts/check-typing.sh
+
+      # The input method runs since it typed
+      - name: Open the settings
+        run: |
+          process=$(pgrep -x KanariaInputMethod)
+          open "/Library/Input Methods/Kanaria.app"
+          sleep 4
+          screencapture -x Mac/build/screenshots/4-settings.png
+          # The other tabs, for the pictures only: where they are on the runner's screen
+          osascript -e 'tell application "System Events" to click at {478, 112}' || true
+          sleep 2
+          screencapture -x Mac/build/screenshots/5-words.png
+          osascript -e 'tell application "System Events" to click at {582, 112}' || true
+          sleep 2
+          screencapture -x Mac/build/screenshots/6-about.png
+          [ "$(pgrep -x KanariaInputMethod)" = "$process" ]
+
+      - name: What the system says
+        if: failure()
+        run: |
+          defaults read com.apple.HIToolbox || true
+          pgrep -lf KanariaInputMethod || true
+          ls ~/Library/Logs/DiagnosticReports || true
+          log show --last 5m --style compact --predicate '(process == "KanariaInputMethod" OR process BEGINSWITH "TextInput" OR eventMessage CONTAINS "inputmethod.Kanaria") AND NOT process BEGINSWITH "ne" AND process != "lsd"' | tail -100
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots
+          path: Mac/build/screenshots
+          if-no-files-found: ignore
