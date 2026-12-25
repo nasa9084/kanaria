@@ -26,8 +26,10 @@ on:
 permissions: {}
 
 concurrency:
-  # Upload one at a time (so runs do not compete for the same build number)
-  group: testflight
+  # Upload one build of an app at a time, so that an older one never goes after a newer one. The two apps do not wait for each
+  # other: with one group, both waited while GitHub had no Mac for the first, and only one run of a group can wait
+  # (each run has its own build number)
+  group: testflight-${{ inputs.app }}
   cancel-in-progress: false
 
 env:
