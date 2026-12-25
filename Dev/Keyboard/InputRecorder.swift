@@ -1,7 +1,7 @@
 import Conversion
 import Foundation
 
-/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed
+/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed, and a copy of what Syrinx learned for the app
 final class DevKeyboardViewController: KeyboardViewController {
     private static let recorder = InputRecordStore.own.map { InputRecorder(store: $0) }
 
@@ -9,6 +9,21 @@ final class DevKeyboardViewController: KeyboardViewController {
         KeyboardState.conversionObserver = Self.recorder
         super.viewDidLoad()
     }
+
+    override func viewWillAppear(_ animated: Bool) {
+        // Clears or replaces the learning, if the app asked for it
+        super.viewWillAppear(animated)
+        guard hasFullAccess, let copy = SyrinxLearningCopy.own else { return }
+        Self.copyQueue.async {
+            do {
+                try copy.update(from: SyrinxEngine.historyURL)
+            } catch {
+                KeyboardLog.add("Syrinx の学習を、候補を調べる画面に渡せなかった（\((error as NSError).code)）")
+            }
+        }
+    }
+
+    private static let copyQueue = DispatchQueue(label: "tech.web-apps.kanaria-dev.syrinx-learning", qos: .userInitiated)
 }
 
 /// Writes each commit, and whether it was deleted right away, to InputRecordStore

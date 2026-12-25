@@ -28,6 +28,8 @@ struct KanariaDevApp: App {
                     }
                 }
                 .tabItem { Label("入力の記録", systemImage: "text.badge.checkmark") }
+                SyrinxLookupView(learning: .own)
+                    .tabItem { Label("Syrinx", systemImage: "text.magnifyingglass") }
                 Group {
                     if let copy = model.copy {
                         DataCopyView(copy: copy)

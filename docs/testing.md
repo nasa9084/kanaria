@@ -14,7 +14,7 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 | `KeyboardExtensionE2ETests` | 本物のキーボード拡張機能を、Kanaria の試し打ちの欄で使う（候補のセルのいろいろな場所を押して確定するか） | `KeyboardApp`（配布するものと同じ。拡張機能入り） |
 
 - `KeyboardTestHost` は、キーボードの画面を入力欄のまね（`FakeTextProxy`）と一緒にふつうのアプリに置いたもの
-- `AppTestHost` は、アプリ本体の画面をキーボード拡張機能なしで置いたもの。変換エンジンを使わない
+- `AppTestHost` は、アプリ本体の画面をキーボード拡張機能なしで置いたもの。変換エンジンは、開発版の「Syrinx」の画面のためのSyrinxだけが入る
 - どちらもテスト用で、配布するアプリには入らない。Bundle ID は `tech.web-apps.kanaria.tests.*`（シミュレータでだけ使う）
 - 開発版（Kanaria Dev）だけのコード（`Dev/App`）も `AppTestHost` に載せてテストする。`build-release.sh` は、開発版に関わるファイルが変わったときだけ開発版もビルドする
 - `KeyboardApp` を起動するテストは、起動するアプリをテストのターゲット（`project.yml` の dependencies）で決める（`XCUIApplication()`）。

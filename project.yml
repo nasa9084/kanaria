@@ -169,8 +169,11 @@ targets:
       - Apps/KanariaDev
       - Dev/App
       - Dev/Shared
+      # To look up Syrinx's candidates as the keyboard gets them. The dictionary is read from the keyboard inside the app
+      - Keyboard/SyrinxConversion.swift
     dependencies:
       - target: KanariaDevExtension
+      - package: Syrinx
     settings:
       base:
         KEYBOARD_APP_BUNDLE_ID: tech.web-apps.kanaria-dev
@@ -259,7 +262,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
 
   # The app's own screens and logic placed without the keyboard extension (a test app separate from Kanaria).
-  # It does not use the conversion engine, so building is fast. Only the launch mechanism (@main) is swapped for the test one
+  # The only conversion engine in it is Syrinx, for Kanaria Dev's screen that looks up its candidates.
+  # Only the launch mechanism (@main) is swapped for the test one
   AppTestHost:
     type: application
     platform: iOS
@@ -271,9 +275,13 @@ targets:
       # Kanaria Dev's own screens and logic are tested here too
       - Dev/App
       - Dev/Shared
+      - Keyboard/SyrinxConversion.swift
+      - path: Vendor/Syrinx/mozc.syrinxdict
+        buildPhase: resources
       - Tests/AppTestHost
     dependencies:
       - package: Conversion
+      - package: Syrinx
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.AppTestHost

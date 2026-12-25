@@ -1064,3 +1064,19 @@ final class InputRecordUITests: AppUITestCase {
         assertExists(element("record-empty"), "削除しても記録が残っている")
     }
 }
+
+/// Kanaria Dev's lookup of Syrinx's candidates
+final class SyrinxLookupUITests: AppUITestCase {
+    func testTurningTheDictionaryOff() {
+        launch("syrinx-lookup", environment: ["READING": "かなりあ", "USER_DICTIONARY": "KANARIA=かなりあ"])
+        let registered = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'lookup-row-' AND label CONTAINS 'KANARIA'")).firstMatch
+        assertExists(registered, "登録した単語が候補にない")
+        XCTAssertTrue(registered.label.contains("単語登録があるので出ている"), registered.label)
+        let toggle = app.switches["lookup-dictionary"]
+        // The switch itself: a tap in the middle of the row does nothing
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        assertGone(registered, "単語登録をオフにしても候補に残る")
+        assertExists(element("lookup-row-1"), "候補が消えた")
+    }
+}

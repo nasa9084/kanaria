@@ -31,6 +31,9 @@ struct AppTestHostApp: App {
                 DataCopyView(copy: AppTestSetup.dataCopy())
             } else if environment["CAPSULET"] == "input-record" {
                 InputRecordView(store: AppTestSetup.inputRecords())
+            } else if environment["CAPSULET"] == "syrinx-lookup" {
+                // READING: what is typed from the start
+                SyrinxLookupView(learning: nil, reading: environment["READING"] ?? "")
             } else {
                 Text("AppTestHost")
             }

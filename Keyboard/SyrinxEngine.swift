@@ -47,40 +47,18 @@ final class SyrinxEngine: ConversionEngine {
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         let reading = request.reading
         context = request.leftContext
-        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction, corrects: true, now: Self.now)
+        let candidates = converter.keyboardCandidates(for: reading, after: context, predicts: request.allowsPrediction)
         issued.startRequest()
         return candidates.map { candidate in
-            // Syrinx counts UTF-16 units, the keyboard characters
-            let covered = String(decoding: reading.utf16.prefix(candidate.readingLength), as: UTF16.self)
-            return ConversionCandidate(
-                text: candidate.text, coveredCount: covered.count, reading: candidate.reading, token: issued.issue(candidate), typed: reading
+            ConversionCandidate(
+                text: candidate.text, coveredCount: candidate.coveredCount(of: reading), reading: candidate.reading,
+                token: issued.issue(candidate), typed: reading
             )
         }
     }
 
-    /// For the dates of words like きょう
-    private static var now: CalendarTime {
-        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute], from: Date())
-        return CalendarTime(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1, hour: parts.hour ?? 0, minute: parts.minute ?? 0)
-    }
-
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
-        converter.userWords = entries.map {
-            UserWord(reading: KanaReading.normalized($0.reading), text: $0.word, kind: Self.kind($0.partOfSpeech))
-        }
-    }
-
-    private static func kind(_ partOfSpeech: PartOfSpeech) -> UserWord.Kind {
-        switch partOfSpeech {
-        case .noun: .noun
-        case .personName: .personName
-        case .placeName: .placeName
-        case .godanVerb: .godanVerb
-        case .ichidanVerb: .ichidanVerb
-        case .adjective: .adjective
-        case .shortcut: .shortcut
-        case .suppressed: .suppressed
-        }
+        converter.setUserDictionary(entries)
     }
 
     // MARK: - Learning
