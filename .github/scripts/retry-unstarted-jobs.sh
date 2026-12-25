@@ -14,17 +14,30 @@ summary() {
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$1" >> "$GITHUB_STEP_SUMMARY"; fi
 }
 
-run=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+# Right after a run ends, GitHub sometimes answers 404 for a moment
+read_api() {
+  local answer
+  for wait in 10 30 60 0; do
+    if answer=$(gh api "$1"); then
+      printf '%s\n' "$answer"
+      return 0
+    fi
+    sleep "$wait"
+  done
+  return 1
+}
+
+run=$(read_api "repos/$REPO/actions/runs/$RUN_ID")
 attempt=$(jq -r .run_attempt <<<"$run")
 
 # The jobs of the latest attempt
-candidates=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+candidates=$(read_api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
   | jq -r '.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | [.id, .name] | @tsv')
 unstarted=()
 while IFS=$'\t' read -r id name; do
   [ -n "$id" ] || continue
   # A job cancelled by a newer push also has no steps, so look at the reason
-  if gh api "repos/$REPO/check-runs/$id/annotations" | jq -e 'any(.[]; .message | contains("not acquired by Runner"))' >/dev/null; then
+  if read_api "repos/$REPO/check-runs/$id/annotations" | jq -e 'any(.[]; .message | contains("not acquired by Runner"))' >/dev/null; then
     unstarted+=("$name")
   fi
 done <<<"$candidates"
@@ -42,7 +55,7 @@ fi
 # Rerunning an old run would cancel the newer one of the same branch (they share a concurrency group)
 latest=$(jq -r '[.workflow_id, .event, (.head_branch | @uri)] | @tsv' <<<"$run" | {
   IFS=$'\t' read -r workflow event branch
-  gh api "repos/$REPO/actions/workflows/$workflow/runs?event=$event&branch=$branch&per_page=1" | jq -r '.workflow_runs[0].id'
+  read_api "repos/$REPO/actions/workflows/$workflow/runs?event=$event&branch=$branch&per_page=1" | jq -r '.workflow_runs[0].id'
 })
 if [ "$latest" != "$RUN_ID" ]; then
   summary "同じブランチに新しい実行（$latest）があるので、動かし直さない"
