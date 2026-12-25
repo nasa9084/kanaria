@@ -25,6 +25,7 @@ struct AppTestHostApp: App {
                 // DEVICE_MODEL: the model identifier to show the settings for (default: the simulator's)
                 KeyboardGuideView(deviceModel: environment["DEVICE_MODEL"] ?? DeviceModel.identifier)
                     .environment(purchases)
+                    .modifier(FakeOpenURL(result: environment["OPEN_URL"]))
             } else if environment["CAPSULET"] == "data-copy" {
                 // Kanaria Dev's screen
                 DataCopyView(copy: AppTestSetup.dataCopy())
@@ -33,6 +34,19 @@ struct AppTestHostApp: App {
             } else {
                 Text("AppTestHost")
             }
+        }
+    }
+}
+
+/// OPEN_URL=opened or failed: links do not leave the app, and report that they were opened or not
+private struct FakeOpenURL: ViewModifier {
+    let result: String?
+
+    func body(content: Content) -> some View {
+        if let result {
+            content.environment(\.openURL, OpenURLAction { _ in result == "opened" ? .handled : .discarded })
+        } else {
+            content
         }
     }
 }
