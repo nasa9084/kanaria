@@ -1,3 +1,4 @@
+import Conversion
 import SwiftUI
 
 /// A wrong conversion to report. Only what the user typed on the report screen, never what was typed with the keyboard
@@ -24,7 +25,7 @@ struct ConversionReport {
 
     /// The form with the report filled in. The names match the form's hidden fields
     @MainActor
-    func url(engine: KeyboardSettings.ConversionEngineKind, zenzai: Bool) -> URL {
+    func url(engine: EngineID, zenzai: Bool) -> URL {
         var items = [
             URLQueryItem(name: "engine", value: engine.rawValue),
             URLQueryItem(name: "zenzai", value: zenzai ? "on" : "off"),
@@ -48,9 +49,9 @@ struct ConversionReportView: View {
     @State private var report = ConversionReport()
     @Environment(\.openURL) private var openURL
 
-    private let engine = KeyboardSettings.conversionEngine
-    /// Syrinx does not use Zenzai, whatever the setting says
-    private let zenzai = KeyboardSettings.zenzaiEnabled && KeyboardSettings.conversionEngine != .syrinx
+    private let engine = ConversionEngines.descriptor(KeyboardSettings.conversionEngine)
+    /// Off for an engine that does not use Zenzai, whatever the setting says
+    private var zenzai: Bool { KeyboardSettings.zenzaiEnabled && engine.zenzaiDescription != nil }
 
     var body: some View {
         Form {
@@ -71,13 +72,11 @@ struct ConversionReportView: View {
                     .lineLimit(3...8)
                     .accessibilityIdentifier("report-note")
             } header: {
-                Text("ひとこと（任意）")
-            } footer: {
-                Text("その変換にしたい理由や、前後の文があれば書いてください。")
+                DescribedSectionHeader(title: "ひとこと（任意）", description: "その変換にしたい理由や、前後の文があれば書いてください。")
             }
             Section {
                 Button {
-                    openURL(report.url(engine: engine, zenzai: zenzai))
+                    openURL(report.url(engine: engine.id, zenzai: zenzai))
                 } label: {
                     Label("フォームを開いて送る", systemImage: "paperplane")
                 }
@@ -91,7 +90,7 @@ struct ConversionReportView: View {
                             .accessibilityIdentifier("report-too-long")
                     }
                     Text("ここに書いた内容が入ったフォーム（Tally）が、ブラウザで開きます。名前や連絡先などが入っていないか確かめてから、フォームの「送信」を押してください。")
-                    Text("変換エンジン（\(engine.title)、Zenzaiは\(zenzai ? "オン" : "オフ")）、アプリとiOSのバージョン、機種名も一緒に入ります。キーボードで打った文字や学習の記録は入りません。")
+                    Text("変換エンジン（\(engine.name)、Zenzaiは\(zenzai ? "オン" : "オフ")）、アプリとiOSのバージョン、機種名も一緒に入ります。キーボードで打った文字や学習の記録は入りません。")
                 }
             }
         }
