@@ -47,7 +47,7 @@ final class SyrinxEngine: ConversionEngine {
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         let reading = request.reading
         context = request.leftContext
-        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction)
+        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction, corrects: true)
         issued.startRequest()
         return candidates.map { candidate in
             // Syrinx counts UTF-16 units, the keyboard characters

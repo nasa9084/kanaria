@@ -38,6 +38,17 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.committed, "今日はいい天気ですね")
     }
 
+    /// Dakuten left out: ありかとう for ありがとう
+    func testPutsBackForgottenMarks() throws {
+        type("ありかとう")
+        let index = try XCTUnwrap(state.candidates.firstIndex { $0.text == "ありがとう" }, "\(state.candidates.map(\.text))")
+        XCTAssertLessThan(index, 3)
+        XCTAssertEqual(state.candidates[index].kind, .correction)
+        state.tapCandidate(index)
+        XCTAssertEqual(proxy.committed, "ありがとう")
+        XCTAssertFalse(state.isComposing)
+    }
+
     /// Choosing the first phrase leaves the rest to convert
     func testCommitsTheFirstPhraseAndConvertsTheRest() throws {
         type("きょうはいいてんきですね")
