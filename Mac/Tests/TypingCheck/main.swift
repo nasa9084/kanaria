@@ -34,10 +34,6 @@ private func isTrue(_ property: CFString, of source: TISInputSource) -> Bool {
     return CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(value).takeUnretainedValue())
 }
 
-private func isEnabled() -> Bool {
-    inputSources().contains { $0.id == bundleID + ".Japanese" && isTrue(kTISPropertyInputSourceIsEnabled, of: $0.source) }
-}
-
 private func enableInputMethod() {
     // The input method itself before its modes
     for (id, source) in inputSources().sorted(by: { $0.id.count < $1.id.count }) {
@@ -58,14 +54,6 @@ if CommandLine.arguments.contains("--enable") {
     enableInputMethod()
     exit(0)
 }
-if CommandLine.arguments.contains("--is-enabled") { exit(isEnabled() ? 0 : 1) }
-if CommandLine.arguments.contains("--select") {
-    let isSelected = selectInputMethod()
-    // The parent has to be enabled too
-    for (id, source) in inputSources() { print("\(id): enabled \(isTrue(kTISPropertyInputSourceIsEnabled, of: source))") }
-    exit(isSelected ? 0 : 1)
-}
-
 // MARK: - Keys
 
 private let letterKeys: [Character: Int] = [
@@ -125,7 +113,7 @@ private func expect(_ expected: String, marked: Bool = false, _ step: String) {
         Thread.sleep(forTimeInterval: 0.1)
     }
     screenshot("failed")
-    fail("\(step): \"\(text)\" instead of \"\(expected)\", with \(onMain { currentInputSource() })")
+    fail("\(step): \"\(text)\" instead of \"\(expected)\", with \(onMain { currentInputSource() }), \(text.unicodeScalars.map { String($0.value, radix: 16) })")
 }
 
 Thread.detachNewThread {

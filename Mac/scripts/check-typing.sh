@@ -6,30 +6,17 @@ mkdir -p build/screenshots
 swift build --product TypingCheck
 check="$(swift build --show-bin-path)/TypingCheck"
 
-id=tech.web-apps.inputmethod.Kanaria
-sources=(
-  "{\"Bundle ID\" = \"$id\"; InputSourceKind = \"Keyboard Input Method\";}"
-  "{\"Bundle ID\" = \"$id\"; \"Input Mode\" = \"$id.Japanese\"; InputSourceKind = \"Input Mode\";}"
-  "{\"Bundle ID\" = \"$id\"; \"Input Mode\" = \"$id.Roman\"; InputSourceKind = \"Input Mode\";}"
-)
-restart() { killall cfprefsd TextInputMenuAgent TextInputSwitcher imklaunchagent 2>/dev/null || true; sleep 3; }
-
-echo "== enable"; "$check" --enable; sleep 2
-if ! "$check" --select; then
-  echo "== third-party preferences"
-  defaults read com.apple.inputsources || true
-  defaults write com.apple.inputsources AppleEnabledThirdPartyInputSources -array "${sources[@]}"
-  restart; "$check" --enable; sleep 1
-  if ! "$check" --select; then
-    echo "== HIToolbox preferences"
-    defaults write com.apple.HIToolbox AppleEnabledInputSources -array-add "${sources[@]}"
-    restart
-    if ! "$check" --select; then
-      echo "== running already"
-      open "/Library/Input Methods/Kanaria.app"; sleep 3
-      "$check" --enable; sleep 1; "$check" --select || true
-    fi
-  fi
+# A person adds the input method in System Settings. Nobody is there on a runner, so write what that would.
+# Not on a Mac someone uses: it replaces the other input methods they added
+if [ -n "${CI:-}" ]; then
+  id=tech.web-apps.inputmethod.Kanaria
+  defaults write com.apple.inputsources AppleEnabledThirdPartyInputSources -array \
+    "{\"Bundle ID\" = \"$id\"; InputSourceKind = \"Keyboard Input Method\";}" \
+    "{\"Bundle ID\" = \"$id\"; \"Input Mode\" = \"$id.Japanese\"; InputSourceKind = \"Input Mode\";}" \
+    "{\"Bundle ID\" = \"$id\"; \"Input Mode\" = \"$id.Roman\"; InputSourceKind = \"Input Mode\";}"
+  killall cfprefsd TextInputMenuAgent 2>/dev/null || true
+  sleep 3
+  "$check" --enable
+  sleep 1
 fi
-defaults read com.apple.inputsources || true
 "$check" "$PWD/build/screenshots"

@@ -33,8 +33,9 @@ final class InputController: IMKInputController {
             client.selectMode(Mode.roman.rawValue)
             return true
         }
-        if key == .kana, mode == .roman {
-            client.selectMode(Mode.hiragana.rawValue)
+        if key == .kana, !composer.isComposing {
+            if mode == .roman { client.selectMode(Mode.hiragana.rawValue) }
+            // Also when the system has switched already: an application would take the key for a control character
             return true
         }
         guard mode == .hiragana else { return false }
