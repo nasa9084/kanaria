@@ -33,7 +33,7 @@
 
 ## 送信のしくみ（`.github/workflows/testflight.yml`）
 
-- 手で動かしたときだけ、main からだけ動く。秘密の値は Environment `testflight` にあり、PR で動く `build.yml`・`test.yml` には渡らない
+- 手で動かしたときだけ、main からだけ動く。秘密の値は Environment `testflight` にあり、PR で動く `test.yml` には渡らない
 - `xcodebuild archive` は署名しない（`CODE_SIGNING_ALLOWED=NO`）。そのあと各バンドルを、そのターゲットの entitlements で ad-hoc 署名する（書き出しは archive の署名に入っている entitlements しか引き継がないため）
 - 署名と送信は `-exportArchive` の自動署名（method `app-store-connect`、destination `upload`）だけで行う。配布用の証明書は Apple のクラウド証明書で、秘密鍵は CI に来ない
   - archive で署名させると、まっさらな CI のマシンで毎回「Apple Development」の証明書が API で作られ、上限に達して失敗する

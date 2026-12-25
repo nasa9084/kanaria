@@ -16,24 +16,41 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 - `KeyboardTestHost` は、キーボードの画面を入力欄のまね（`FakeTextProxy`）と一緒にふつうのアプリに置いたもの
 - `AppTestHost` は、アプリ本体の画面をキーボード拡張機能なしで置いたもの。変換エンジンを使わない
 - どちらもテスト用で、配布するアプリには入らない。Bundle ID は `tech.web-apps.kanaria.tests.*`（シミュレータでだけ使う）
-- 開発版（Kanaria Dev）だけのコード（`Dev/App`）も `AppTestHost` に載せてテストする。`build.yml` は、開発版に関わるファイルが変わったときだけ開発版もビルドする
+- 開発版（Kanaria Dev）だけのコード（`Dev/App`）も `AppTestHost` に載せてテストする。`build-release.sh` は、開発版に関わるファイルが変わったときだけ開発版もビルドする
 - `KeyboardApp` を起動するテストは、起動するアプリをテストのターゲット（`project.yml` の dependencies）で決める（`XCUIApplication()`）。
   Bundle ID はテストに書かないので、`project.yml` の先頭で ID を変えてもテストは直さなくてよい
 - `KeyboardApp` を起動するテストは、PR で使う `Tests` スキームとは別のスキーム（`KeyboardAppTests`、`ExtensionE2E`）でビルドする
 
-## ビルドの確認（`.github/workflows/build.yml`）
+## Linuxで動くユニットテスト（`Tests/Linux`）
 
-テストとは別に、`build.yml` も PR と main への push のたびに動く。何も配布しない（配布は `testflight.yml` を手で動かしたときだけ）。
+iOSに依存しないユニットテスト（約250件）は、Linuxでも動かす。GitHubのMacが足りないときでも、数分で結果が出る。
 
-- `build` ジョブ: Kanaria（スキーム `Kanaria`）を署名なしの Release でビルドする
+```sh
+swift test --package-path Tests/Linux
+```
+
+- `Tests/Linux/Package.swift` は、本物のフォルダへのシンボリックリンクを、iOSのテスト用アプリと同じモジュール名（`AppTestHost`、`KeyboardTestHost`）でビルドする。
+  だからテストのファイルは1つで、シミュレータでも同じものが動く
+- `Tests/AppUnitTests`・`Tests/KeyboardUnitTests` に足したテストは、Linuxでも自動で動く。UIKitや変換エンジンが要るファイルは `Package.swift` の `exclude` に書く。
+  1件だけがiOSに依存するときは、そのテストを `#if canImport(UIKit)` などで囲む
+- テストする側のファイルは `sources` に書く。UIKitを使うファイルの中にある判定だけのロジックは、別のファイルに分けると載せられる
+- Appleのフレームワークの代わりに要るものは `Shims.swift` に最小限だけ書く
+- `@MainActor` のクラスのテストは `async` にする（`async` でないと、LinuxのXCTestが落ちる）
+
+## ビルドの確認（`.github/scripts/build-release.sh`）
+
+PR と main への push では、`test.yml` のMacのジョブが、テストの前に Release ビルドも確かめる。何も配布しない（配布は `testflight.yml` を手で動かしたときだけ）。
+
+- Kanaria（スキーム `Kanaria`）を署名なしの Release でビルドする
 - そのあと、アプリと拡張機能の Info.plist などを確かめる（PrivacyInfo.xcprivacy があること、iPhone だけ、拡張機能の ID、位置情報の許可や裏での実行がないこと、フルアクセスを求めること、日本語の名前があること、など）。違っていればジョブが失敗する
-- テストのワークフローとは何も共有しない（キャッシュも成果物も渡さない）
+- テストと同じジョブにしているのは、PR 1件が待つMacを1台にするため。ビルドの確認が失敗しても、テストは最後まで動かす
 
 ## いつ何が動くか
 
 | いつ | スイート | かかる時間（実測） |
 | --- | --- | --- |
-| PR と main への push | `unit smoke` | 約 11〜18 分 |
+| PR と main への push | Linuxのユニットテスト | 約 3 分 |
+| PR と main への push（アプリに関わる変更があるとき） | Release ビルドの確認と `unit smoke`（Mac 1台） | 約 15〜22 分 |
 | 毎晩 2:23（日本時間） | `all` | 約 25〜45 分 |
 | 手動 | 選んだもの | — |
 
@@ -45,11 +62,13 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 | ビルド（`build-for-testing`、テスト用アプリ 2 つと変換エンジン） | 約 2〜3 分 |
 | シミュレータの起動（毎回まっさらなので初回の起動になる） | 約 1.5〜4 分 |
 | 最初のテストが始まるまで（アプリの入れ込みなど） | 約 1〜5 分 |
-| `unit`（約 170 件） | テストそのものは約 30 秒 |
+| `unit`（約 540 件） | テストそのものは約 30 秒 |
 | `smoke`（UI 8 件） | 約 2〜4 分 |
-| `keyboard-ui`（48 件） | 約 14〜25 分 |
-| `app-ui`（13 件） | 約 5〜7 分 |
+| `keyboard-ui`（85 件） | 約 14〜25 分 |
+| `app-ui`（31 件） | 約 5〜7 分 |
 
+- アプリにもテストにも関わらない変更（`docs/`、`website/`、`Mac/` など）では、Macのジョブを動かさない（`.github/scripts/app-changed.sh`）。
+  知らない種類のファイルは、アプリに関わるものとして扱う。main への push では、最後に通った push からの差で決める
 - 時間は Actions の実行の Summary（Run の所要時間）にも出る
 - シミュレータの起動はマシンを使い切るので、ビルドと同時に起動すると、かえって全体が遅くなった（ビルドが 2 分から 18 分に延びた）
 - 同じ環境変数で起動する UI テストは、アプリを起動し直さず、テスト用アプリの「リセット」で起動直後の状態に戻して続ける（1 件あたり 10 秒以上速い）
@@ -75,7 +94,7 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 - 毎晩の実行と手動の `all` は、5 つのジョブに分ける（同時に使える Mac は 5 台まで。短いスイートは同じジョブで続けて動かす）
 - 毎晩の実行が失敗すると、Actions に失敗した実行として残る
 - GitHub の Mac が足りないと、ジョブは始まらないまま取り消される（`The job was not acquired by Runner of type hosted`）。
-  `Test` と `Build` では、`retry.yml` がそのジョブを動かし直す（合わせて 5 回まで。同じブランチに新しい実行があるとき、手で動かしたとき、`testflight.yml` は動かし直さない）
+  `Test` では、`retry.yml` がそのジョブを動かし直す（合わせて 5 回まで。同じブランチに新しい実行があるとき、手で動かしたとき、`testflight.yml` は動かし直さない）
 - リポジトリの変数 `UI_TESTS_ON_PUSH` を `false` にすると、PR と push では `smoke` も止まり `unit` だけになる
 - 失敗したときは、実行の Artifacts の `test-results` に `.xcresult` が入っている
 

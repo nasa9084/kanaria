@@ -354,7 +354,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.ScreenshotUITests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  # The app (build.yml builds it unsigned; testflight.yml archives it in Release)
+  # The app (test.yml builds it unsigned; testflight.yml archives it in Release)
   Kanaria:
     build:
       targets:
@@ -365,7 +365,7 @@ schemes:
     archive:
       config: Release
 
-  # Kanaria Dev (testflight.yml archives it when chosen; build.yml builds it when something of its own changed)
+  # Kanaria Dev (testflight.yml archives it when chosen; test.yml builds it when something of its own changed)
   KanariaDev:
     build:
       targets:

@@ -43,8 +43,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 
 ## CI
 
-- `.github/workflows/build.yml` — PR と main への push で、署名なしの Release ビルドと、アプリ・拡張機能の Info.plist の確認。何も配布しない
-- `.github/workflows/test.yml` — PR と push では `unit smoke`、毎晩と手動の `all` ですべてのスイート（`docs/testing.md`）
+- `.github/workflows/test.yml` — PR と push では、Linuxで動くユニットテストと、署名なしの Release ビルドの確認・`unit smoke`（Mac 1台）。毎晩と手動の `all` ではすべてのスイート（`docs/testing.md`）
 - `.github/workflows/mozc.yml`・`zenz.yml` — `mozc/`・`zenz/`を変えたときにビルドし、mainではプレリリースとして公開する
 - `.github/workflows/mac.yml` — `Mac/`を変えたときに、テスト、pkgのビルド、入れて実際に打つ確認をする
 - `.github/workflows/testflight.yml` — 手動でだけ動く。main から署名して TestFlight へ送る（Kanaria か Kanaria Dev を選ぶ）（Environment `testflight` の秘密の値を使う）。ビルド番号は実行番号＋100

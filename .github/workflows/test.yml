@@ -1,7 +1,9 @@
 name: Test
 
 # When and which tests run (see docs/testing.md for details)
-# - PRs and pushes to main: unit tests and a few of the UI tests (smoke). This is all you wait for
+# - PRs and pushes to main: the unit tests that need nothing of iOS (on Linux), then one job on a Mac: the Release build and its
+#   checks, all unit tests and a few of the UI tests (smoke). This is all you wait for.
+#   No Mac is used when nothing of the app changed (.github/scripts/app-changed.sh): GitHub is often short of them
 #   Setting the repository variable UI_TESTS_ON_PUSH to false stops smoke too
 #   (Settings → Secrets and variables → Actions → Variables)
 # - Every night at 2:23 (Japan time): all tests. The suites are spread over 5 concurrent jobs, as many Macs as we can have at once (if one fails, the others still run to the end).
@@ -30,9 +32,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The package between the keyboard and the conversion engines needs neither Xcode nor the engines
-  conversion:
-    name: Conversion package
+  # Which tests a change needs
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The last push that passed, to compare with
+      actions: read
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.changes.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Did anything of the app change?
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+        run: .github/scripts/app-changed.sh >> "$GITHUB_OUTPUT"
+
+  # What needs neither Xcode nor the conversion engines: the package between the keyboard and the engines, and the unit
+  # tests of the logic that has nothing of iOS (the same files also run on the simulator below)
+  linux:
+    name: Unit tests on Linux
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,11 +74,18 @@ jobs:
       - name: Check that only the adapters use the engines
         run: .github/scripts/check-conversion-imports.sh
 
-      - name: Run
+      - name: Run the tests of Packages/Conversion
         run: swift test --package-path Packages/Conversion
+
+      - name: Run the unit tests of the keyboard and the app
+        if: ${{ !cancelled() }}
+        run: swift test --package-path Tests/Linux
 
   test:
     name: Test (${{ matrix.suites }})
+    needs: changes
+    # Also when finding out failed
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: xcode-27
     strategy:
       fail-fast: false
@@ -60,16 +96,26 @@ jobs:
     permissions:
       contents: read
     # Keep the wait on PRs short. Allow longer when running everything (nightly and manual)
-    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 40 || 120 }}
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 45 || 120 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Also the commit before, to see what changed (build-release.sh)
+          fetch-depth: 2
 
       - name: Set up Xcode and generate the project
+        id: setup
         run: .github/scripts/setup-xcode.sh
 
+      # In the same job as the tests, so that a PR waits for one Mac
+      - name: Build in Release and check the app
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        run: .github/scripts/build-release.sh
+
+      # Also when the build above failed, to see everything at once
       - name: Run
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         env:
           SUITES: ${{ matrix.suites }}
         # SUITES is whitespace-separated, and only names the script knows are accepted

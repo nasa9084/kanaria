@@ -1,5 +1,4 @@
-import SwiftUI
-import UniformTypeIdentifiers
+import Foundation
 
 /// Common building blocks for writing data out to, and reading it from, a single JSON file (Gohan Kuji and the keyboard).
 /// Used when carrying data over to another app (different apps cannot read each other's storage)
@@ -47,24 +46,5 @@ enum BackupFile {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return encoder
-    }
-}
-
-/// A container for exporting JSON to "Files"
-struct JSONBackupDocument: FileDocument {
-    static let readableContentTypes: [UTType] = [.json]
-
-    var data: Data
-
-    init(data: Data) {
-        self.data = data
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        data = configuration.file.regularFileContents ?? Data()
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
     }
 }

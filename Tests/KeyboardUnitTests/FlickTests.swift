@@ -5,7 +5,7 @@ final class FlickDirectionTests: XCTestCase {
     private let labels = ["あ", "い", "う", "え", "お"]
 
     private func direction(dx: CGFloat, dy: CGFloat, labels: [String]? = nil) -> Int {
-        FlickKey.kanaDirection(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 100 + dx, y: 100 + dy), labels: labels ?? self.labels)
+        FlickDirection.index(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 100 + dx, y: 100 + dy), labels: labels ?? self.labels)
     }
 
     func testSmallMovementIsCenter() {
@@ -29,11 +29,11 @@ final class FlickDirectionTests: XCTestCase {
     func testThresholdFromSettings() {
         let start = CGPoint(x: 100, y: 100)
         // Duller: 20pt stays a tap at 24pt
-        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 120, y: 100), labels: labels, threshold: 24), 0)
-        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 124, y: 100), labels: labels, threshold: 24), 3)
+        XCTAssertEqual(FlickDirection.index(from: start, to: CGPoint(x: 120, y: 100), labels: labels, threshold: 24), 0)
+        XCTAssertEqual(FlickDirection.index(from: start, to: CGPoint(x: 124, y: 100), labels: labels, threshold: 24), 3)
         // More sensitive: 10pt is already a flick at 8pt
-        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 100, y: 90), labels: labels, threshold: 8), 2)
-        XCTAssertEqual(FlickKey.threshold, CGFloat(FlickSensitivity.defaultDistance))
+        XCTAssertEqual(FlickDirection.index(from: start, to: CGPoint(x: 100, y: 90), labels: labels, threshold: 8), 2)
+        XCTAssertEqual(FlickDirection.defaultThreshold, CGFloat(FlickSensitivity.defaultDistance))
     }
 
     func testDirectionWithoutLabelFallsBackToCenter() {
@@ -50,8 +50,8 @@ final class FlickDirectionTests: XCTestCase {
         let quick = QuickTap.flickDistance(8, elapsed: 0.05, time: 80)
         XCTAssertEqual(quick, 16)
         let start = CGPoint(x: 100, y: 100)
-        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 112, y: 100), labels: labels, threshold: CGFloat(quick)), 0)
-        XCTAssertEqual(FlickKey.kanaDirection(from: start, to: CGPoint(x: 100, y: 84), labels: labels, threshold: CGFloat(quick)), 2)
+        XCTAssertEqual(FlickDirection.index(from: start, to: CGPoint(x: 112, y: 100), labels: labels, threshold: CGFloat(quick)), 0)
+        XCTAssertEqual(FlickDirection.index(from: start, to: CGPoint(x: 100, y: 84), labels: labels, threshold: CGFloat(quick)), 2)
     }
 
     func testLongerPressUsesTheFlickDistance() {

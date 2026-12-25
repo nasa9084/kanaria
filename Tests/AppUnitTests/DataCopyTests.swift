@@ -77,7 +77,7 @@ final class DataCopyTests: XCTestCase {
 
     private func filesLeft(in app: FakeApp) -> Bool { app.transfer.outgoing.exists || app.transfer.incoming.exists }
 
-    func testCopyFromKanaria() {
+    func testCopyFromKanaria() async {
         let copy = makeCopy()
         copy.start(.fromKanaria)
         copy.proceed()
@@ -100,7 +100,7 @@ final class DataCopyTests: XCTestCase {
         XCTAssertNil(dev.openKeyboard())
     }
 
-    func testCopyToKanariaAndUndo() {
+    func testCopyToKanariaAndUndo() async {
         let copy = makeCopy()
         copy.start(.toKanaria)
         dev.openKeyboard()
@@ -123,7 +123,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// Undone before the keyboard took the learning: the keyboard's own learning stays
-    func testUndoBeforeTheKeyboardAppeared() {
+    func testUndoBeforeTheKeyboardAppeared() async {
         let copy = makeCopy()
         copy.start(.toKanaria)
         dev.openKeyboard()
@@ -137,7 +137,7 @@ final class DataCopyTests: XCTestCase {
         XCTAssertNil(copy.step)
     }
 
-    func testStopWhileWaitingForTheSource() {
+    func testStopWhileWaitingForTheSource() async {
         let copy = makeCopy()
         copy.start(.fromKanaria)
         copy.stopWaiting()
@@ -147,7 +147,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// The source must not be asked for its learning while it still has to take some
-    func testCopyBackWaitsForTheEarlierCopy() {
+    func testCopyBackWaitsForTheEarlierCopy() async {
         let copy = makeCopy()
         copy.start(.fromKanaria)
         kanaria.openKeyboard()
@@ -160,7 +160,7 @@ final class DataCopyTests: XCTestCase {
         XCTAssertNotNil(copy.step)
     }
 
-    func testCopyingOutNeedsFullAccess() {
+    func testCopyingOutNeedsFullAccess() async {
         kanaria.transfer.ask(.copyOut)
         XCTAssertEqual(kanaria.openKeyboard(hasFullAccess: false), .waiting)
         XCTAssertNil(kanaria.transfer.result)
@@ -169,7 +169,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// Taking learning works without Full Access, but the keyboard cannot say so
-    func testReplacingWithoutFullAccess() throws {
+    func testReplacingWithoutFullAccess() async throws {
         try kanaria.transfer.incoming.write(from: dev.handler.learningDirectory, vendorID: "kanaria")
         kanaria.transfer.ask(.replace)
         XCTAssertEqual(kanaria.openKeyboard(hasFullAccess: false), .done(.replace))
@@ -179,7 +179,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// A replace with nothing to take fails, is given up after a few tries, and leaves the learning alone
-    func testFailedReplaceKeepsTheLearning() {
+    func testFailedReplaceKeepsTheLearning() async {
         kanaria.transfer.ask(.replace)
         XCTAssertEqual(kanaria.openKeyboard(), .failed(givenUp: false))
         XCTAssertEqual(kanaria.openKeyboard(), .failed(givenUp: false))
@@ -190,7 +190,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// iOS stopped the keyboard between setting its learning aside and taking the new one: nothing is lost
-    func testReplaceInterruptedPartway() throws {
+    func testReplaceInterruptedPartway() async throws {
         try kanaria.transfer.incoming.write(from: dev.handler.learningDirectory, vendorID: "kanaria")
         kanaria.transfer.ask(.replace)
         try FileManager.default.moveItem(at: kanaria.handler.learningDirectory, to: kanaria.handler.keptDirectory)
@@ -203,7 +203,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// A keyboard that has never learned anything has no folder yet
-    func testNothingLearnedYet() throws {
+    func testNothingLearnedYet() async throws {
         try FileManager.default.removeItem(at: kanaria.handler.learningDirectory)
         let copy = makeCopy()
         copy.start(.fromKanaria)
@@ -216,7 +216,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// Clearing learning also drops what was set aside
-    func testForgettingTheKeptLearning() throws {
+    func testForgettingTheKeptLearning() async throws {
         try kanaria.transfer.incoming.write(from: dev.handler.learningDirectory, vendorID: "kanaria")
         let request = kanaria.transfer.ask(.replace)
         kanaria.openKeyboard()
@@ -227,7 +227,7 @@ final class DataCopyTests: XCTestCase {
         XCTAssertEqual(kanaria.learned, "開発版")
     }
 
-    func testOnlyTheUsersSettingsAreCopied() {
+    func testOnlyTheUsersSettingsAreCopied() async {
         for key in ["keyboard.accentColor", "keyboard.snippets", "keyboard.userDictionary", "keyboard.flickDistance"] {
             XCTAssertTrue(DataCopy.isSetting(key), key)
         }
@@ -238,7 +238,7 @@ final class DataCopyTests: XCTestCase {
     }
 
     /// The destination ends up the same as the source, including what the source does not have
-    func testReplacingSettings() {
+    func testReplacingSettings() async {
         let from = kanaria.transfer.defaults
         let to = dev.transfer.defaults
         from.set(["あ": 20.0], forKey: "keyboard.flickDistanceOverrides")

@@ -11,7 +11,7 @@
 ## コードの分け方
 
 - ブランチは分けない。共通の中身は`project.yml`の`targetTemplates`にあり、Kanariaへの変更は開発版にもそのまま入る
-- 開発版だけのコードは`Dev/`と`Apps/KanariaDev/`に置き、開発版のターゲットにだけ入れる。Kanariaのターゲットには入れない（`build.yml`が、公開版のバイナリに`Dev/`の型がないことを確かめる）
+- 開発版だけのコードは`Dev/`と`Apps/KanariaDev/`に置き、開発版のターゲットにだけ入れる。Kanariaのターゲットには入れない（`.github/scripts/build-release.sh`が、公開版のバイナリに`Dev/`の型がないことを確かめる）
 - アイコンは`tools/make-dev-icon.py`がKanariaのアイコンの色を変えて作る
 
 ## データのコピー

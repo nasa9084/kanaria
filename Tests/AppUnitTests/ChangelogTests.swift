@@ -31,6 +31,7 @@ final class ChangelogTests: XCTestCase {
         ])
     }
 
+    #if canImport(UIKit)
     /// CHANGELOG.md is in the app, says something about the version being built, and has every version once, newest first
     func testBundledChangelog() throws {
         let releases = Changelog.bundled.releases
@@ -52,4 +53,5 @@ final class ChangelogTests: XCTestCase {
             )
         }
     }
+    #endif
 }
