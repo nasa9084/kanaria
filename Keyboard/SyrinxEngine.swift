@@ -47,7 +47,7 @@ final class SyrinxEngine: ConversionEngine {
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         let reading = request.reading
         context = request.leftContext
-        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction, corrects: true)
+        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction, corrects: true, now: Self.now)
         issued.startRequest()
         return candidates.map { candidate in
             // Syrinx counts UTF-16 units, the keyboard characters
@@ -56,6 +56,12 @@ final class SyrinxEngine: ConversionEngine {
                 text: candidate.text, coveredCount: covered.count, reading: candidate.reading, token: issued.issue(candidate), typed: reading
             )
         }
+    }
+
+    /// For the dates of words like きょう
+    private static var now: CalendarTime {
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute], from: Date())
+        return CalendarTime(year: parts.year ?? 0, month: parts.month ?? 1, day: parts.day ?? 1, hour: parts.hour ?? 0, minute: parts.minute ?? 0)
     }
 
     func setUserDictionary(_ entries: [UserDictionaryEntry]) {
@@ -80,7 +86,8 @@ final class SyrinxEngine: ConversionEngine {
     // MARK: - Learning
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
-        guard learns, let candidate = issued.original(of: candidate) else { return }
+        // Today's date would come first for きょう from tomorrow on
+        guard learns, let candidate = issued.original(of: candidate), candidate.kind != .date else { return }
         converter.learn(candidate.text, for: candidate.reading, after: context)
         hasUnsavedLearning = true
     }
