@@ -75,6 +75,7 @@ final class ScreenshotTests: XCTestCase {
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
         takeThemeScreenshots()
+        takeTipScreenshot()
         takeWideScreenSettingsScreenshot()
         session.clearTransactions()
     }
@@ -105,6 +106,20 @@ final class ScreenshotTests: XCTestCase {
         sleep(2)
         showPrice("purchase-customThemes", "300")
         snapshot("editor-settings")
+        app.terminate()
+    }
+
+    /// The tips at the bottom of the About screen, all three in one, also used for their review in App Store Connect
+    private func takeTipScreenshot() {
+        app.launch()
+        let about = element("about")
+        XCTAssertTrue(about.waitForExistence(timeout: 30), "(i) ボタンが出ない")
+        about.tap()
+        XCTAssertTrue(element("about-title").waitForExistence(timeout: 15), "このアプリについての画面が出ない")
+        for (size, price) in [("small", "300"), ("medium", "800"), ("large", "1,500")] {
+            showPrice("tech.web_apps.kanaria.tip.\(size)", price)
+        }
+        snapshot("tips-settings")
         app.terminate()
     }
 
