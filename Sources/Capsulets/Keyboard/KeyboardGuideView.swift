@@ -37,6 +37,8 @@ struct KeyboardGuideView: View {
     @State private var isImporting = false
     @State private var pendingImport: KeyboardBackup?
     @State private var backupMessage: String?
+    /// To write the report again if the form showed a mistake in it
+    @State private var lastOpenedReport: ConversionReport?
     // Clear conversion learning
     @State private var isConfirmingLearningReset = false
     // The (i) button: about this app
@@ -151,7 +153,7 @@ struct KeyboardGuideView: View {
                     }
                     .accessibilityIdentifier("emoji-aliases")
                     NavigationLink("誤変換の報告") {
-                        ConversionReportView()
+                        ConversionReportView(lastOpened: $lastOpenedReport)
                     }
                     .accessibilityIdentifier("conversion-report")
                     Button("変換の学習を消す", role: .destructive) {
