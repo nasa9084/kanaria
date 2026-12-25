@@ -4,6 +4,8 @@ import SwiftUI
 /// Tips for the developer, at the bottom of the About screen. They say thanks and unlock nothing.
 /// Only here: the app does not ask for them anywhere else, and the keyboard may not (App Review Guidelines 4.4)
 struct TipSection: View {
+    /// Set when a tip has been paid. The screen shows the alert (`tipThanks`)
+    @Binding var isThanking: Bool
     @Environment(PurchaseStore.self) private var store
     @State private var message: PurchaseMessage?
     @State private var isLoading = false
@@ -56,12 +58,24 @@ struct TipSection: View {
         message = nil
         do {
             switch try await store.purchase(product.id) {
-            case .purchased: message = .init(text: "応援ありがとうございます。これからの開発の励みにします。")
+            case .purchased: isThanking = true
             case .pending: message = .init(text: "承認を待っています。")
             case .cancelled: break
             }
         } catch {
             message = .init(text: error.localizedDescription, isError: true)
+        }
+    }
+}
+
+extension View {
+    /// The thanks for a tip. An alert, because a line at the bottom of the list is easy to miss. For the whole list, not the
+    /// section, whose rows and header may be off the screen
+    func tipThanks(isPresented: Binding<Bool>) -> some View {
+        alert("ありがとうございます！", isPresented: isPresented) {
+            Button("閉じる", role: .cancel) {}
+        } message: {
+            Text("応援を受け取りました。これからの開発の励みにします。")
         }
     }
 }
