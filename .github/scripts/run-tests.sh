@@ -99,20 +99,7 @@ if [ "$wants_e2e" = true ]; then
   summary "- Kanaria（キーボード拡張機能入り）のビルド: $((SECONDS - t)) 秒"
 fi
 
-# Start the simulator without the services of iOS that the tests do not need. launchd of the simulator reads this file at every boot
-# (it is what `simctl spawn launchctl disable` writes)
-turn_off_services() {
-  local dir="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$UDID"
-  local label
-  mkdir -p "$dir"
-  {
-    echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
-    grep -E '^com\.' .github/scripts/simulator-services-off.txt | while read -r label; do echo "<key>$label</key><true/>"; done
-    echo '</dict></plist>'
-  } > "$dir/disabled.plist"
-  plutil -lint "$dir/disabled.plist"
-}
-turn_off_services
+.github/scripts/turn-off-simulator-services.sh "$UDID"
 
 # Boot the simulator after the build finishes. The first boot uses up the machine for a few minutes,
 # and booting during the build stretched it from 2 to 18 minutes (the total wait is the same either way)

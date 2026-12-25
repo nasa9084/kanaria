@@ -1,4 +1,4 @@
-# Services of iOS that the test simulator starts without (run-tests.sh), one launchd label a line.
+# Services of iOS that the test simulator starts without (turn-off-simulator-services.sh), one launchd label a line.
 # On the first boot, iOS sets up its own apps and services all at once, and the runner (3 cores) had a load average of 500
 # for the ten minutes in which the tests ran. Neither the app nor the keyboard uses anything here.
 # Left on because the tests may need them: StoreKit (tip jar), contacts and the text services (user dictionary),
