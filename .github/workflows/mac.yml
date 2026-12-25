@@ -67,12 +67,11 @@ jobs:
           open "/Library/Input Methods/Kanaria.app"
           sleep 4
           screencapture -x Mac/build/screenshots/4-settings.png
-          osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$process"')' \
-            -e 'click radio button 2 of tab group 1 of window 1' -e 'end tell'
+          # The other tabs, for the pictures only: where they are on the runner's screen
+          osascript -e 'tell application "System Events" to click at {478, 112}' || true
           sleep 2
           screencapture -x Mac/build/screenshots/5-words.png
-          osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$process"')' \
-            -e 'click radio button 3 of tab group 1 of window 1' -e 'end tell'
+          osascript -e 'tell application "System Events" to click at {582, 112}' || true
           sleep 2
           screencapture -x Mac/build/screenshots/6-about.png
           [ "$(pgrep -x KanariaInputMethod)" = "$process" ]
