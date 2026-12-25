@@ -75,6 +75,7 @@ final class ScreenshotTests: XCTestCase {
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
         takeThemeScreenshots()
+        takeTipScreenshot()
         takeWideScreenSettingsScreenshot()
         takeAboutScreenshots()
         session.clearTransactions()
@@ -107,6 +108,35 @@ final class ScreenshotTests: XCTestCase {
         showPrice("purchase-customThemes", "300")
         snapshot("editor-settings")
         app.terminate()
+    }
+
+    /// The tips at the bottom of the About screen, all three in one, also used for their review in App Store Connect
+    private func takeTipScreenshot() {
+        app.launch()
+        let about = element("about")
+        XCTAssertTrue(about.waitForExistence(timeout: 30), "(i) ボタンが出ない")
+        about.tap()
+        XCTAssertTrue(element("about-title").waitForExistence(timeout: 15), "このアプリについての画面が出ない")
+        for (size, price) in [("small", "300"), ("medium", "800"), ("large", "1,500")] {
+            showPrice("tech.web_apps.kanaria.tip.\(size)", price)
+        }
+        snapshot("tips-settings")
+        app.terminate()
+
+        // The thanks after sending one, for checking
+        let arguments = app.launchArguments
+        app.launchArguments += ["-KanariaTipThanks"]
+        app.launch()
+        XCTAssertTrue(about.waitForExistence(timeout: 30), "(i) ボタンが出ない")
+        about.tap()
+        let thanks = element("tip-thanks")
+        // Without swiping: the screen brings them into view by itself
+        XCTAssertTrue(thanks.waitForExistence(timeout: 15), "お礼が出ない")
+        sleep(2)
+        XCTAssertTrue(app.frame.contains(thanks.frame), "お礼が画面からはみ出している")
+        snapshot("thanks-settings")
+        app.terminate()
+        app.launchArguments = arguments
     }
 
     /// "About this app" and the list of what changed in each version. For checking
