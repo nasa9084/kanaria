@@ -63,6 +63,7 @@ struct AboutView: View {
                     }
                     .accessibilityIdentifier("about-licenses")
                 }
+                TipSection()
             }
             .navigationTitle("このアプリについて")
             .navigationBarTitleDisplayMode(.inline)

@@ -935,6 +935,9 @@ final class AboutUITests: AppUITestCase {
         assertExists(element("about-privacy-policy"), "プライバシーポリシーのリンクがない")
         assertExists(element("about-feedback"), "ご意見・不具合を送るリンクがない")
 
+        scrollTo(element("about-tips"))
+        assertExists(element("about-tips"), "開発を応援する欄がない")
+        scrollTo(element("about-licenses"))
         element("about-licenses").tap()
         let engine = element("license-AzooKeyKanaKanjiConverter")
         assertExists(engine, "ライセンスの一覧に変換エンジンがない")
