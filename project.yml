@@ -38,7 +38,7 @@ packages:
   # Our own conversion engine. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
   Syrinx:
     url: https://github.com/nasa9084/syrinx
-    revision: 31dd00c4020003c54f96bf0e6201a8f2f41c8ad9
+    revision: 79e75cb20aa2d40562ae3b4b5d430d2c9b2f165f
 # What Kanaria and Kanaria Dev have in common. A change here reaches both
 targetTemplates:
   # The app: try-typing, settings, snippets, user dictionary, log
