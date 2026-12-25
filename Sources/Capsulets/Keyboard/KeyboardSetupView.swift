@@ -17,18 +17,20 @@ struct KeyboardSetupView: View {
                 }
                 .accessibilityIdentifier("setup-open-settings")
             } header: {
-                Text("キーボードを追加する")
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("1. 上のボタンで、設定の \(AppName.current) のページを開きます。")
-                    Text("2. 「キーボード」をタップします。")
-                    Text("3. 「\(AppName.current)」をオンにします。")
-                    Text("4. 文字を打つ画面で、キーボードの地球儀のキーを長く押して「\(AppName.current)」を選びます。")
-                    Text("設定アプリの「一般」→「キーボード」→「キーボード」→「新しいキーボードを追加」からも追加できます。")
-                        .padding(.top, 4)
+                DescribedSectionHeader {
+                    Text("キーボードを追加する")
+                } description: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("1. 下のボタンで、設定の \(AppName.current) のページを開きます。")
+                        Text("2. 「キーボード」をタップします。")
+                        Text("3. 「\(AppName.current)」をオンにします。")
+                        Text("4. 文字を打つ画面で、キーボードの地球儀のキーを長く押して「\(AppName.current)」を選びます。")
+                        Text("設定アプリの「一般」→「キーボード」→「キーボード」→「新しいキーボードを追加」からも追加できます。")
+                            .padding(.top, 4)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("setup-steps")
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("setup-steps")
             }
 
             Section {
@@ -38,9 +40,10 @@ struct KeyboardSetupView: View {
                 FullAccessRow(title: "「変換の学習を消す」が済んだかの表示", detail: "")
                 FullAccessRow(title: "iOSのユーザ辞書の表示", detail: "単語の登録の画面に並べて出します。変換の候補には、オフのままでも出ます。")
             } header: {
-                Text("フルアクセスで使えるようになるもの")
-            } footer: {
-                Text("フルアクセスは、設定の \(AppName.current) のページ →「キーボード」→「フルアクセスを許可」でオンにできます。オフのままでも、文字の入力・変換・定型文・登録した単語・学習は使えます。")
+                DescribedSectionHeader(
+                    title: "フルアクセスで使えるようになるもの",
+                    description: "フルアクセスは、設定の \(AppName.current) のページ →「キーボード」→「フルアクセスを許可」でオンにできます。オフのままでも、文字の入力・変換・定型文・登録した単語・学習は使えます。"
+                )
             }
             .accessibilityIdentifier("setup-full-access")
 

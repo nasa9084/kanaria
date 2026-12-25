@@ -4,6 +4,7 @@ Apps/KeyboardAppExtension/Info.plist
 Apps/KanariaDevExtension/Info.plist
 # Build output
 build/
+.build/
 # Zenzai model (downloaded by .github/scripts/fetch-zenzai-model.sh)
 Resources/Zenzai/
 # Mozc build (mozc/build.sh)

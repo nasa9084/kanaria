@@ -1,3 +1,4 @@
+import Conversion
 import Foundation
 
 /// Turn the keyboard's snippets and settings into a single JSON file (used when carrying over to another app).

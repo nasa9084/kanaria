@@ -48,6 +48,7 @@ struct AboutView: View {
                         }
                     }
                     .accessibilityIdentifier("about-privacy-policy")
+                    CommerceDisclosureLink()
                     Link(destination: FeedbackLink.url) {
                         HStack {
                             Text("ご意見・不具合を送る")

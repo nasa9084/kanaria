@@ -1,3 +1,4 @@
+import Conversion
 import Foundation
 import SwiftUI
 
@@ -252,48 +253,26 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
     }
 
-    /// The kana-kanji conversion engine
-    enum ConversionEngineKind: String, Identifiable {
-        case azooKey
-        /// Experimental
-        case mozc
-        /// Our own engine, only in Kanaria Dev (docs/kanaria-dev.md)
-        case syrinx
-
-        /// The engines this app has. Kanaria Dev adds its own when it starts, in the app and in the keyboard
-        static var available: [ConversionEngineKind] = [.azooKey, .mozc]
-
-        var id: String { rawValue }
-
-        /// The name shown in the settings
-        var title: String {
-            switch self {
-            case .azooKey: "azooKey"
-            case .mozc: "Mozc（実験）"
-            case .syrinx: "Syrinx（開発中）"
-            }
-        }
-    }
-
     private static let conversionEngineKey = "conversionEngine"
 
     /// Which engine converts (azooKey unless another was chosen). Takes effect the next time the keyboard appears.
     /// An engine this app does not have can be stored (settings copied from Kanaria Dev): azooKey then
-    static var conversionEngine: ConversionEngineKind {
-        get {
-            let kind = ConversionEngineKind(rawValue: storage.defaults.string(forKey: storage.key(conversionEngineKey)) ?? "")
-            return kind.flatMap { ConversionEngineKind.available.contains($0) ? $0 : nil } ?? .azooKey
-        }
+    static var conversionEngine: EngineID {
+        get { ConversionEngines.descriptor(EngineID(rawValue: storage.defaults.string(forKey: storage.key(conversionEngineKey)) ?? "")).id }
         set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
     }
 
-    private static let mozcToggleTableKey = "mozcToggleTable"
+    /// The settings only this engine has
+    static func engineSettings(for engine: EngineDescriptor) -> EngineSettings {
+        var settings = EngineSettings()
+        for option in engine.options {
+            settings[option] = storage.defaults.bool(forKey: storage.key(option.id))
+        }
+        return settings
+    }
 
-    /// With Mozc, read the typed text through Mozc's multi-tap toggle table, where a repeated character moves on to the
-    /// next one on its key ("、、" → "。", "ああ" → "い"). The keyboard itself has no multi-tap input (off unless turned on)
-    static var mozcToggleTable: Bool {
-        get { storage.defaults.bool(forKey: storage.key(mozcToggleTableKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(mozcToggleTableKey)) }
+    static func setEngineOption(_ option: EngineOption, _ isOn: Bool) {
+        storage.defaults.set(isOn, forKey: storage.key(option.id))
     }
 
     private static let halfWidthKatakanaKey = "halfWidthKatakana"

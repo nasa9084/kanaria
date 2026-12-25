@@ -161,12 +161,6 @@ final class KeyboardSettingsUITests: AppUITestCase {
         // Tap each row while it is on screen (rows scrolled out of view leave the accessibility tree).
         // The screen only scrolls down here, so check things in their order on screen
 
-        // The color Picker shows its choices differently depending on the iOS version and cannot be operated reliably,
-        // so how it is saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that it appears on screen
-        let colorPicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "キーボードの色")).firstMatch
-        scrollTo(colorPicker)
-        XCTAssertTrue(colorPicker.exists, "「キーボードの色」が出ない")
-
         // The outer screen of the iPhone Duo, above the wide screens: the width slider appears once a keyboard is narrowed
         let outerRight = element("outer-alignment-flick-trailing")
         scrollTo(outerRight)
@@ -181,17 +175,18 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollBackTo(outerStretch)
         outerStretch.tap()
         assertGone(outerWidth, "全幅なのに幅のスライダーが出ている")
-        // Nor is the explanation of the width, under the pictures for QWERTY (which follows the flick keyboard)
-        let footer = text(containing: "iPhone Duoの外側の画面のとき")
-        scrollTo(footer)
-        assertExists(footer, "外側の画面の説明が出ない")
-        XCTAssertFalse(footer.label.contains("400pt"), "全幅なのに幅の説明が出ている: \(footer.label)")
-        scrollBackTo(outerRight)
+        // Nor is the explanation of the width. The explanation is under the section's title, above the pictures
+        let description = text(containing: "iPhone Duoの外側の画面のとき")
+        scrollBackTo(description)
+        assertExists(description, "外側の画面の説明が出ない")
+        XCTAssertLessThan(description.frame.maxY, outerStretch.frame.minY, "説明が設定より上にない")
+        XCTAssertFalse(description.label.contains("400pt"), "全幅なのに幅の説明が出ている: \(description.label)")
+        scrollTo(outerRight)
         outerRight.tap()
         scrollTo(outerWidth)
         assertExists(outerWidth, "狭めたのに幅のスライダーが出ない")
-        scrollTo(footer)
-        XCTAssertTrue(footer.label.contains("400pt"), "狭めたのに幅の説明が出ない: \(footer.label)")
+        scrollBackTo(description)
+        XCTAssertTrue(description.label.contains("400pt"), "狭めたのに幅の説明が出ない: \(description.label)")
 
         // Two rows of positions: flick and QWERTY (pictures of the keyboard on a wide screen)
         scrollTo(flickLeft)
@@ -233,7 +228,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
     func testFoldingScreenSettingsAreHiddenOnOtherModels() {
         launch("keyboard", environment: ["DEVICE_MODEL": "iPhone19,2"])
         let numberRow = element("qwerty-number-row")
-        // They would come between the color and the row of numbers. Look at every stop on the way
+        // They would come between the themes and the row of numbers. Look at every stop on the way
         let folding = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@", "outer-", "wide-alignment-")).firstMatch
         for _ in 0..<8 where !(numberRow.exists && numberRow.isHittable) {
@@ -249,10 +244,11 @@ final class KeyboardSettingsUITests: AppUITestCase {
         launch("keyboard")
         openThemes()
         let note = text(containing: "購入が必要です")
-        scrollTo(note)
+        // Under the title of the set, above the themes
+        scrollBackTo(note)
         assertExists(note, "購入前なのに、見本だと書いていない")
         // Each set has its own button, in the order of the screen
-        for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore"] {
+        for identifier in ["purchase-winterThemes", "purchase-customThemes", "purchase-restore", "commerce-disclosure"] {
             let button = element(identifier)
             scrollTo(button)
             assertExists(button, "購入のボタンが出ない: \(identifier)")
@@ -272,7 +268,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
         let usable = text(containing: "次にキーボードを出したとき")
-        scrollTo(usable)
+        scrollBackTo(usable)
         assertExists(usable, "購入済みなのに、使えると書いていない")
         XCTAssertFalse(element("purchase-springThemes").exists, "購入済みなのに購入のボタンが出ている")
         reopenThemes()
@@ -292,27 +288,31 @@ final class KeyboardSettingsUITests: AppUITestCase {
         relaunch("keyboard", environment: ["UNLOCKED": "1"])
         let link = element("themes")
         scrollTo(link)
-        XCTAssertFalse(text(containing: "キーボードの色").exists, "着せ替えを使っているのに、キーボードの色の設定が出ている")
         link.tap()
         let custom = element("theme-custom")
         scrollTo(custom)
         assertExists(custom, "作った着せ替えが保存されていない")
         XCTAssertTrue(custom.isSelected, "作った着せ替えが選ばれていない")
 
-        // Back to the standard colors: the setting returns without leaving the app
+        // Back to the standard colors: only they have the accent color setting
         let standard = element("theme-standard")
         scrollBackTo(standard)
+        let accent = element("accent-color")
+        XCTAssertFalse(accent.exists, "着せ替えを使っているのに、アクセントカラーの設定が出ている")
         standard.tap()
-        goBack()
-        let accent = text(containing: "キーボードの色")
-        scrollBackTo(accent)
-        assertExists(accent, "標準に戻しても、キーボードの色の設定が出ない")
+        scrollTo(accent)
+        assertExists(accent, "標準に戻しても、アクセントカラーの設定が出ない")
     }
 
     private func openThemes() {
         let link = element("themes")
         scrollTo(link)
         link.tap()
+        // The color Picker shows its choices differently depending on the iOS version and cannot be operated reliably,
+        // so how it is saved is checked in a unit test (SharedKeyboardSettingsTests). Here we only check that it appears
+        let accent = element("accent-color")
+        scrollTo(accent)
+        assertExists(accent, "標準なのに、アクセントカラーの設定が出ない")
         let sakura = element("theme-sakura")
         scrollTo(sakura)
         assertExists(sakura, "着せ替えの画面が出ない")
@@ -336,8 +336,13 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
     private func reopenThemes() {
         goBack()
+        assertExists(app.navigationBars["キーボード"], "設定の画面に戻らない")
+        // The rows can have moved while away, and the link can be under the bar or above the screen, where a tap misses it.
+        // Look for it from the top again
+        for _ in 0..<3 { app.swipeDown() }
         let link = element("themes")
-        assertExists(link, "設定の画面に戻らない")
+        scrollTo(link)
+        assertExists(link, "着せ替えの行が出ない")
         link.tap()
     }
 
