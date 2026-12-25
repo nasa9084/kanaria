@@ -94,7 +94,8 @@ PR と main への push では、`test.yml` のMacのジョブが、テストの
 - 毎晩の実行と手動の `all` は、5 つのジョブに分ける（同時に使える Mac は 5 台まで。短いスイートは同じジョブで続けて動かす）
 - 毎晩の実行が失敗すると、Actions に失敗した実行として残る
 - GitHub の Mac が足りないと、ジョブは始まらないまま取り消される（`The job was not acquired by Runner of type hosted`）。
-  `Test` では、`retry.yml` がそのジョブを動かし直す（合わせて 5 回まで。同じブランチに新しい実行があるとき、手で動かしたとき、`testflight.yml` は動かし直さない）
+  Macを使うワークフローでは、`retry.yml` がそのジョブを動かし直す（合わせて 5 回まで）。TestFlightへの送信も対象で、始まっていないジョブだけなので、同じビルド番号で二重に送ることはない。
+  同じブランチに新しい実行があるときと、PRがマージされたか先に進んだときは、動かし直さない。Wherebook・Typepush・Datepeek のリポジトリも、この `retry.yml` を呼び出している
 - リポジトリの変数 `UI_TESTS_ON_PUSH` を `false` にすると、PR と push では `smoke` も止まり `unit` だけになる
 - 失敗したときは、実行の Artifacts の `test-results` に `.xcresult` が入っている
 
