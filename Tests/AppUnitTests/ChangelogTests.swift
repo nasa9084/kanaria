@@ -40,6 +40,11 @@ final class ChangelogTests: XCTestCase {
         for release in releases {
             XCTAssertFalse(release.groups.isEmpty, "\(release.version) に変更が書かれていない")
             XCTAssertFalse(release.groups.contains { $0.changes.isEmpty }, "\(release.version) に中身のない見出しがある")
+            // The first version has a single line and no headings
+            XCTAssertTrue(
+                release.version == "1.0" || release.groups.allSatisfy { $0.title != nil },
+                "\(release.version) に「新機能」などの見出しの付いていない変更がある"
+            )
         }
         for (newer, older) in zip(releases, releases.dropFirst()) {
             XCTAssertEqual(
