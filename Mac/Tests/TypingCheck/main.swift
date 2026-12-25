@@ -59,6 +59,12 @@ if CommandLine.arguments.contains("--enable") {
     exit(0)
 }
 if CommandLine.arguments.contains("--is-enabled") { exit(isEnabled() ? 0 : 1) }
+if CommandLine.arguments.contains("--select") {
+    let isSelected = selectInputMethod()
+    // The parent has to be enabled too
+    for (id, source) in inputSources() { print("\(id): enabled \(isTrue(kTISPropertyInputSourceIsEnabled, of: source))") }
+    exit(isSelected ? 0 : 1)
+}
 
 // MARK: - Keys
 
