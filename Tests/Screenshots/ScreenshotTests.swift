@@ -122,6 +122,20 @@ final class ScreenshotTests: XCTestCase {
         }
         snapshot("tips-settings")
         app.terminate()
+
+        // The thanks after sending one, for checking
+        let arguments = app.launchArguments
+        app.launchArguments += ["-KanariaTipThanks"]
+        app.launch()
+        XCTAssertTrue(about.waitForExistence(timeout: 30), "(i) ボタンが出ない")
+        about.tap()
+        let thanks = element("tip-thanks")
+        for _ in 0..<4 where !(thanks.exists && thanks.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(thanks.exists, "お礼が出ない")
+        sleep(1)
+        snapshot("thanks-settings")
+        app.terminate()
+        app.launchArguments = arguments
     }
 
     /// "About this app" and the list of what changed in each version. For checking
