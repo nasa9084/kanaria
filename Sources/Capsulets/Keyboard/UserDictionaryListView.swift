@@ -97,15 +97,17 @@ struct UserDictionaryListView: View {
                 .accessibilityIdentifier("system-dictionary-row-\(index)")
             }
         } header: {
-            Text("iOSのユーザ辞書")
-        } footer: {
-            switch systemEntries?.count {
-            case nil:
-                Text("フルアクセスをオンにして\(AppName.current)のキーボードを表示すると、iOSのユーザ辞書の単語がここに出ます。オフのままでも、変換の候補には出ます。")
-            case 0:
-                Text("よみがひらがなの単語はありません。")
-            default:
-                Text("設定アプリの「ユーザ辞書」の単語も、変換の候補に出ます（追加や編集は設定アプリでします）。ここに出るのは、最後にキーボードを表示したときのものです。")
+            DescribedSectionHeader {
+                Text("iOSのユーザ辞書")
+            } description: {
+                switch systemEntries?.count {
+                case nil:
+                    Text("フルアクセスをオンにして\(AppName.current)のキーボードを表示すると、iOSのユーザ辞書の単語がここに出ます。オフのままでも、変換の候補には出ます。")
+                case 0:
+                    Text("よみがひらがなの単語はありません。")
+                default:
+                    Text("設定アプリの「ユーザ辞書」の単語も、変換の候補に出ます（追加や編集は設定アプリでします）。ここに出るのは、最後にキーボードを表示したときのものです。")
+                }
             }
         }
     }
@@ -211,9 +213,10 @@ struct UserDictionaryEditor: View {
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("user-dictionary-reading")
                 } header: {
-                    Text("よみ")
-                } footer: {
-                    Text("ひらがなで入れます（カタカナはひらがなに直します。「ー」も使えます）。英字・数字・記号はよみに使えません。")
+                    DescribedSectionHeader(
+                        title: "よみ",
+                        description: "ひらがなで入れます（カタカナはひらがなに直します。「ー」も使えます）。英字・数字・記号はよみに使えません。"
+                    )
                 }
                 Section {
                     Picker("品詞", selection: $choice) {

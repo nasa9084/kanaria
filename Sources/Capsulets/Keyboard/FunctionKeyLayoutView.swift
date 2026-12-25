@@ -33,9 +33,10 @@ struct FunctionKeyLayoutView: View {
                 TextField("ここで打って試せます", text: $text, axis: .vertical)
                     .accessibilityIdentifier("function-key-try")
             } header: {
-                Text("試し打ち")
-            } footer: {
-                Text("変えた場所は、次にキーボードを出したときから使われます。")
+                DescribedSectionHeader(
+                    title: "試し打ち",
+                    description: "変えた場所は、次にキーボードを出したときから使われます。"
+                )
             }
             Section {
                 Picker("キーボード", selection: $board) {

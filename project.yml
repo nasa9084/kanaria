@@ -38,7 +38,7 @@ packages:
   # Our own conversion engine, only in Kanaria Dev. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
   Syrinx:
     url: https://github.com/nasa9084/syrinx
-    revision: f81869fdc36e388cf3fff9254127a8a089604598
+    revision: 27c80add1b9675bbb1aa6d20a74f926d8535504a
 # What Kanaria and Kanaria Dev have in common. A change here reaches both
 targetTemplates:
   # The app: try-typing, settings, snippets, user dictionary, log
@@ -339,6 +339,9 @@ targets:
     platform: iOS
     sources:
       - Tests/Screenshots
+      # The made-up App Store, for the prices in yen
+      - path: Apps/KeyboardApp/Kanaria.storekit
+        buildPhase: resources
     dependencies:
       - target: KeyboardApp
     settings:

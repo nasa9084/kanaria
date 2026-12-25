@@ -65,13 +65,15 @@ struct DataCopyView: View {
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text(direction == .fromKanaria ? "取り込む" : "Kanariaに戻る")
-        } footer: {
-            switch direction {
-            case .fromKanaria:
-                Text("Kanariaで育てたデータを、Kanaria Devで使います。")
-            case .toKanaria:
-                Text("Kanaria Devで育てたデータを、Kanariaへ持って帰ります。")
+            DescribedSectionHeader {
+                Text(direction == .fromKanaria ? "取り込む" : "Kanariaに戻る")
+            } description: {
+                switch direction {
+                case .fromKanaria:
+                    Text("Kanariaで育てたデータを、Kanaria Devで使います。")
+                case .toKanaria:
+                    Text("Kanaria Devで育てたデータを、Kanariaへ持って帰ります。")
+                }
             }
         }
     }
@@ -95,12 +97,14 @@ struct DataCopyView: View {
             Button(isWaitingForSource ? "やめる" : "待つのをやめる") { copy.stopWaiting() }
                 .accessibilityIdentifier("copy-stop")
         } header: {
-            Text(title(step))
-        } footer: {
-            if isWaitingForSource {
-                Text("学習データはキーボードの中にあるので、キーボードを1回開いたときに写します。すでに\(keyboard)が出ているときは、別のキーボードに切り替えてから戻してください。進まないときは、\(keyboard)が1.3以降で、フルアクセスがオンか確かめてください。")
-            } else {
-                Text("設定・定型文・単語は済みました。学習データは、\(keyboard)のキーボードを次に開いたときに入れ替わります。ここで待たなくてもかまいません。\(keyboard)のフルアクセスがオフのときは、入れ替わってもここには出ません。")
+            DescribedSectionHeader {
+                Text(title(step))
+            } description: {
+                if isWaitingForSource {
+                    Text("学習データはキーボードの中にあるので、キーボードを1回開いたときに写します。すでに\(keyboard)が出ているときは、別のキーボードに切り替えてから戻してください。進まないときは、\(keyboard)が1.3以降で、フルアクセスがオンか確かめてください。")
+                } else {
+                    Text("設定・定型文・単語は済みました。学習データは、\(keyboard)のキーボードを次に開いたときに入れ替わります。ここで待たなくてもかまいません。\(keyboard)のフルアクセスがオフのときは、入れ替わってもここには出ません。")
+                }
             }
         }
     }
