@@ -109,6 +109,7 @@ class KeyboardViewController: UIInputViewController {
         if let state {
             return state
         }
+        DefaultEngine.decideInKeyboard(learningDirectory: KeyboardState.learningDirectory, hasFullAccess: hasFullAccess)
         let state = KeyboardState()
         state.controller = self
         state.needsGlobeKey = needsInputModeSwitchKey

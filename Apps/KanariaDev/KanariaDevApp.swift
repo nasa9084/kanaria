@@ -10,7 +10,7 @@ struct KanariaDevApp: App {
 
     init() {
         AppFont.setUp()
-        ConversionEngines.available = [.azooKey, .mozc, .syrinx]
+        DefaultEngine.decideInApp(isKeyboardAdded: KeyboardInstallation.isAdded)
     }
 
     var body: some Scene {

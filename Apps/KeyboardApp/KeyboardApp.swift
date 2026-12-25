@@ -6,6 +6,7 @@ struct KeyboardApp: App {
     @State private var purchases = PurchaseStore()
 
     init() {
+        DefaultEngine.decideInApp(isKeyboardAdded: KeyboardInstallation.isAdded)
         #if DEBUG
         if DemoData.isRequested { DemoData.install() }
         #endif

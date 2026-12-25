@@ -2,7 +2,7 @@ import Conversion
 import Foundation
 import Syrinx
 
-/// Syrinx (https://github.com/nasa9084/syrinx), our own conversion engine, only in Kanaria Dev while it grows.
+/// Syrinx (https://github.com/nasa9084/syrinx), our own conversion engine.
 ///
 /// It does not use Zenzai yet. Not thread-safe: use one serial queue.
 final class SyrinxEngine: ConversionEngine {
@@ -18,7 +18,6 @@ final class SyrinxEngine: ConversionEngine {
     /// The text before the reading of the last request
     private var context = ""
     private var hasUnsavedLearning = false
-    private var slowConversions = SlowConversions()
     /// Writes the file, so that the next conversion does not wait for it
     private let saveQueue = DispatchQueue(label: "syrinx.save", qos: .utility)
 
@@ -48,11 +47,7 @@ final class SyrinxEngine: ConversionEngine {
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         let reading = request.reading
         context = request.leftContext
-        let start = SlowConversions.Usage.now
-        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction)
-        if let line = slowConversions.add(length: reading.count, from: start, to: .now) {
-            KeyboardLog.add(line)
-        }
+        let candidates = converter.candidates(for: reading, after: context, predicts: request.allowsPrediction, corrects: true)
         issued.startRequest()
         return candidates.map { candidate in
             // Syrinx counts UTF-16 units, the keyboard characters
@@ -115,8 +110,4 @@ final class SyrinxEngine: ConversionEngine {
         hasUnsavedLearning = false
         saveQueue.sync { try? FileManager.default.removeItem(at: Self.historyURL) }
     }
-}
-
-extension EngineFactory {
-    static let syrinx = EngineFactory(descriptor: .syrinx) { _ in SyrinxEngine() }
 }

@@ -12,8 +12,8 @@ struct EngineFactory {
 
     var id: EngineID { descriptor.id }
 
-    /// The engines this keyboard can make. Kanaria Dev adds its own when it starts
-    static var available: [EngineFactory] = [.azooKey, .mozc]
+    /// The engines this keyboard can make
+    static var available: [EngineFactory] = [.syrinx, .azooKey, .mozc]
 
     /// Makes the engine asked for, or azooKey if it cannot start
     static func makeEngine(_ id: EngineID, settings: (EngineDescriptor) -> EngineSettings) -> (engine: any ConversionEngine, descriptor: EngineDescriptor) {
@@ -29,6 +29,8 @@ struct EngineFactory {
     private static func makeAzooKey() -> AzooKeyEngine {
         AzooKeyEngine(learningDirectory: KeyboardState.learningDirectory)
     }
+
+    static let syrinx = EngineFactory(descriptor: .syrinx) { _ in SyrinxEngine() }
 
     static let azooKey = EngineFactory(descriptor: .azooKey) { _ in makeAzooKey() }
 
