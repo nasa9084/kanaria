@@ -1,4 +1,4 @@
-import KanaKanjiConverterModuleWithDefaultDictionary
+import Conversion
 import XCTest
 import Zenz
 @testable import KeyboardTestHost
@@ -55,7 +55,22 @@ final class MozcEngineTests: XCTestCase {
             [raw(1, "私の名前は中野です", "わたしのなまえはなかの"), raw(4, "私の", "わたし")],
             reading: "わたしのなまえはなかのです", prediction: true
         )
-        XCTAssertEqual(result.map(\.covered), [13, 3])
+        XCTAssertEqual(result.map(\.covered), [13, 4])
+    }
+
+    /// Mozc's key leaves out the particle or inflection at the end of the value. Without counting it, it would be typed twice
+    func testParticlesAndInflectionsLeftOutOfTheKeyAreCovered() {
+        for (value, key, reading, covered) in [
+            ("今日は", "きょう", "きょうはいいてんき", 4),
+            ("今日", "きょう", "きょうはいいてんき", 3),
+            ("食べました", "たべ", "たべましたか", 5),
+            // The key already has the ending
+            ("書く", "かく", "かくくうかん", 2),
+            ("はは", "はは", "ははははな", 2),
+        ] {
+            let result = MozcEngine.arrange([raw(1, value, key)], reading: reading, prediction: true)
+            XCTAssertEqual(result.map(\.covered), [covered], "\(value) (\(key)) for \(reading)")
+        }
     }
 
     func testPredictionsAreDroppedWhenOff() {
@@ -129,11 +144,9 @@ final class MozcEngineTests: XCTestCase {
             "ぽにょせさん": "穂丹世さん", "きららざか": "雲母坂", "ぐろいする": "具露衣する", "よろ": "よろしくお願いします",
         ]
         for (reading, word) in expected {
-            var composing = ComposingText()
-            composing.insertAtCursorPosition(reading, inputStyle: .direct)
             var texts: [String] = []
             for _ in 0..<50 where !texts.contains(word) {
-                texts = engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+                texts = engine.candidates(for: ConversionRequest(reading: reading)).map(\.text)
                 if !texts.contains(word) {
                     Thread.sleep(forTimeInterval: 0.1)
                 }
@@ -149,21 +162,17 @@ final class MozcEngineTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
-        var composing = ComposingText()
-        composing.insertAtCursorPosition("かんじ", inputStyle: .direct)
-        let candidates = engine.candidates(for: composing, request: ConversionRequest())
+        let candidates = engine.candidates(for: ConversionRequest(reading: "かんじ"))
         XCTAssertTrue(candidates.contains { $0.text == "漢字" }, "\(candidates.prefix(8).map(\.text))")
         XCTAssertNotEqual(candidates.first?.text, "かんじ")
         engine.commit(candidates[0], learns: true)
         engine.endComposition()
 
         engine.setUserDictionary([UserDictionaryEntry(word: "Kanaria", reading: "かなりあ")])
-        var word = ComposingText()
-        word.insertAtCursorPosition("かなりあ", inputStyle: .direct)
         // Mozc loads the user dictionary on a thread of its own, so the word can take a moment to appear
         var found = false
         for _ in 0..<50 where !found {
-            found = engine.candidates(for: word, request: ConversionRequest()).contains { $0.text == "Kanaria" }
+            found = engine.candidates(for: ConversionRequest(reading: "かなりあ")).contains { $0.text == "Kanaria" }
             if !found {
                 Thread.sleep(forTimeInterval: 0.1)
             }
@@ -177,22 +186,17 @@ final class MozcEngineTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcEngineTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
-        var composing = ComposingText()
-        composing.insertAtCursorPosition("かんじ", inputStyle: .direct)
-        let before = engine.candidates(for: composing, request: ConversionRequest())
+        let before = engine.candidates(for: ConversionRequest(reading: "かんじ"))
         let chosen = try XCTUnwrap(
             before.dropFirst(2).first { candidate in
-                guard case .surfaceCount(3) = candidate.composingCount, case .mozc = candidate.source else {
-                    return false
-                }
-                return candidate.text != "かんじ"
+                candidate.coveredCount == 3 && candidate.token != nil && candidate.text != "かんじ"
             },
             "\(before.prefix(8).map(\.text))"
         )
         engine.commit(chosen, learns: true)
         engine.endComposition()
 
-        let after = engine.candidates(for: composing, request: ConversionRequest())
+        let after = engine.candidates(for: ConversionRequest(reading: "かんじ"))
         XCTAssertEqual(after.first?.text, chosen.text, "\(after.prefix(8).map(\.text))")
     }
 
@@ -203,10 +207,8 @@ final class MozcEngineTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
         func texts(_ reading: String) -> [String] {
-            var composing = ComposingText()
-            composing.insertAtCursorPosition(reading, inputStyle: .direct)
             defer { engine.endComposition() }
-            return engine.candidates(for: composing, request: ConversionRequest()).map(\.text)
+            return engine.candidates(for: ConversionRequest(reading: reading)).map(\.text)
         }
         XCTAssertFalse(texts("、、").contains("。"), "\(texts("、、").prefix(8))")
         XCTAssertTrue(texts("かかく").contains("価格"), "\(texts("かかく").prefix(8))")
@@ -282,13 +284,9 @@ final class MozcZenzaiTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
         func first(_ reading: String, after context: String) -> [String] {
-            var composing = ComposingText()
-            composing.insertAtCursorPosition(reading, inputStyle: .direct)
             defer { engine.endComposition() }
-            var request = ConversionRequest()
-            request.zenzai = true
-            request.leftContext = context
-            return engine.candidates(for: composing, request: request).prefix(5).map(\.text)
+            let request = ConversionRequest(reading: reading, leftContext: context, usesZenzai: true)
+            return engine.candidates(for: request).prefix(5).map(\.text)
         }
         XCTAssertEqual(first("かいとう", after: "冷凍食品を").first, "解凍", "\(first("かいとう", after: "冷凍食品を"))")
         XCTAssertEqual(first("かいとう", after: "アンケートに").first, "回答", "\(first("かいとう", after: "アンケートに"))")

@@ -1,4 +1,3 @@
-import KanaKanjiConverterModuleWithDefaultDictionary
 import XCTest
 @testable import KeyboardTestHost
 
@@ -64,12 +63,7 @@ final class InputRecorderTests: KeyboardStateTestCase {
     /// The parts of one composition share a number, and the later part has the earlier one on its left
     func testPartsOfOneComposition() throws {
         type("きょうはいいてんき")
-        let index = try XCTUnwrap(state.candidates.firstIndex { candidate in
-            var rest = ComposingText()
-            rest.insertAtCursorPosition("きょうはいいてんき", inputStyle: .direct)
-            rest.prefixComplete(composingCount: candidate.composingCount)
-            return !rest.isEmpty
-        })
+        let index = try XCTUnwrap(state.candidates.firstIndex { $0.coveredCount < 9 })
         state.tapCandidate(index)
         state.commitAsIs()
         type("か")
@@ -132,16 +126,5 @@ final class InputRecorderTests: KeyboardStateTestCase {
         type("か")
         state.commitAsIs()
         XCTAssertEqual(records.map(\.left), [""])
-    }
-
-    func testKinds() {
-        func kind(_ text: String, _ reading: String?, _ typed: String, isWhole: Bool = true) -> InputRecord.Kind {
-            InputRecorder.kind(text: text, reading: reading, typed: typed, isWhole: isWhole)
-        }
-        XCTAssertEqual(kind("漢字", "カンジ", "かんじ"), .conversion)
-        XCTAssertEqual(kind("かんじ", "カンジ", "かんじ"), .reading)
-        XCTAssertEqual(kind("感じる", "かんじる", "かんじ"), .prediction)
-        XCTAssertEqual(kind("学校", "がっこう", "かっこう"), .correction)
-        XCTAssertEqual(kind("ｶﾝｼﾞ", nil, "かんじ"), .added)
     }
 }

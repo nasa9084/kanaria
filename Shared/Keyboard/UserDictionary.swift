@@ -1,47 +1,5 @@
+import Conversion
 import Foundation
-
-/// One word of the user dictionary (registered in the app and shown by the keyboard extension as a conversion candidate)
-struct UserDictionaryEntry: Codable, Identifiable, Hashable {
-    var id = UUID()
-    /// The text that appears on conversion (the written form)
-    var word: String
-    /// The reading (hiragana)
-    var reading: String
-    var partOfSpeech = PartOfSpeech.noun
-
-    /// Whether it is the same word (both written form and reading are the same)
-    func isSameWord(as other: UserDictionaryEntry) -> Bool {
-        word == other.word && reading == other.reading
-    }
-
-    init(id: UUID = UUID(), word: String, reading: String, partOfSpeech: PartOfSpeech = .noun) {
-        self.id = id
-        self.word = word
-        self.reading = reading
-        self.partOfSpeech = partOfSpeech
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case id, word, reading, partOfSpeech
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
-        word = try container.decode(String.self, forKey: .word)
-        reading = try container.decode(String.self, forKey: .reading)
-        // Words saved before parts of speech existed do not have it. An unknown one (from a newer version) is read as a noun
-        partOfSpeech = (try? container.decode(String.self, forKey: .partOfSpeech)).flatMap(PartOfSpeech.init(rawValue:)) ?? .noun
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(id, forKey: .id)
-        try container.encode(word, forKey: .word)
-        try container.encode(reading, forKey: .reading)
-        try container.encode(partOfSpeech.rawValue, forKey: .partOfSpeech)
-    }
-}
 
 /// The rules of the user dictionary (how input is validated, and the saved format). Independent of both the screen and the keyboard, so it can be unit tested
 enum UserDictionary {
@@ -92,23 +50,12 @@ enum UserDictionary {
 
     /// Reading: trim surrounding whitespace, convert half-width katakana to full-width, and katakana to hiragana
     static func normalizedReading(_ text: String) -> String {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Convert half-width katakana (ｶﾅ) to full-width. Half-width katakana with a voiced mark also combines into one character
-        let fullWidth = trimmed.applyingTransform(.fullwidthToHalfwidth, reverse: true) ?? trimmed
-        let scalars = fullWidth.unicodeScalars.map { scalar -> Unicode.Scalar in
-            // Convert katakana (ァ〜ヶ) to hiragana (ぁ〜ゖ)
-            if (0x30A1...0x30F6).contains(scalar.value), let hiragana = Unicode.Scalar(scalar.value - 0x60) {
-                return hiragana
-            }
-            return scalar
-        }
-        return String(String.UnicodeScalarView(scalars))
+        KanaReading.normalized(text)
     }
 
-    /// Whether the characters can be used in a reading. While composing (in a convertible state) on this keyboard, only hiragana and "ー" can be typed.
-    /// Letters, digits, and symbols do not become composing text and are entered as is, so even as a reading they could not appear as conversion candidates
+    /// Whether the character can be used in a reading
     static func isReadingCharacter(_ scalar: Unicode.Scalar) -> Bool {
-        (0x3041...0x3096).contains(scalar.value) || scalar == "ー"
+        KanaReading.isReadingCharacter(scalar)
     }
 
     // MARK: - Validating

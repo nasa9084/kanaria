@@ -29,6 +29,9 @@ packages:
     # Zenzai (neural conversion), on the CPU. Used only when turned on in the settings
     traits:
       - ZenzaiCPU
+  # What the keyboard and the conversion engines share, whichever engine is used (also the user dictionary's words, for the app)
+  Conversion:
+    path: Packages/Conversion
   # Zenzai for the engines without their own (Mozc): zenz with a llama.cpp apart from azooKey's (zenz/)
   Zenz:
     path: Packages/Zenz
@@ -61,6 +64,7 @@ targetTemplates:
       # keyboard fails to launch. The product without the dictionary keeps the app from carrying a second copy of it
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModule
+      - package: Conversion
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(KEYBOARD_APP_BUNDLE_ID)
@@ -99,6 +103,7 @@ targetTemplates:
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
+      - package: Conversion
       - package: Zenz
       # Mozc, a conversion engine to choose instead of azooKey (a static library with a C interface; mozc/)
       - framework: Vendor/Mozc/KanariaMozc.xcframework
@@ -211,6 +216,7 @@ targets:
     dependencies:
       - package: AzooKeyKanaKanjiConverter
         product: KanaKanjiConverterModuleWithDefaultDictionary
+      - package: Conversion
       - package: Zenz
       - package: Syrinx
       - framework: Vendor/Mozc/KanariaMozc.xcframework
@@ -261,6 +267,8 @@ targets:
       - Dev/App
       - Dev/Shared
       - Tests/AppTestHost
+    dependencies:
+      - package: Conversion
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.AppTestHost

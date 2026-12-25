@@ -30,6 +30,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The package between the keyboard and the conversion engines needs neither Xcode nor the engines
+  conversion:
+    name: Conversion package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that only the adapters use the engines
+        run: .github/scripts/check-conversion-imports.sh
+
+      - name: Run
+        run: swift test --package-path Packages/Conversion
+
   test:
     name: Test (${{ matrix.suites }})
     runs-on: xcode-27

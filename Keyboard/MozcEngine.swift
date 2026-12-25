@@ -1,5 +1,5 @@
+import Conversion
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
 import KanariaMozc
 import Zenz
 
@@ -14,8 +14,10 @@ final class MozcEngine: ConversionEngine {
     static let dataURL = Bundle.main.url(forResource: "mozc", withExtension: "data")
 
     private let mozc: OpaquePointer
+    /// Mozc's ids of the last candidates given (Mozc forgets those of earlier requests)
+    private var issued = IssuedCandidates<Int32>()
 
-    /// Whether the reading goes through Mozc's multi-tap toggle table ("、、" → "。", "ああ" → "い"; KeyboardSettings.mozcToggleTable).
+    /// Whether the reading goes through Mozc's multi-tap toggle table ("、、" → "。", "ああ" → "い"; EngineOption.mozcToggleTable).
     /// Off: the reading is converted as typed
     var usesToggleTable: Bool {
         didSet {
@@ -41,17 +43,23 @@ final class MozcEngine: ConversionEngine {
         kanaria_mozc_destroy(mozc)
     }
 
-    func candidates(for composing: ComposingText, request: ConversionRequest) -> [ConversionCandidate] {
-        let reading = composing.convertTarget
+    func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
+        let reading = request.reading
+        issued.startRequest()
         guard !reading.isEmpty else { return [] }
         let results = rawCandidates(reading)
-        var arranged = Self.arrange(results, reading: reading, prediction: request.prediction)
-        if let scorer = zenzaiScorer(enabled: request.zenzai) {
+        var arranged = Self.arrange(results, reading: reading, prediction: request.allowsPrediction)
+        if let scorer = zenzaiScorer(enabled: request.usesZenzai) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
         }
-        let readings = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
+        let keys = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
         return arranged.map {
-            ConversionCandidate(text: $0.value, composingCount: .surfaceCount($0.covered), source: .mozc(id: $0.id), reading: readings[$0.id])
+            // The key without the particle or inflection it leaves out (see arrange), completed from what was typed
+            let key = keys[$0.id] ?? ""
+            return ConversionCandidate(
+                text: $0.value, coveredCount: $0.covered, reading: key + reading.prefix($0.covered).dropFirst(key.count),
+                token: issued.issue($0.id), typed: reading
+            )
         }
     }
 
@@ -65,6 +73,10 @@ final class MozcEngine: ConversionEngine {
             results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
         }
         return results
+    }
+
+    func apply(_ settings: EngineSettings) {
+        usesToggleTable = settings[.mozcToggleTable]
     }
 
     // MARK: - Zenzai
@@ -155,6 +167,7 @@ final class MozcEngine: ConversionEngine {
     /// - A candidate whose key is longer than the reading is a prediction: dropped when predictions are off, otherwise it covers the whole reading
     /// - Some candidates cover the whole reading but have a shorter key (私の名前は中野です has the key わたしのなまえはなかの).
     ///   If the value ends with the rest of the reading, it covers the whole reading (otherwise the rest would be converted again)
+    /// - The same goes for a candidate of a part of the reading: 今日は has the key きょう, and covers きょうは (endingCount)
     /// - Typing correction also lists the corrected reading in kana, even when it is no word (てすと gives デズ and テズ
     ///   for でず and てず). A corrected candidate written only in kana stays only if the corrected reading itself (in
     ///   hiragana) is also a corrected candidate (です and デス for てす stay). Corrected words in kanji (出津) stay
@@ -174,6 +187,8 @@ final class MozcEngine: ConversionEngine {
                 covered = length
             } else if covered < length, candidate.value.hasSuffix(String(reading.dropFirst(covered))) {
                 covered = length
+            } else if covered < length {
+                covered += endingCount(of: candidate, rest: reading.dropFirst(covered))
             }
             if covered == 0 { continue }
             if seen.insert(candidate.value).inserted {
@@ -191,6 +206,15 @@ final class MozcEngine: ConversionEngine {
         return result
     }
 
+    /// How many characters of the rest of the reading (after the key) the candidate's value also has at its end.
+    /// Mozc leaves particles and inflections out of the key: は of 今日は (きょう), ました of 食べました (たべ).
+    /// 0 when the key already accounts for the hiragana the value ends with (書く, かく)
+    private static func endingCount(of candidate: Raw, rest: Substring) -> Int {
+        let ending = String(candidate.value.reversed().prefix { ("ぁ"..."ゖ").contains($0) || $0 == "ー" }.reversed())
+        guard !ending.isEmpty else { return 0 }
+        return (0...min(ending.count, rest.count)).first { (candidate.key + rest.prefix($0)).hasSuffix(ending) } ?? 0
+    }
+
     /// Whether Mozc gives its best conversion right after the reading itself (it does not when that conversion is the reading)
     static func hasConversionAfterReading(_ candidates: [Raw], readingID: Int32) -> Bool {
         candidates.contains { $0.id == readingID + 1 }
@@ -198,12 +222,12 @@ final class MozcEngine: ConversionEngine {
 
     /// Written only in kana (hiragana, katakana, half-width katakana and ー)
     static func isKana(_ text: String) -> Bool {
-        UserDictionary.normalizedReading(text).unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter)
+        KanaReading.normalized(text).unicodeScalars.allSatisfy(KanaReading.isReadingCharacter)
     }
 
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
         // A candidate the keyboard added (half-width katakana) is not Mozc's: just clear Mozc's composition
-        guard case let .mozc(id) = candidate.source, learns else {
+        guard learns, let id = issued.original(of: candidate) else {
             kanaria_mozc_reset(mozc)
             return
         }

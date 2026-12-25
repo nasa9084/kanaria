@@ -1,3 +1,4 @@
+import Conversion
 import Foundation
 
 /// The words the person does not want offered (PartOfSpeech.suppressed), in a form that is quick to look up.
@@ -39,7 +40,7 @@ struct SuppressedWords {
 
     /// Where the text has a suppressed word (in characters), and the reading of that word
     func use(in text: String, reading: String) -> (range: Range<Int>, reading: String)? {
-        let reading = UserDictionary.normalizedReading(reading)
+        let reading = KanaReading.normalized(reading)
         return Self.use(of: words(inReading: reading), text: text, reading: reading)
     }
 
@@ -58,12 +59,12 @@ struct SuppressedWords {
 
         mutating func isUsed(in text: String, reading: String) -> Bool {
             let words = words(reading)
-            return !words.isEmpty && SuppressedWords.use(of: words, text: text, reading: UserDictionary.normalizedReading(reading)) != nil
+            return !words.isEmpty && SuppressedWords.use(of: words, text: text, reading: KanaReading.normalized(reading)) != nil
         }
 
         private mutating func words(_ reading: String) -> [Word] {
             if let known = inside[reading] { return known }
-            let words = suppressed.words(inReading: UserDictionary.normalizedReading(reading))
+            let words = suppressed.words(inReading: KanaReading.normalized(reading))
             inside[reading] = words
             return words
         }
@@ -77,7 +78,7 @@ struct SuppressedWords {
             var word = "", reading = ""
             for end in start..<segments.count {
                 word += segments[end].word
-                reading += UserDictionary.normalizedReading(segments[end].reading)
+                reading += KanaReading.normalized(segments[end].reading)
                 if word.count > maxWordLength || reading.count > maxReadingLength { break }
                 if words[reading]?.contains(word) == true { return start..<end + 1 }
             }
@@ -142,8 +143,8 @@ struct SuppressedWords {
     private static func pattern(_ text: ArraySlice<Character>) -> [Character?] {
         var result: [Character?] = []
         for character in text {
-            let kana = UserDictionary.normalizedReading(String(character))
-            if !kana.isEmpty, kana.unicodeScalars.allSatisfy(UserDictionary.isReadingCharacter) {
+            let kana = KanaReading.normalized(String(character))
+            if !kana.isEmpty, kana.unicodeScalars.allSatisfy(KanaReading.isReadingCharacter) {
                 result += kana.map { $0 }
             } else if result.last != .some(nil) {
                 result.append(nil)
