@@ -33,13 +33,15 @@ struct TipSection: View {
                 }
                 if let message { PurchaseMessageText(message: message) }
             } header: {
-                Text("開発を応援する")
-            } footer: {
-                Text("Kanariaの開発を応援できます。機能は変わりません。何度でも送れます。")
-                    .accessibilityIdentifier("about-tips")
-                    // On the footer, not the section: a section hands it to its rows, and they change when loading fails,
-                    // which would start loading again
-                    .task { if store.tips.isEmpty { await load() } }
+                DescribedSectionHeader {
+                    Text("開発を応援する")
+                } description: {
+                    Text("Kanariaの開発を応援できます。機能は変わりません。何度でも送れます。")
+                        .accessibilityIdentifier("about-tips")
+                }
+                // On the header, not the section: a section hands it to its rows, and they change when loading fails,
+                // which would start loading again
+                .task { if store.tips.isEmpty { await load() } }
             }
         }
     }
