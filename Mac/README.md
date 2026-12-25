@@ -8,7 +8,7 @@ Macの日本語入力（IME）。変換エンジンは自作の[Syrinx](https://
 Mac/scripts/install.sh  # ビルドして ~/Library/Input Methods に入れる
 ```
 
-初めてのときは、システム設定 → キーボード → 入力ソース → 編集 → ＋ → 日本語 で「Kanaria」を足す。出てこないときは、一度ログアウトする。設定と単語の登録は、メニューバーの入力メニューから開く。
+初めてのときは、システム設定 → キーボード → 入力ソース → 編集 → ＋ → 日本語 で「Kanaria」を足す。出てこないときは、一度ログアウトする。設定と単語の登録は、メニューバーの入力メニューから開く（Kanaria.appをダブルクリックしても開く）。
 
 消すときは、入力ソースから外して `~/Library/Input Methods/Kanaria.app` を捨てる。学習・設定・登録した単語は `~/Library/Containers/tech.web-apps.inputmethod.Kanaria` にある。
 

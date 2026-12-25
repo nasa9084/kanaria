@@ -28,6 +28,12 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         InputServices.shared.converter.finishSaving()
     }
 
+    /// Opening the application in Finder while it runs, for those who look for the settings there
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        SettingsWindow.shared.show(.typing)
+        return false
+    }
+
     /// Closing the settings must not end the input method
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

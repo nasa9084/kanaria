@@ -60,12 +60,22 @@ jobs:
           killall "System Settings" || true
           Mac/scripts/check-typing.sh
 
-      - name: Look at the settings
-        continue-on-error: true
+      # The input method runs since it typed
+      - name: Open the settings
         run: |
-          osascript -e 'tell application "System Events" to tell process "TextInputMenuAgent"' -e 'click menu bar item 1 of menu bar 2' -e 'delay 1' -e 'click menu item "設定…" of menu 1 of menu bar item 1 of menu bar 2' -e 'end tell' || true
-          sleep 3
+          process=$(pgrep -x KanariaInputMethod)
+          open "/Library/Input Methods/Kanaria.app"
+          sleep 4
           screencapture -x Mac/build/screenshots/4-settings.png
+          osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$process"')' \
+            -e 'click radio button 2 of tab group 1 of window 1' -e 'end tell'
+          sleep 2
+          screencapture -x Mac/build/screenshots/5-words.png
+          osascript -e 'tell application "System Events" to tell (first process whose unix id is '"$process"')' \
+            -e 'click radio button 3 of tab group 1 of window 1' -e 'end tell'
+          sleep 2
+          screencapture -x Mac/build/screenshots/6-about.png
+          [ "$(pgrep -x KanariaInputMethod)" = "$process" ]
 
       - name: What the system says
         if: failure()
