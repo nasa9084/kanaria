@@ -52,7 +52,7 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
     /// 25日 for にじゅうごにち, and the date for きょう, which is not learned
     func testWritesNumbersAndDatesInDigits() throws {
         XCTAssertEqual(
-            engine.candidates(for: ConversionRequest(reading: "にじゅうごにち")).prefix(2).map(\.text), ["二十五日", "25日"])
+            engine.candidates(for: ConversionRequest(reading: "にじゅうごにち")).prefix(2).map(\.text), ["25日", "二十五日"])
         let day = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: Date())
         let date = "\(try XCTUnwrap(day.month))月\(try XCTUnwrap(day.day))日"
         type("きょう")
@@ -68,9 +68,19 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         if let two = engine.candidates(for: mistake).first(where: { $0.text == "2" }) { engine.commit(two, learns: true) }
         for context in ["", "。", "\n", "前の文です。\n", "日常とかも変だし"] {
             let texts = engine.candidates(for: ConversionRequest(reading: "にじゅうごにち", leftContext: context)).map(\.text)
-            XCTAssertEqual(Array(texts.prefix(2)), ["二十五日", "25日"], context)
+            XCTAssertEqual(Array(texts.prefix(2)), ["25日", "二十五日"], context)
             XCTAssertFalse(texts.contains { $0.contains("重") || $0.contains("2十") || $0.hasSuffix("日常") }, "\(texts)")
         }
+    }
+
+    func testReadsAndPredictsAmounts() {
+        engine.resetLearning()
+        func texts(_ reading: String) -> [String] { engine.candidates(for: ConversionRequest(reading: reading)).map(\.text) }
+        XCTAssertEqual(texts("ごぜんくじ").first, "午前9時")
+        XCTAssertEqual(texts("にさんにち").first, "2、3日")
+        // In both forms, though neither was learned
+        let predictions = texts("にじゅうごに")
+        XCTAssertTrue(predictions.contains("25日") && predictions.contains("二十五日"), "\(predictions)")
     }
 
     /// Not even further back
