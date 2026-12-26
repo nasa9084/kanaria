@@ -500,6 +500,17 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         let pages = app.segmentedControls["flick-symbols-page"]
         scrollBackTo(pages)
+        // The tap of a key of symbols on the English page
+        pages.buttons["英字"].tap()
+        let period = element("flick-symbol-key-.")
+        assertExists(period, "英字の絵が出ない")
+        XCTAssertFalse(element("flick-symbol-key-a").isEnabled, "英字だけのキーは選べない")
+        period.tap()
+        let semicolon = element("flick-symbol-choice-;")
+        scrollTo(semicolon)
+        semicolon.tap()
+        scrollBackTo(pages)
+
         pages.buttons["QWERTY"].tap()
         let q = element("flick-symbol-key-q")
         assertExists(q, "QWERTYの絵が出ない")
@@ -510,7 +521,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         relaunch("keyboard")
         scrollTo(link)
-        XCTAssertTrue(app.staticTexts["2個変更"].exists || link.label.contains("2個変更"), "記号が保存されていない")
+        XCTAssertTrue(app.staticTexts["3個変更"].exists || link.label.contains("3個変更"), "記号が保存されていない")
         link.tap()
         assertExists(ya, "キーの絵が出ない")
         XCTAssertEqual(ya.value as? String, "変更あり")

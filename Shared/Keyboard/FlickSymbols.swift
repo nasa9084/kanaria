@@ -1,16 +1,18 @@
 import Foundation
 
-/// The symbols entered by flicking the kana keys and the QWERTY letter keys, where changed in the settings.
-/// - Kana: only the places that have a symbol can be changed (「 and 」 on や, and 。？！ on the 、 key). The kana stay where they are
-/// - QWERTY: all four directions of every letter key and of "."
+/// The symbols of the flick keyboard's keys and the flicks of the QWERTY letter keys, where changed in the settings.
+/// - Kana: 「 and 」 on や, and everything on the 、 key. The kana stay where they are
+/// - English: everything on the keys of symbols (@ ' .). The letters stay where they are
+/// - Numbers: the four directions of the digits, and everything on the keys of symbols (( and .). The digits stay where they are
+/// - QWERTY: all four directions of every letter key, and everything on "." and "," ("," is only on wide screens)
 ///
 /// (The symbols of the QWERTY numbers/symbols pages are in SymbolLayout)
 struct FlickSymbols: Equatable {
-    /// One direction of one key
+    /// One direction of one key, or its tap
     struct Place: Hashable {
         /// FlickSensitivity.keyID ("kana/や", "qwerty/q")
         let keyID: String
-        /// In the order of FlickKey's labels (1: left, 2: up, 3: right, 4: down)
+        /// In the order of FlickKey's labels (0: tap, 1: left, 2: up, 3: right, 4: down)
         let direction: Int
 
         /// The key used when saving ("kana/や/1")
@@ -21,14 +23,23 @@ struct FlickSymbols: Equatable {
     static func directions(of keyID: String) -> [Int] {
         switch keyID {
         case "kana/や": [1, 3]
-        case "kana/、": [1, 2, 3]
-        default: qwertyKeyIDs.contains(keyID) ? [1, 2, 3, 4] : []
+        case _ where symbolKeyIDs.contains(keyID): [0, 1, 2, 3, 4]
+        case _ where characterKeyIDs.contains(keyID): [1, 2, 3, 4]
+        default: []
         }
     }
 
-    private static let qwertyKeyIDs = Set(FlickSensitivity.rows(of: .qwerty).joined().compactMap(\.id))
+    /// The keys that have only symbols: the tap can be changed too
+    private static let symbolKeyIDs: Set<String> = [
+        "kana/、", "english/@", "english/'", "english/.", "number/(", "number/.", "qwerty/.", "qwerty/,",
+    ]
 
-    static let allPlaces: [Place] = (["kana/や", "kana/、"] + qwertyKeyIDs.sorted()).flatMap { keyID in
+    /// The keys whose tap stays (a QWERTY letter or a digit), with any symbol on the flicks
+    private static let characterKeyIDs = Set(
+        (FlickSensitivity.rows(of: .qwerty) + FlickSensitivity.rows(of: .number)).joined().compactMap(\.id)
+    ).subtracting(symbolKeyIDs)
+
+    static let allPlaces: [Place] = (["kana/や"] + symbolKeyIDs.sorted() + characterKeyIDs.sorted()).flatMap { keyID in
         directions(of: keyID).map { Place(keyID: keyID, direction: $0) }
     }
 
@@ -40,18 +51,21 @@ struct FlickSymbols: Equatable {
     /// From saved or imported changes. Unknown places and texts that cannot be put on a key are ignored
     init(changes: [String: String]) {
         for place in Self.allPlaces {
-            if let symbol = changes[place.id], symbol.isEmpty || SymbolLayout.isSymbol(symbol) {
+            if let symbol = changes[place.id], Self.allows(symbol, at: place) {
                 self.changes[place.id] = symbol
             }
         }
     }
 
+    /// A flick can be left without a symbol, a tap cannot
+    private static func allows(_ symbol: String, at place: Place) -> Bool {
+        symbol.isEmpty ? place.direction != 0 : SymbolLayout.isSymbol(symbol)
+    }
+
     /// Put a symbol on a flick, or remove the flick with "". original is the text there without any change:
     /// choosing it again leaves no change
     mutating func set(_ symbol: String, at place: Place, original: String) {
-        guard Self.directions(of: place.keyID).contains(place.direction),
-              symbol.isEmpty || SymbolLayout.isSymbol(symbol)
-        else { return }
+        guard Self.directions(of: place.keyID).contains(place.direction), Self.allows(symbol, at: place) else { return }
         changes[place.id] = symbol == original ? nil : symbol
     }
 
@@ -98,6 +112,12 @@ struct FlickSymbols: Equatable {
     /// The title of the 、 key: the characters it enters, the wide ？ and ！ drawn narrow to fit
     static func punctuationTitle(_ labels: [String]) -> String {
         labels.map { ["？": "?", "！": "!"][$0] ?? $0 }.joined()
+    }
+
+    /// The title of a key of symbols on the English and numbers pages: the characters it enters.
+    /// Without any change, the ".,-/" key leaves out its "_"
+    static func symbolKeyTitle(_ labels: [String]) -> String {
+        labels == KanaTable.dots ? ".,-/" : labels.joined()
     }
 
     /// The small characters in a key's corner: the symbols its flicks enter, without the uppercase letter

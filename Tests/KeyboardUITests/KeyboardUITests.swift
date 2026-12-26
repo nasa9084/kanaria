@@ -341,6 +341,28 @@ final class KeyboardModeUITests: KeyboardUITestCase {
         waitForCommitted("1☆♪→〜|")
     }
 
+    /// Symbols put on the keys of the English and numbers pages in the settings, on taps and flicks
+    func testChosenSymbolsOnEnglishAndNumberPages() {
+        let symbols = ##"{"english/./0": "…", "english/@/1": "é", "number/1/1": "★", "number/1/4": "♭", "number/(/2": "{"}"##
+        launch(settings: ["FLICK_SYMBOLS": symbols])
+        app.buttons["ABC"].tap()
+        waitForExistence("flick-…")
+        tapKey("…")
+        flick("flick-…", dx: -40)
+        element("shift").tap()
+        waitForExistence("flick-A")
+        // The chosen letter follows the shift, as on QWERTY
+        flick("flick-@", dx: -40)
+        waitForCommitted("…,É|")
+        app.buttons["☆123"].tap()
+        waitForExistence("flick-1")
+        flick("flick-1", dx: -40)
+        flick("flick-1", dy: 40)
+        tapKey("1")
+        flick("flick-(", dy: -40)
+        waitForCommitted("…,É★♭1{|")
+    }
+
     /// Typing a name in English after ":" (on the numbers page) shows matching emoji as candidates
     func testEmojiNameCompletionInFlick() {
         launch()
