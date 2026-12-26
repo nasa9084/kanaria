@@ -457,7 +457,7 @@ final class PartOfSpeechTests: XCTestCase {
     }
 
     func testSavedAndRead() throws {
-        let entries = PartOfSpeech.allCases.map { UserDictionaryEntry(word: "\($0)る", reading: "ぐぐる", partOfSpeech: $0) }
+        let entries = PartOfSpeech.allCases.map { UserDictionaryEntry(word: "\($0)る", reading: "もえる", partOfSpeech: $0) }
         let read = UserDictionary.decode(try XCTUnwrap(UserDictionary.encode(entries)))
         // The word ends in る, so it cannot be an adjective: read as a noun
         XCTAssertEqual(read.map(\.partOfSpeech), PartOfSpeech.allCases.map { $0 == .adjective ? .noun : $0 })
