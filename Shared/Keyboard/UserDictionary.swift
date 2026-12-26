@@ -19,6 +19,7 @@ enum UserDictionary {
         case wordHasLineBreak
         case readingCharacters
         case notVerbForm
+        case notIchidanForm
         case notAdjectiveForm
         case suppressesReading
         case duplicate
@@ -33,6 +34,7 @@ enum UserDictionary {
             case .wordHasLineBreak: "単語に改行やタブは入れられません。"
             case .readingCharacters: "よみは、ひらがな（と「ー」）で入れてください。カタカナはひらがなに直して登録します。"
             case .notVerbForm: "動詞は「ググる」「書く」のような言い切りの形で、単語とよみの終わりを同じひらがなにしてください。"
+            case .notIchidanForm: "一段動詞は、「見る」「食べる」のように、よみの「る」の前がイ段かエ段の動詞です。「ググる」などは五段動詞を選んでください。"
             case .notAdjectiveForm: "形容詞は「エモい」のように、単語もよみも「い」で終わる形で入れてください。"
             case .suppressesReading: "よみをひらがなやカタカナにしただけの語は、抑制できません。そのよみを入力できなくなるためです。"
             case .duplicate: "同じ単語とよみが、もう登録されています。"
@@ -72,7 +74,12 @@ enum UserDictionary {
             return .failure(error)
         }
         guard partOfSpeech.accepts(word: word, reading: reading) else {
-            return .failure(partOfSpeech.isVerb ? .notVerbForm : partOfSpeech == .suppressed ? .suppressesReading : .notAdjectiveForm)
+            switch partOfSpeech {
+            case .ichidanVerb where PartOfSpeech.godanVerb.accepts(word: word, reading: reading): return .failure(.notIchidanForm)
+            case .godanVerb, .ichidanVerb: return .failure(.notVerbForm)
+            case .suppressed: return .failure(.suppressesReading)
+            default: return .failure(.notAdjectiveForm)
+            }
         }
         let others = existing.filter { $0.id != editingID }
         let entry = UserDictionaryEntry(id: editingID ?? UUID(), word: word, reading: reading, partOfSpeech: partOfSpeech)
