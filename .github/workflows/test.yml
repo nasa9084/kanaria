@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: 動かすスイート（空白区切り。unit / smoke / keyboard-ui / app-ui / ui / app-launch / extension-e2e / extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary / extension-e2e-cursor / extension-e2e-lexicon / KeyboardUITests/<クラス> / all）
+        description: 動かすスイート（空白区切り。unit / smoke / keyboard-ui / app-ui / ui / app-launch / extension-e2e / extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary / extension-e2e-cursor / extension-e2e-code / extension-e2e-lexicon / KeyboardUITests/<クラス> / all）
         type: string
         default: all
 
@@ -91,7 +91,7 @@ jobs:
       fail-fast: false
       matrix:
         # Nightly and manual all: 5 jobs, the most Macs GitHub gives us at once. The short suites share a job. Otherwise, one job runs the chosen suites together
-        suites: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suites == 'all')) && '["keyboard-ui","app-ui","unit app-launch","extension-e2e-touch extension-e2e-cursor","extension-e2e-flick extension-e2e-dictionary"]' || format('["{0}"]', github.event_name == 'workflow_dispatch' && inputs.suites || vars.UI_TESTS_ON_PUSH == 'false' && 'unit' || 'unit smoke')) }}
+        suites: ${{ fromJSON((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suites == 'all')) && '["keyboard-ui","app-ui","unit app-launch extension-e2e-code","extension-e2e-touch extension-e2e-cursor","extension-e2e-flick extension-e2e-dictionary"]' || format('["{0}"]', github.event_name == 'workflow_dispatch' && inputs.suites || vars.UI_TESTS_ON_PUSH == 'false' && 'unit' || 'unit smoke')) }}
     # Tests use no secrets and no write permission (the same thing runs for PRs from forks)
     permissions:
       contents: read

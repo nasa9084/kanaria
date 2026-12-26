@@ -1,4 +1,7 @@
 import SwiftUI
+#if DEBUG
+import WebKit
+#endif
 
 /// The keyboard's test-typing field and settings (the usage instructions are in docs/keyboard-guide.md)
 struct KeyboardGuideView: View {
@@ -31,6 +34,7 @@ struct KeyboardGuideView: View {
     @State private var flickSymbolChangeCount = KeyboardSettings.flickSymbols.changes.count
     @State private var flickSymbolHints = KeyboardSettings.flickSymbolHints
     @State private var halfWidthKatakana = KeyboardSettings.halfWidthKatakana
+    @State private var leavesOneTimeCodeFields = KeyboardSettings.leavesOneTimeCodeFields
     // Exporting and importing data (for carrying over to another app)
     @State private var backupDocument: JSONBackupDocument?
     @State private var isExporting = false
@@ -60,6 +64,9 @@ struct KeyboardGuideView: View {
                 KeyboardSetupSection(isKeyboardAdded: isKeyboardAdded)
                 Section {
                     #if DEBUG
+                    if FieldProbe.showsOneTimeCodeFields {
+                        OneTimeCodeProbeFields()
+                    }
                     if FieldProbe.usesPlainTextView {
                         // E2E tests: a plain UITextView (keeps the composing text when tapped, unlike TextEditor)
                         PlainProbeTextView(text: $text)
@@ -192,6 +199,7 @@ struct KeyboardGuideView: View {
                 .onChange(of: halfWidthKatakana) { _, isOn in
                     KeyboardSettings.halfWidthKatakana = isOn
                 }
+                OneTimeCodeSection(isOn: $leavesOneTimeCodeFields)
                 Section {
                     Button("データを書き出す", action: exportData)
                     Button("データを読み込む") { isImporting = true }
@@ -306,6 +314,7 @@ struct KeyboardGuideView: View {
         flickSymbolChangeCount = KeyboardSettings.flickSymbols.changes.count
         flickSymbolHints = KeyboardSettings.flickSymbolHints
         halfWidthKatakana = KeyboardSettings.halfWidthKatakana
+        leavesOneTimeCodeFields = KeyboardSettings.leavesOneTimeCodeFields
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         quickTapTime = KeyboardSettings.quickTapTime
@@ -315,6 +324,23 @@ struct KeyboardGuideView: View {
 
 #Preview {
     KeyboardGuideView()
+}
+
+/// Leaving the fields for one-time codes to iOS's own keyboard
+private struct OneTimeCodeSection: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Section {
+            Toggle("認証コードの欄では標準のキーボードを使う", isOn: $isOn)
+                .accessibilityIdentifier("one-time-code-leave")
+        } footer: {
+            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、ほかにも追加していると、標準以外になることがあります。Kanariaに戻すには、地球儀キーを押してください。")
+        }
+        .onChange(of: isOn) { _, isOn in
+            KeyboardSettings.leavesOneTimeCodeFields = isOn
+        }
+    }
 }
 
 /// The (i) button in the navigation bar that opens "about this app" (kept apart so the long body type-checks quickly)
@@ -346,8 +372,41 @@ private struct AboutButton: ViewModifier {
 enum FieldProbe {
     static var usesPlainTextView: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaPlainTextView") }
 
+    /// `-KanariaOneTimeCodeFields`: also show fields for one-time codes, and turn on leaving them for the next keyboard
+    static var showsOneTimeCodeFields: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaOneTimeCodeFields") }
+
     static func log(_ message: String) {
         KeyboardLog.add(.conversion, "FIELD \(message)")
+    }
+}
+
+/// Fields for one-time codes, of an app and of a web page
+struct OneTimeCodeProbeFields: View {
+    @State private var code = ""
+
+    var body: some View {
+        TextField("コード", text: $code)
+            .textContentType(.oneTimeCode)
+            .accessibilityIdentifier("probe-code-app")
+            .onAppear { KeyboardSettings.leavesOneTimeCodeFields = true }
+        WebProbe()
+            .frame(height: 44)
+    }
+
+    private struct WebProbe: UIViewRepresentable {
+        func makeUIView(context: Context) -> WKWebView {
+            let view = WKWebView()
+            view.loadHTMLString(
+                """
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <input aria-label="probe-code-web" autocomplete="one-time-code" style="font-size: 17px">
+                """,
+                baseURL: nil
+            )
+            return view
+        }
+
+        func updateUIView(_ view: WKWebView, context: Context) {}
     }
 }
 

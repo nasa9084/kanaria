@@ -626,6 +626,42 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
+/// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
+/// Each of the two classes starts with Kanaria as the current keyboard (run-tests.sh sets it), and ends on another one
+class CodeFieldE2ETestCase: KeyboardExtensionE2ETestCase {
+    /// From an ordinary field with Kanaria, go to the code field: another keyboard has to appear
+    func checkLeaving(_ field: XCUIElement, _ name: String) {
+        app.terminate()
+        app.launchArguments += ["-KanariaOneTimeCodeFields"]
+        app.launch()
+        guard openOurKeyboard() else { return }
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "\(name)の欄がない")
+        field.tap()
+        let left = waitFor(element("flick-あ"), exists: false, timeout: 20)
+        attachScreen("code-\(name)")
+        logKeyboardElements("認証コード・\(name)")
+        XCTAssertTrue(left, "\(name)の認証コードの欄でも、Kanariaのまま")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "次のキーボードが出ていない")
+        // What iOS does in the next ordinary field is up to iOS: only log it
+        textView.tap()
+        Thread.sleep(forTimeInterval: 3)
+        attachScreen("code-\(name)-after")
+        logKeyboardElements("認証コード・\(name)のあと、ふつうの欄")
+    }
+}
+
+final class KeyboardExtensionCodeFieldE2ETests: CodeFieldE2ETestCase {
+    func testLeavesTheCodeFieldOfAnApp() {
+        checkLeaving(element("probe-code-app"), "アプリ")
+    }
+}
+
+final class KeyboardExtensionWebCodeFieldE2ETests: CodeFieldE2ETestCase {
+    func testLeavesTheCodeFieldOfAWebPage() {
+        checkLeaving(app.webViews.textFields.firstMatch, "Web")
+    }
+}
+
 /// User dictionary test (suite extension-e2e-dictionary).
 /// Register a word in the app's "Register words" (the only keyboard usable in the simulator is Kanaria's, so
 /// the text field is also typed with this keyboard), then type the reading in the test-typing field and check that the registered word appears as a candidate

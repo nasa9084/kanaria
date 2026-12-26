@@ -17,6 +17,7 @@ class KeyboardViewController: UIInputViewController {
     private var heightRetries = 0
     /// Between viewDidAppear and viewWillDisappear (the height is checked only then, not while the keyboard animates in)
     private var hasAppeared = false
+    private var oneTimeCodeSwitch = OneTimeCodeSwitch()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -89,6 +90,18 @@ class KeyboardViewController: UIInputViewController {
         hasAppeared = true
         heightRetries = 0
         reapplyHeightIfIgnored()
+        leaveOneTimeCodeFieldIfNeeded()
+    }
+
+    /// In a field for a one-time code, move to the next keyboard if that setting is on (OneTimeCodeSwitch).
+    /// iOS has no way to name the keyboard to move to: it picks the next one of those the user added.
+    /// Only after the keyboard has appeared, since iOS is still putting it on screen before that
+    private func leaveOneTimeCodeFieldIfNeeded() {
+        guard hasAppeared, oneTimeCodeSwitch.shouldSwitch(
+            contentType: textDocumentProxy.textContentType??.rawValue, isOn: KeyboardSettings.leavesOneTimeCodeFields
+        ) else { return }
+        KeyboardLog.add("認証コードの欄なので、次のキーボードに切り替える")
+        advanceToNextInputMode()
     }
 
     // MARK: - The iOS user dictionary
@@ -194,6 +207,7 @@ class KeyboardViewController: UIInputViewController {
         // Also called when focus moves to another field while the keyboard stays up
         state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
         state?.prepareSyntax(for: textDocumentProxy.textContentType??.rawValue)
+        leaveOneTimeCodeFieldIfNeeded()
     }
 
     #if DEBUG
@@ -267,6 +281,7 @@ class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         hasAppeared = false
+        oneTimeCodeSwitch.keyboardClosed()
         KeyboardLog.add("閉じる")
         // If the keyboard closes while composing, commit as hiragana
         state?.commitAsIs()
