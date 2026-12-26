@@ -18,7 +18,6 @@ class KeyboardViewController: UIInputViewController {
     /// Between viewDidAppear and viewWillDisappear (the height is checked only then, not while the keyboard animates in)
     private var hasAppeared = false
     private var oneTimeCodeSwitch = OneTimeCodeSwitch()
-    private var oneTimeCodeTimer: Timer?
     /// What the field was for when last logged
     private var loggedContentType: String?
 
@@ -94,7 +93,6 @@ class KeyboardViewController: UIInputViewController {
         heightRetries = 0
         reapplyHeightIfIgnored()
         leaveOneTimeCodeFieldIfNeeded()
-        watchForOneTimeCodeField()
     }
 
     /// In a field for a one-time code, move to the next keyboard if that setting is on (OneTimeCodeSwitch).
@@ -110,23 +108,6 @@ class KeyboardViewController: UIInputViewController {
         guard oneTimeCodeSwitch.shouldSwitch(contentType: contentType, isOn: KeyboardSettings.leavesOneTimeCodeFields) else { return }
         KeyboardLog.add("認証コードの欄なので、次のキーボードに切り替える")
         advanceToNextInputMode()
-    }
-
-    /// While the keyboard is shown, look at the field once a second: when a web page puts a field for a code in place of
-    /// the one being typed in (an ID and then its code), textDidChange does not tell of it. Only with the setting on
-    private func watchForOneTimeCodeField() {
-        oneTimeCodeTimer?.invalidate()
-        oneTimeCodeTimer = nil
-        guard KeyboardSettings.leavesOneTimeCodeFields else { return }
-        oneTimeCodeTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self else {
-                    timer.invalidate()
-                    return
-                }
-                self.leaveOneTimeCodeFieldIfNeeded()
-            }
-        }
     }
 
     // MARK: - The iOS user dictionary
@@ -307,8 +288,6 @@ class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         hasAppeared = false
         oneTimeCodeSwitch.keyboardClosed()
-        oneTimeCodeTimer?.invalidate()
-        oneTimeCodeTimer = nil
         KeyboardLog.add("閉じる")
         // If the keyboard closes while composing, commit as hiragana
         state?.commitAsIs()
