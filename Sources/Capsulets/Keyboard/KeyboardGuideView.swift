@@ -389,6 +389,10 @@ struct OneTimeCodeProbeFields: View {
             .textContentType(.oneTimeCode)
             .accessibilityIdentifier("probe-code-app")
             .onAppear { KeyboardSettings.leavesOneTimeCodeFields = true }
+        TextField("コード（数字）", text: $code)
+            .textContentType(.oneTimeCode)
+            .keyboardType(.numberPad)
+            .accessibilityIdentifier("probe-code-number")
         WebProbe()
             .frame(height: 44)
     }

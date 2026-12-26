@@ -627,38 +627,79 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
 }
 
 /// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
-/// Each of the two classes starts with Kanaria as the current keyboard (run-tests.sh sets it), and ends on another one
-class CodeFieldE2ETestCase: KeyboardExtensionE2ETestCase {
-    /// From an ordinary field with Kanaria, go to the code field: another keyboard has to appear
-    func checkLeaving(_ field: XCUIElement, _ name: String) {
+/// iOS picks the next keyboard, so which one it is goes to the log ("E2E-CODE" lines) for each set of keyboards
+/// that run-tests.sh adds, and only leaving Kanaria is checked
+final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
+    /// Which keyboard is on screen
+    private var shownKeyboard: String {
+        if element("flick-あ").exists || element("key-q").exists { return "Kanaria" }
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.exists else { return "なし" }
+        if keyboard.otherElements["Category_key"].exists { return "絵文字" }
+        if keyboard.keys["あ"].exists { return "日本語かな" }
+        if keyboard.keys["q"].exists || keyboard.keys["Q"].exists { return "英語" }
+        if keyboard.keys["1"].exists { return "数字" }
+        return "不明"
+    }
+
+    /// Bring up Kanaria in the ordinary field, by the next-keyboard key if iOS shows another one
+    private func showKanaria() -> Bool {
+        for _ in 0..<4 {
+            guard showKeyboardScreen() else { return false }
+            textView.tap()
+            if element("flick-あ").waitForExistence(timeout: 15) { return true }
+            if element("key-q").exists {
+                element("globe").tap()
+                continue
+            }
+            let next = app.keyboards.buttons.matching(NSPredicate(format: "identifier == 'emoji' OR label == '次のキーボード' OR label == 'Next keyboard' OR label == 'letters'")).firstMatch
+            print("E2E-CODE Kanariaではなく「\(shownKeyboard)」が出たので、次のキーボードを押す（\(next.exists ? "\(next.label) \(next.value ?? "")" : "ボタンなし")）")
+            if next.exists { next.tap() }
+            if element("flick-あ").waitForExistence(timeout: 15) { return true }
+        }
+        attachScreen("no-kanaria")
+        logKeyboardElements("Kanariaを出せない")
+        XCTFail("Kanariaを出せない")
+        return false
+    }
+
+    func testLeavesTheFieldsForOneTimeCodes() {
         app.terminate()
         app.launchArguments += ["-KanariaOneTimeCodeFields"]
         app.launch()
-        guard openOurKeyboard() else { return }
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "\(name)の欄がない")
-        field.tap()
-        let left = waitFor(element("flick-あ"), exists: false, timeout: 20)
-        attachScreen("code-\(name)")
-        logKeyboardElements("認証コード・\(name)")
-        XCTAssertTrue(left, "\(name)の認証コードの欄でも、Kanariaのまま")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "次のキーボードが出ていない")
-        // What iOS does in the next ordinary field is up to iOS: only log it
-        textView.tap()
-        Thread.sleep(forTimeInterval: 3)
-        attachScreen("code-\(name)-after")
-        logKeyboardElements("認証コード・\(name)のあと、ふつうの欄")
-    }
-}
 
-final class KeyboardExtensionCodeFieldE2ETests: CodeFieldE2ETestCase {
-    func testLeavesTheCodeFieldOfAnApp() {
-        checkLeaving(element("probe-code-app"), "アプリ")
-    }
-}
+        // For comparison: what the globe key moves to from an ordinary field (flick → QWERTY → the next keyboard)
+        guard showKanaria() else { return }
+        element("globe").tap()
+        if element("key-q").waitForExistence(timeout: 10) {
+            element("globe").tap()
+            _ = waitFor(element("key-q"), exists: false, timeout: 10)
+            Thread.sleep(forTimeInterval: 2)
+            print("E2E-CODE ふつうの欄で地球儀キー → \(shownKeyboard)")
+        }
 
-final class KeyboardExtensionWebCodeFieldE2ETests: CodeFieldE2ETestCase {
-    func testLeavesTheCodeFieldOfAWebPage() {
-        checkLeaving(app.webViews.textFields.firstMatch, "Web")
+        for (name, field) in [
+            ("アプリ", element("probe-code-app")),
+            ("アプリ・数字", element("probe-code-number")),
+            ("Web", app.webViews.textFields.firstMatch),
+        ] {
+            // Start again each time, longer apart than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
+            app.terminate()
+            Thread.sleep(forTimeInterval: 55)
+            app.launch()
+            guard showKanaria() else { continue }
+            XCTAssertTrue(field.waitForExistence(timeout: 30), "\(name)の欄がない")
+            field.tap()
+            let left = waitFor(element("flick-あ"), exists: false, timeout: 20)
+            Thread.sleep(forTimeInterval: 2)
+            attachScreen("code-\(name)")
+            print("E2E-CODE 認証コードの欄（\(name)） → \(shownKeyboard)")
+            XCTAssertTrue(left, "\(name)の認証コードの欄でも、Kanariaのまま")
+            // What iOS does in the next ordinary field is up to iOS: only log it
+            textView.tap()
+            Thread.sleep(forTimeInterval: 3)
+            print("E2E-CODE そのあと、ふつうの欄 → \(shownKeyboard)")
+        }
     }
 }
 
