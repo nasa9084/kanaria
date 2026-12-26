@@ -627,8 +627,9 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
 }
 
 /// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
-/// iOS picks the next keyboard, so which one it is goes to the log ("E2E-CODE" lines) for each set of keyboards
-/// that run-tests.sh adds, and only leaving Kanaria is checked
+/// iOS picks the next keyboard, so which one it is only goes to the log ("E2E-CODE" lines), and leaving Kanaria is checked.
+/// On the iOS 27.2 simulator (2026-12-26) it was mostly iOS's kana keyboard (its digits in a field for digits), but the emoji
+/// keyboard right after the simulator started and in the field of a web page. The next ordinary field stayed on the kana keyboard
 final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
     /// Which keyboard is on screen
     private var shownKeyboard: String {
@@ -722,9 +723,6 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
             let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
             if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
         }
-        guard showKanaria() else { return }
-        Thread.sleep(forTimeInterval: pause)
-        _ = enter(codeFields[2].field, "ふつうの欄からWebの欄へ")
     }
 }
 

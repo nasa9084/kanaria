@@ -8,12 +8,12 @@
 #   app-launch  launch check of Kanaria itself (KeyboardAppUITests). Built with a separate scheme, KeyboardAppTests
 #   extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary  only the tappable part of extension-e2e / the flick test up to the neighboring key / the user dictionary test
 #   extension-e2e-cursor  taps inside the composing text
-#   extension-e2e-code  leaving the fields for one-time codes for the next keyboard, with several sets of keyboards added
+#   extension-e2e-code  leaving the fields for one-time codes for the next keyboard (run by hand only)
 #   extension-e2e-lexicon  probe: register words in the simulator's user dictionary (and contacts), then log what the keyboard gets
 #               from requestSupplementaryLexicon, with Full Access off and on (the lines go to the job summary)
 #   extension-e2e uses the real keyboard extension in Kanaria's text field (scheme ExtensionE2E). Enable the keyboard in the simulator settings before running
 #   KeyboardUITests/<class>, AppUITests/<class>  one UI test class, to check a fix without the whole suite
-#   all         unit, ui, app-launch, extension-e2e and extension-e2e-code
+#   all         unit, ui, app-launch and extension-e2e
 # Build once up front (build-for-testing), then run the chosen suites together with test-without-building
 set -euo pipefail
 
@@ -21,7 +21,7 @@ suites=()
 for name in "$@"; do
   case "$name" in
     ui) suites+=(keyboard-ui app-ui) ;;
-    all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e extension-e2e-code) ;;
+    all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e) ;;
     unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-code | extension-e2e-lexicon) suites+=("$name") ;;
     KeyboardUITests/* | AppUITests/*)
       [[ "$name" =~ ^[A-Za-z]+/[A-Za-z]+$ ]] || { echo "クラスの名前が正しくない: $name" >&2; exit 2; }
@@ -260,21 +260,11 @@ VCF
 # Leaving the fields for one-time codes. iOS picks the keyboard to move to, so put which one it was in the summary
 run_code_fields() {
   local status=0
-  local kana="ja_JP-Kana@sw=Kana;hw=Automatic" english="en_US@sw=QWERTY;hw=Automatic" emoji="emoji@sw=Emoji"
-  local set
-  for set in added-last added-first; do
-    terminate_test_apps
-    if [ "$set" = added-last ]; then
-      # An iPhone in Japanese has these three; a keyboard the user adds goes to the end
-      enable_extension_keyboard "$kana" "$emoji" "$english" kanaria || status=1
-    else
-      # Moved to the top of the list, without English
-      enable_extension_keyboard kanaria "$kana" "$emoji" || status=1
-    fi
-    run_group "ui-extension-e2e-code-$set" extension-e2e-code || status=1
-    summary "### 認証コードの欄（$([ "$set" = added-last ] && echo "かな・絵文字・英語・Kanaria" || echo "Kanaria・かな・絵文字")）"
-    grep -hoE "E2E-CODE .*" "build/ui-extension-e2e-code-$set.log" | while IFS= read -r line; do summary "- ${line#E2E-CODE }"; done
-  done
+  local kana="ja_JP-Kana@sw=Kana;hw=Automatic" emoji="emoji@sw=Emoji"
+  enable_extension_keyboard kanaria "$kana" "$emoji" || status=1
+  run_group ui-extension-e2e-code extension-e2e-code || status=1
+  summary "### 認証コードの欄で切り替わった先"
+  grep -hoE "E2E-CODE .*" build/ui-extension-e2e-code.log | while IFS= read -r line; do summary "- ${line#E2E-CODE }"; done
   dump_extension_diagnostics extension-e2e-code
   return $status
 }

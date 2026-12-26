@@ -335,7 +335,7 @@ private struct OneTimeCodeSection: View {
             Toggle("認証コードの欄では標準のキーボードを使う", isOn: $isOn)
                 .accessibilityIdentifier("one-time-code-leave")
         } footer: {
-            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、ほかにも追加していると、標準以外になることがあります。Kanariaに戻すには、地球儀キーを押してください。")
+            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、絵文字などになることもあります。そのときは、もう一度切り替えてください。Kanariaには自動で戻らないので、地球儀キーで戻してください。")
         }
         .onChange(of: isOn) { _, isOn in
             KeyboardSettings.leavesOneTimeCodeFields = isOn
