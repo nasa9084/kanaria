@@ -18,6 +18,8 @@ class KeyboardViewController: UIInputViewController {
     /// Between viewDidAppear and viewWillDisappear (the height is checked only then, not while the keyboard animates in)
     private var hasAppeared = false
     private var oneTimeCodeSwitch = OneTimeCodeSwitch()
+    /// What the field was for when last logged
+    private var loggedContentType: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -97,9 +99,13 @@ class KeyboardViewController: UIInputViewController {
     /// iOS has no way to name the keyboard to move to: it picks the next one of those the user added.
     /// Only after the keyboard has appeared, since iOS is still putting it on screen before that
     private func leaveOneTimeCodeFieldIfNeeded() {
-        guard hasAppeared, oneTimeCodeSwitch.shouldSwitch(
-            contentType: textDocumentProxy.textContentType??.rawValue, isOn: KeyboardSettings.leavesOneTimeCodeFields
-        ) else { return }
+        guard hasAppeared else { return }
+        let contentType = textDocumentProxy.textContentType??.rawValue
+        if contentType != loggedContentType {
+            loggedContentType = contentType
+            KeyboardLog.add("入力欄の内容の種類: \(contentType ?? "なし")")
+        }
+        guard oneTimeCodeSwitch.shouldSwitch(contentType: contentType, isOn: KeyboardSettings.leavesOneTimeCodeFields) else { return }
         KeyboardLog.add("認証コードの欄なので、次のキーボードに切り替える")
         advanceToNextInputMode()
     }

@@ -160,8 +160,6 @@ run_group() {
 # Install Kanaria and enable its keyboard extension in the simulator settings (without driving the Settings app).
 # Read the extension ID from the built product (no need to fix it when project.yml changes)
 enable_extension_keyboard() {
-  # More keyboards to have besides Kanaria and emoji (arguments, placed between them)
-  local keyboards=("$@")
   local app_path
   app_path=$(ls -d build/DerivedData/Build/Products/Debug-iphonesimulator/KeyboardApp.app)
   local appex
@@ -169,15 +167,24 @@ enable_extension_keyboard() {
   local extension_id
   extension_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$appex/Info.plist")
   summary "- キーボード拡張機能: $extension_id"
+  # The keyboards to have, in order (arguments; "kanaria" stands for this extension). By default Kanaria and emoji
+  local keyboards=() other="emoji@sw=Emoji" name
+  for name in "${@:-kanaria}"; do
+    if [ "$name" = kanaria ]; then keyboards+=("$extension_id"); else keyboards+=("$name"); fi
+  done
+  if [ $# -eq 0 ]; then keyboards+=("$other"); fi
+  for name in "$@"; do
+    if [ "$name" != kanaria ]; then other="$name"; break; fi
+  done
   xcrun simctl install "$UDID" "$app_path"
   # The keyboard settings in the global domain from before writing (to check under which names they are installed)
   xcrun simctl spawn "$UDID" defaults read -g 2>/dev/null | grep -iE "keyboard|AppleLanguages|AppleLocale" | head -20 || true
   # Limit the available keyboards to the Kanaria keyboard (and emoji) so it always appears when a field is selected.
   # Where a write takes effect differs by iOS version, so write to both the Settings app's domain and the global domain (-g)
   for domain in com.apple.Preferences -g; do
-    xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboards -array "$extension_id" ${keyboards[@]+"${keyboards[@]}"} "emoji@sw=Emoji"
+    xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboards -array "${keyboards[@]}"
     xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboardsExpanded -bool YES
-    xcrun simctl spawn "$UDID" defaults write $domain KeyboardsCurrentAndNext -array "$extension_id" "${keyboards[0]:-emoji@sw=Emoji}"
+    xcrun simctl spawn "$UDID" defaults write $domain KeyboardsCurrentAndNext -array "$extension_id" "$other"
     xcrun simctl spawn "$UDID" defaults write $domain KeyboardLastUsed -string "$extension_id"
   done
   xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool YES
@@ -250,21 +257,22 @@ VCF
   return $status
 }
 
-# Leaving the fields for one-time codes. iOS picks the keyboard to move to, so try the sets of keyboards people have
-# (by default an iPhone in Japanese has kana, emoji and English) and put which one it was in the summary
+# Leaving the fields for one-time codes. iOS picks the keyboard to move to, so put which one it was in the summary
 run_code_fields() {
   local status=0
-  local kana="ja_JP-Kana@sw=Kana;hw=Automatic" english="en_US@sw=QWERTY;hw=Automatic"
+  local kana="ja_JP-Kana@sw=Kana;hw=Automatic" english="en_US@sw=QWERTY;hw=Automatic" emoji="emoji@sw=Emoji"
   local set
-  for set in kana-english kana; do
+  for set in added-last added-first; do
     terminate_test_apps
-    if [ "$set" = kana ]; then
-      enable_extension_keyboard "$kana" || status=1
+    if [ "$set" = added-last ]; then
+      # An iPhone in Japanese has these three; a keyboard the user adds goes to the end
+      enable_extension_keyboard "$kana" "$emoji" "$english" kanaria || status=1
     else
-      enable_extension_keyboard "$kana" "$english" || status=1
+      # Moved to the top of the list, without English
+      enable_extension_keyboard kanaria "$kana" "$emoji" || status=1
     fi
     run_group "ui-extension-e2e-code-$set" extension-e2e-code || status=1
-    summary "### 認証コードの欄（Kanariaのほかに ${set} と絵文字）"
+    summary "### 認証コードの欄（$([ "$set" = added-last ] && echo "かな・絵文字・英語・Kanaria" || echo "Kanaria・かな・絵文字")）"
     grep -hoE "E2E-CODE .*" "build/ui-extension-e2e-code-$set.log" | while IFS= read -r line; do summary "- ${line#E2E-CODE }"; done
   done
   dump_extension_diagnostics extension-e2e-code

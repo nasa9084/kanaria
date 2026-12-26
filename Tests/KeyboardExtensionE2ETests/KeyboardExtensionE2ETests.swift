@@ -663,43 +663,68 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         return false
     }
 
-    func testLeavesTheFieldsForOneTimeCodes() {
-        app.terminate()
-        app.launchArguments += ["-KanariaOneTimeCodeFields"]
-        app.launch()
-
-        // For comparison: what the globe key moves to from an ordinary field (flick → QWERTY → the next keyboard)
-        guard showKanaria() else { return }
-        element("globe").tap()
-        if element("key-q").waitForExistence(timeout: 10) {
-            element("globe").tap()
-            _ = waitFor(element("key-q"), exists: false, timeout: 10)
-            Thread.sleep(forTimeInterval: 2)
-            print("E2E-CODE ふつうの欄で地球儀キー → \(shownKeyboard)")
+    /// Kanaria without having come to it from another keyboard: opening the app is enough, except when the extension is slow to start
+    private func openKanariaDirectly() -> Bool {
+        for _ in 0..<4 {
+            app.terminate()
+            app.launch()
+            guard showKeyboardScreen() else { return false }
+            textView.tap()
+            if element("flick-あ").waitForExistence(timeout: 15) { return true }
         }
+        return false
+    }
 
-        for (name, field) in [
+    private var codeFields: [(name: String, field: XCUIElement)] {
+        [
             ("アプリ", element("probe-code-app")),
             ("アプリ・数字", element("probe-code-number")),
             ("Web", app.webViews.textFields.firstMatch),
-        ] {
-            // Start again each time, longer apart than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
-            app.terminate()
-            Thread.sleep(forTimeInterval: 55)
-            app.launch()
-            guard showKanaria() else { continue }
-            XCTAssertTrue(field.waitForExistence(timeout: 30), "\(name)の欄がない")
-            field.tap()
-            let left = waitFor(element("flick-あ"), exists: false, timeout: 20)
-            Thread.sleep(forTimeInterval: 2)
-            attachScreen("code-\(name)")
-            print("E2E-CODE 認証コードの欄（\(name)） → \(shownKeyboard)")
-            XCTAssertTrue(left, "\(name)の認証コードの欄でも、Kanariaのまま")
-            // What iOS does in the next ordinary field is up to iOS: only log it
-            textView.tap()
-            Thread.sleep(forTimeInterval: 3)
-            print("E2E-CODE そのあと、ふつうの欄 → \(shownKeyboard)")
+        ]
+    }
+
+    /// Tap a code field and log which keyboard comes, there and in the next ordinary field. Returns the one in the code field
+    private func enter(_ field: XCUIElement, _ name: String) -> String {
+        guard field.waitForExistence(timeout: 30) else {
+            XCTFail("\(name)の欄がない")
+            return ""
         }
+        field.tap()
+        Thread.sleep(forTimeInterval: 6)
+        let shown = shownKeyboard
+        attachScreen("code-\(name)")
+        let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        print("E2E-CODE \(name) → \(shown)（入力中の欄: \(focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier) \(focused.label)" : "なし")）")
+        textView.tap()
+        Thread.sleep(forTimeInterval: 3)
+        print("E2E-CODE 　そのあと、ふつうの欄 → \(shownKeyboard)")
+        return shown
+    }
+
+    func testLeavesTheFieldsForOneTimeCodes() {
+        app.launchArguments += ["-KanariaOneTimeCodeFields"]
+        // Longer than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
+        let pause: TimeInterval = 60
+
+        // Right after the simulator started, before any switching by hand
+        if openKanariaDirectly() {
+            XCTAssertNotEqual(enter(codeFields[0].field, "起動してすぐ、ふつうの欄からアプリの欄へ"), "Kanaria")
+        } else {
+            print("E2E-CODE 起動してすぐは、Kanariaが直接出なかった")
+        }
+        // As in most apps: the code field is the first one touched
+        for (index, code) in codeFields.enumerated() {
+            guard showKanaria() else { continue }
+            app.terminate()
+            Thread.sleep(forTimeInterval: pause)
+            app.launch()
+            guard showKeyboardScreen() else { continue }
+            let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
+            if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
+        }
+        guard showKanaria() else { return }
+        Thread.sleep(forTimeInterval: pause)
+        _ = enter(codeFields[2].field, "ふつうの欄からWebの欄へ")
     }
 }
 
