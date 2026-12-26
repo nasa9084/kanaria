@@ -912,6 +912,12 @@ final class QwertyFlickUppercaseTests: KeyboardStateTestCase {
         XCTAssertEqual(labels(",", digits: true, uppercase: true), [",", "", "", "", ""])
         // Symbols chosen in the settings; the letters among them follow the shift
         XCTAssertEqual(labels("q", ["qwerty/q/1": "@", "qwerty/q/4": "é"], digits: true, isShifted: true), ["Q", "@", "", "", "É"])
+        // The tap of "." and "," can be changed, not that of a letter
+        XCTAssertEqual(labels(".", ["qwerty/./0": "…"]), ["…", ",", ":", "", ";"])
+        XCTAssertEqual(labels(",", ["qwerty/,/0": "、", "qwerty/,/2": "。"]), ["、", "", "。", "", ""])
+        XCTAssertEqual(labels("q", ["qwerty/q/0": "@"]), ["q", "", "", "", ""])
+        XCTAssertEqual(QwertyKeys.typedText("…", key: "."), "…")
+        XCTAssertEqual(QwertyKeys.typedText("Q", key: "q"), "q", "大文字にするのはinputQwerty")
     }
 
     func testLetterHint() {

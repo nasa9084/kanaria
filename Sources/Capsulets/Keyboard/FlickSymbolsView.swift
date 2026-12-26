@@ -18,7 +18,7 @@ struct FlickSymbolsSection: View {
             Toggle("フリックの記号をキーに薄く出す", isOn: $showsHints)
                 .accessibilityIdentifier("flick-symbol-hints")
         } footer: {
-            Text("かなの「や」などの記号と、QWERTYの英字のキーを上下左右にフリックして出す文字を選べます。薄く出すと、「や」の「」のように、キーに書かれていない記号が右上に小さく見えます。")
+            Text("かな・英字・数字のページの記号と、QWERTYの英字のキーを上下左右にフリックして出す文字を選べます。薄く出すと、「や」の「」のように、キーに書かれていない記号が右上に小さく見えます。")
         }
         .onChange(of: showsHints) { _, isOn in
             KeyboardSettings.flickSymbolHints = isOn
@@ -26,7 +26,8 @@ struct FlickSymbolsSection: View {
     }
 }
 
-/// Choosing the symbols of the flicks: tap a key in the picture of the keyboard, then a direction and its symbol
+/// Choosing the symbols of the flick keyboard and of the QWERTY letters' flicks: tap a key in the picture of the keyboard,
+/// then a direction and its symbol
 struct FlickSymbolsView: View {
     @State private var symbols = KeyboardSettings.flickSymbols
     @State private var page: FlickSensitivity.Page = .kana
@@ -38,14 +39,23 @@ struct FlickSymbolsView: View {
     /// What the QWERTY letters flick to without any change depends on these
     private let digits = KeyboardSettings.qwertyFlickDigits
     private let uppercase = KeyboardSettings.qwertyFlickUppercase
+    /// "," is next to the letters only on wide screens (QwertyKeys.wideLetters)
+    private let showsComma = DeviceModel.mayFold(DeviceModel.identifier)
 
     /// The rows of the picture, as the labels of the keys without any change. A key with only a title cannot be changed
     private static let kanaRows: [[[String]]] = KanaTable.kanaRows + [[["゛゜小"], KanaTable.wa, KanaTable.punctuation]]
-    private static let qwertyRows: [[String]] = ["qwertyuiop", "asdfghjkl.", "zxcvbnm"].map { row in row.map { String($0) } }
+    private static let englishRows: [[[String]]] =
+        KanaTable.englishRows + [[["⇧"], KanaTable.quotes, KanaTable.englishPunctuation]]
+    private static let numberRows: [[[String]]] =
+        KanaTable.numberRows + [[KanaTable.brackets, KanaTable.zero, KanaTable.dots]]
 
     private static let kanaChoices = unique(
         ["「", "」", "『", "』", "（", "）", "【", "】", "〈", "〉", "《", "》", "、", "。", "，", "．", "？", "！", "・", "：", "；", "…", "〜", "ー", "※"]
             + qwertyChoices
+    )
+    /// The page's own symbols first
+    private static let numberChoices = unique(
+        numberRows.joined().joined().filter { !$0.isEmpty && !("0"..."9").contains($0) } + kanaChoices
     )
     private static let qwertyChoices = unique(
         SymbolLayout.defaultSymbols.joined().joined() + SymbolLayout.extraSymbols
@@ -89,7 +99,7 @@ struct FlickSymbolsView: View {
                 .accessibilityIdentifier("flick-symbols-reset-all-confirm")
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text("かなとQWERTYのすべてのキーが、最初の記号に戻ります。")
+            Text("かな・英字・数字・QWERTYのすべてのキーが、最初の記号に戻ります。")
         }
     }
 
@@ -98,8 +108,7 @@ struct FlickSymbolsView: View {
     private var pictureSection: some View {
         Section {
             Picker("キーボード", selection: $page) {
-                Text("かな").tag(FlickSensitivity.Page.kana)
-                Text("QWERTY").tag(FlickSensitivity.Page.qwerty)
+                ForEach(FlickSensitivity.Page.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -107,8 +116,8 @@ struct FlickSymbolsView: View {
             keyPicture
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
         } footer: {
-            Text(page == .kana
-                ? "変えるキーをタップして選びます。変えられるのは、記号が入っているキーだけです。"
+            Text(page != .qwerty
+                ? "変えるキーをタップして選びます。変えられるのは、記号が入っているキーだけです。かな・英字・数字は変えられません。"
                 : "変えるキーをタップして選びます。右上の小さい文字はフリックで出る文字です。左右は隣のキーに触れやすいので、間違えるときは「キーごとの感度」で鈍めにしてください。")
         }
     }
@@ -134,9 +143,14 @@ struct FlickSymbolsView: View {
     }
 
     private var rows: [[[String]]] {
-        guard page == .qwerty else { return Self.kanaRows }
-        return Self.qwertyRows.map { row in
-            row.map { FlickSymbols.qwertyOriginal(key: $0, digits: digits, uppercase: uppercase) }
+        switch page {
+        case .kana: return Self.kanaRows
+        case .english: return Self.englishRows
+        case .number: return Self.numberRows
+        case .qwerty:
+            return ["qwertyuiop", "asdfghjkl.", showsComma ? "zxcvbnm," : "zxcvbnm"].map { row in
+                row.map { FlickSymbols.qwertyOriginal(key: String($0), digits: digits, uppercase: uppercase) }
+            }
         }
     }
 
@@ -144,19 +158,45 @@ struct FlickSymbolsView: View {
         FlickSensitivity.keyID(page: page, center: original[0])
     }
 
+    /// What is written on the key, as on the keyboard: all its characters on the keys of letters and symbols
+    private func title(_ original: [String], _ labels: [String]) -> String {
+        switch page {
+        case .kana: original == KanaTable.punctuation ? FlickSymbols.punctuationTitle(labels) : labels[0]
+        case .english: FlickSymbols.symbolKeyTitle(labels)
+        case .number: FlickSymbols.directions(of: keyID(original)).contains(0) ? FlickSymbols.symbolKeyTitle(labels) : labels[0]
+        case .qwerty: labels[0]
+        }
+    }
+
+    /// The small characters in the corner: the symbols that are not in the title
+    private func hint(_ original: [String], _ labels: [String]) -> String {
+        switch page {
+        case .kana: original == KanaTable.punctuation ? "" : FlickSymbols.kanaHint(labels) ?? ""
+        case .english: ""
+        case .number: title(original, labels) == labels[0] ? labels.dropFirst().joined() : ""
+        case .qwerty: FlickSymbols.hint(labels) ?? ""
+        }
+    }
+
+    private var choices: [String] {
+        switch page {
+        case .kana: Self.kanaChoices
+        case .number: Self.numberChoices
+        case .english, .qwerty: Self.qwertyChoices
+        }
+    }
+
     private func keyButton(_ original: [String]) -> some View {
         let keyID = keyID(original)
         let labels = symbols.labels(original, page: page)
-        let isPunctuation = page == .kana && original == KanaTable.punctuation
-        let hint = page == .qwerty ? FlickSymbols.hint(labels) : isPunctuation ? nil : FlickSymbols.kanaHint(labels)
         let isSelected = original == selected
         return Button {
             selected = original
             direction = FlickSymbols.directions(of: keyID).first ?? 1
         } label: {
             SymbolPictureKey(
-                title: isPunctuation ? FlickSymbols.punctuationTitle(labels) : labels[0],
-                hint: hint ?? "",
+                title: title(original, labels),
+                hint: hint(original, labels),
                 isSelected: isSelected,
                 isEnabled: !FlickSymbols.directions(of: keyID).isEmpty
             )
@@ -177,7 +217,7 @@ struct FlickSymbolsView: View {
             SymbolChooser(
                 labels: symbols.labels(original, page: page),
                 directions: FlickSymbols.directions(of: keyID),
-                choices: page == .kana ? Self.kanaChoices : Self.qwertyChoices,
+                choices: choices,
                 identifier: "flick-symbol",
                 direction: $direction
             ) { symbol in
@@ -190,7 +230,7 @@ struct FlickSymbolsView: View {
         } header: {
             DescribedSectionHeader(
                 title: "「\(original[0])」のキー",
-                description: "フリックの向きを選んでから、入れる記号を選びます。"
+                description: "タップか、フリックの向きを選んでから、入れる記号を選びます。"
             )
         }
     }

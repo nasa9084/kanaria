@@ -53,6 +53,11 @@ struct QwertyKeys: View {
         return isShifted ? labels.map { $0.uppercased() } : labels
     }
 
+    /// What a tap hands to inputQwerty: a letter without the shift (applied there), or the symbol on "." and ","
+    static func typedText(_ center: String, key: String) -> String {
+        key.first?.isLetter == true ? key : center
+    }
+
     /// The small characters in the corner of a letter key: all the symbols of its flicks when turned on in the settings,
     /// otherwise only the digit of the top row
     static func letterHint(_ labels: [String], showsSymbols: Bool, digits: Bool) -> String? {
@@ -309,7 +314,7 @@ struct QwertyKeys: View {
                     uppercase: state.qwertyFlickUppercase, isShifted: state.shift != .off
                 )
                 if labels.dropFirst().allSatisfy(\.isEmpty) {
-                    LetterKey(label: labels[0], flick: state.flick) { state.inputQwerty(key) }
+                    LetterKey(label: labels[0], flick: state.flick) { state.inputQwerty(Self.typedText(labels[0], key: key)) }
                         .frame(width: unit)
                 } else {
                     // Tap for the letter, flick for what is on that direction.
@@ -321,9 +326,10 @@ struct QwertyKeys: View {
                         // "." keeps the name of a flick key ("flick-."), as it always flicked
                         identifier: key == "." ? nil : "key-\(labels[0])",
                         page: .qwerty,
+                        originalCenter: key,
                         flick: state.flick
                     ) { typed in
-                        state.inputQwerty(typed == labels[0] ? key : typed)
+                        state.inputQwerty(typed == labels[0] ? Self.typedText(typed, key: key) : typed)
                     }
                     .frame(width: unit)
                 }

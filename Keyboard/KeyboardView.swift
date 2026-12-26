@@ -255,7 +255,7 @@ struct KeyboardView: View {
             switch state.tab {
             case .kana:
                 ForEach(0..<3, id: \.self) { row in
-                    keyRow(KanaTable.kanaRows[row].map { state.flickSymbols.labels($0, page: .kana) }) { state.inputKana($0) }
+                    keyRow(KanaTable.kanaRows[row]) { state.inputKana($0) }
                 }
                 HStack(spacing: metrics.spacing) {
                     TapKey(label: "゛゜小") { state.modifyLastCharacter() }
@@ -263,16 +263,16 @@ struct KeyboardView: View {
                     // The title shows every symbol of this key, so it needs no small ones in the corner
                     let punctuation = state.flickSymbols.labels(KanaTable.punctuation, page: .kana)
                     FlickKey(
-                        labels: punctuation, title: FlickSymbols.punctuationTitle(punctuation), page: .kana, flick: state.flick
+                        labels: punctuation, title: FlickSymbols.punctuationTitle(punctuation), page: .kana,
+                        originalCenter: KanaTable.punctuation[0], flick: state.flick
                     ) { state.inputKana($0) }
                 }
             case .english:
                 ForEach(0..<3, id: \.self) { row in
                     // While shifted, uppercase the key's characters too (the display while pressed is also uppercase)
-                    let keys = KanaTable.englishRows[row].map { labels in
-                        state.shift == .off ? labels : labels.map { $0.uppercased() }
+                    keyRow(KanaTable.englishRows[row], showsAllLabels: true, isUppercase: state.shift != .off) {
+                        state.inputFlickEnglish($0)
                     }
-                    keyRow(keys, showsAllLabels: true) { state.inputFlickEnglish($0) }
                 }
                 HStack(spacing: metrics.spacing) {
                     PressKey(
@@ -282,21 +282,20 @@ struct KeyboardView: View {
                     ) {
                         Image(systemName: shiftSymbol).font(.system(size: 20))
                     }
-                    FlickKey(labels: KanaTable.quotes, title: "'\"()", page: .english, flick: state.flick) { state.inputDirect($0) }
-                    FlickKey(labels: KanaTable.englishPunctuation, title: ".,?!", page: .english, flick: state.flick) {
-                        state.inputDirect($0)
-                    }
+                    symbolKey(KanaTable.quotes)
+                    symbolKey(KanaTable.englishPunctuation)
                 }
             case .number:
                 ForEach(0..<3, id: \.self) { row in
                     keyRow(KanaTable.numberRows[row], showsFlickHints: true) { state.inputDirect($0) }
                 }
                 HStack(spacing: metrics.spacing) {
-                    FlickKey(labels: KanaTable.brackets, title: "()[]", page: .number, flick: state.flick) { state.inputDirect($0) }
-                    FlickKey(labels: KanaTable.zero, showsFlickHints: true, page: .number, flick: state.flick) {
-                        state.inputDirect($0)
-                    }
-                    FlickKey(labels: KanaTable.dots, title: ".,-/", page: .number, flick: state.flick) { state.inputDirect($0) }
+                    symbolKey(KanaTable.brackets)
+                    FlickKey(
+                        labels: state.flickSymbols.labels(KanaTable.zero, page: .number), showsFlickHints: true,
+                        page: .number, flick: state.flick
+                    ) { state.inputDirect($0) }
+                    symbolKey(KanaTable.dots)
                 }
             }
         }
@@ -319,18 +318,30 @@ struct KeyboardView: View {
         }
     }
 
+    /// A key of symbols at the bottom of the English and numbers pages, with all of them on the key
+    private func symbolKey(_ original: [String]) -> some View {
+        let labels = state.flickSymbols.labels(original, page: sensitivityPage)
+        return FlickKey(
+            labels: labels, title: FlickSymbols.symbolKeyTitle(labels), page: sensitivityPage,
+            originalCenter: original[0], flick: state.flick
+        ) { state.inputDirect($0) }
+    }
+
+    /// keys: the characters without the changes made in the settings, which are put in here.
     /// showsAllLabels: lay out the characters for every direction on the key (for example the letter key "abc")
     private func keyRow(
-        _ keys: [[String]], showsAllLabels: Bool = false, showsFlickHints: Bool = false,
+        _ keys: [[String]], showsAllLabels: Bool = false, showsFlickHints: Bool = false, isUppercase: Bool = false,
         action: @escaping (String) -> Void
     ) -> some View {
         HStack(spacing: metrics.spacing) {
-            ForEach(keys, id: \.self) { labels in
+            ForEach(keys, id: \.self) { original in
+                let changed = state.flickSymbols.labels(original, page: sensitivityPage)
+                let labels = isUppercase ? changed.map { $0.uppercased() } : changed
                 FlickKey(
                     labels: labels, title: showsAllLabels ? labels.joined() : nil,
                     showsFlickHints: showsFlickHints,
                     cornerHint: state.tab == .kana && state.flickSymbolHints ? FlickSymbols.kanaHint(labels) : nil,
-                    page: sensitivityPage, flick: state.flick, action: action
+                    page: sensitivityPage, originalCenter: original[0], flick: state.flick, action: action
                 )
             }
         }
@@ -535,6 +546,9 @@ struct FlickKey: View {
     var identifier: String?
     /// The page the key is on, for its flick sensitivity setting (nil: only the setting for all keys applies)
     var page: FlickSensitivity.Page?
+    /// The key's own center character when another symbol may have been put there in the settings (labels[0] if omitted).
+    /// The sensitivity setting stays with the key
+    var originalCenter: String?
     let flick: FlickModel
     let action: (String) -> Void
 
@@ -557,7 +571,7 @@ struct FlickKey: View {
 
     /// The key's ID for its own sensitivity setting
     private var sensitivityID: String? {
-        page.map { FlickSensitivity.keyID(page: $0, center: labels[0]) }
+        page.map { FlickSensitivity.keyID(page: $0, center: originalCenter ?? labels[0]) }
     }
 
     @State private var touch = Touch()
@@ -570,7 +584,7 @@ struct FlickKey: View {
                     VStack(spacing: 0) {
                         Text(labels[0])
                             .font(.system(size: 22))
-                        Text(labels.dropFirst().joined(separator: " "))
+                        Text(labels.dropFirst().filter { !$0.isEmpty }.joined(separator: " "))
                             .font(.system(size: 10))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)

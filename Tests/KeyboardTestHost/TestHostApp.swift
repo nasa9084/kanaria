@@ -57,7 +57,7 @@ enum TestSettings {
             try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
         }
         KeyboardSettings.symbolLayout = SymbolLayout(changes: symbolChanges ?? [:])
-        // FLICK_SYMBOLS: the changed flicks of the kana and QWERTY letter keys (FlickSymbols.changes as JSON).
+        // FLICK_SYMBOLS: the changed symbols of the flick keyboard and the QWERTY letter keys (FlickSymbols.changes as JSON).
         // FLICK_SYMBOL_HINTS=1: show the symbols small on the keys
         let flickChanges = environment["FLICK_SYMBOLS"].flatMap {
             try? JSONDecoder().decode([String: String].self, from: Data($0.utf8))
