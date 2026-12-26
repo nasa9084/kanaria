@@ -46,6 +46,34 @@ final class OneTimeCodeSwitchTests: XCTestCase {
         XCTAssertFalse(next.shouldSwitch(contentType: "one-time-code", isOn: true, now: start.addingTimeInterval(300)))
     }
 
+    /// Staying is for that one time. Entering a code field again switches, even within the time
+    func testSwitchesAgainAfterHavingStayedOnce() {
+        var decision = OneTimeCodeSwitch(defaults: defaults)
+        XCTAssertTrue(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start))
+        decision.keyboardClosed()
+        XCTAssertFalse(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start.addingTimeInterval(5)))
+        decision.keyboardClosed()
+        XCTAssertTrue(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start.addingTimeInterval(20)))
+    }
+
+    /// The user came back to Kanaria in another field first, then entered a code field
+    func testSwitchesAfterComingBackInAnotherField() {
+        var decision = OneTimeCodeSwitch(defaults: defaults)
+        XCTAssertTrue(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start))
+        decision.keyboardClosed()
+        XCTAssertFalse(decision.shouldSwitch(contentType: nil, isOn: true, now: start.addingTimeInterval(5)))
+        XCTAssertTrue(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start.addingTimeInterval(10)))
+    }
+
+    /// iOS reports changes of the field also between the switch and the closing. They must not count as coming back
+    func testChangesBeforeClosingDoNotCountAsComingBack() {
+        var decision = OneTimeCodeSwitch(defaults: defaults)
+        XCTAssertTrue(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start))
+        XCTAssertFalse(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start))
+        decision.keyboardClosed()
+        XCTAssertFalse(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start.addingTimeInterval(5)))
+    }
+
     func testSwitchesAgainInALaterCodeField() {
         var decision = OneTimeCodeSwitch(defaults: defaults)
         XCTAssertTrue(decision.shouldSwitch(contentType: "one-time-code", isOn: true, now: start))
