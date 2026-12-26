@@ -420,10 +420,11 @@ final class SystemUserDictionaryTests: XCTestCase {
 
 /// The part of speech of a registered word
 final class PartOfSpeechTests: XCTestCase {
+    private func result(_ word: String, _ reading: String, _ partOfSpeech: PartOfSpeech) -> Result<UserDictionaryEntry, UserDictionary.ValidationError> {
+        UserDictionary.validate(word: word, reading: reading, partOfSpeech: partOfSpeech, existing: [])
+    }
+
     func testVerbsAndAdjectivesMustBeInTheDictionaryForm() {
-        func result(_ word: String, _ reading: String, _ partOfSpeech: PartOfSpeech) -> Result<UserDictionaryEntry, UserDictionary.ValidationError> {
-            UserDictionary.validate(word: word, reading: reading, partOfSpeech: partOfSpeech, existing: [])
-        }
         XCTAssertEqual(try? result("ググる", "ググル", .godanVerb).get().partOfSpeech, .godanVerb, "よみはひらがなに直してから比べる")
         for (word, reading) in [("ググ", "ぐぐ"), ("ググル", "ぐぐる"), ("る", "る"), ("エモい", "えもい")] {
             if case .failure(.notVerbForm) = result(word, reading, .godanVerb) { continue }
