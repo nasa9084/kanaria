@@ -244,6 +244,14 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
     }
 
+    private static let zenzaiModelKey = "zenzaiModel"
+
+    /// The model Zenzai uses. One this app does not have can be stored (settings from another version): the small one then
+    static var zenzaiModel: ZenzaiModel {
+        get { storage.string(zenzaiModelKey).flatMap(ZenzaiModel.init) ?? .small }
+        set { storage.defaults.set(newValue.rawValue, forKey: storage.key(zenzaiModelKey)) }
+    }
+
     private static let conversionEngineKey = "conversionEngine"
 
     /// Which engine converts. Takes effect the next time the keyboard appears.

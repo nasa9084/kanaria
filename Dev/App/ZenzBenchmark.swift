@@ -7,26 +7,26 @@ import Zenz
 enum ZenzBenchmark {
     struct Model: Equatable, Sendable {
         var name: String
-        /// The file inside Kanaria Dev's keyboard, when it is there (the model in use)
+        /// The file inside Kanaria Dev's keyboard, when it is there (the models to choose from)
         var bundledFile: String?
         /// Pinned to a commit, and checked against the SHA-256
         var url: URL
         var sha256: String
 
-        /// The one in use now and the ones to choose from (issue #116). CC BY-SA 4.0, by Keita Miwa
+        /// The ones to choose from, and the one before them to compare with. CC BY-SA 4.0, by Keita Miwa
         static let all = [
             Model(
-                name: "zenz-v3-small", bundledFile: "zenz-v3-small.gguf",
+                name: "zenz-v3-small", bundledFile: nil,
                 repository: "zenz-v3-small-gguf", commit: "d48369e21adb9f49903eb7c54be1a1d9723eb805",
                 sha256: "501f605d088f5b988791a00ae19ed46985ed7c48144f364b2f3f1f951c9b2083"
             ),
             Model(
-                name: "zenz-v3.2-small", bundledFile: nil,
+                name: "zenz-v3.2-small", bundledFile: "zenz-v3.2-small.gguf",
                 repository: "zenz-v3.2-small-gguf", commit: "ef3e66e3665fe6a19598e6578e9b88a994b647fd",
                 sha256: "29c223d4c23327b80fd13ebb5ab2555057a46317997d5da391584ffbef0db673"
             ),
             Model(
-                name: "zenz-v3.2-xsmall", bundledFile: nil,
+                name: "zenz-v3.2-xsmall", bundledFile: "zenz-v3.2-xsmall.gguf",
                 repository: "zenz-v3.2-xsmall-gguf", commit: "42cab8392a3727d1cf80932cf2275b7d523fbb9f",
                 sha256: "00c64b3d318045a708d0cad5434faccab10f5481a49e6362864551fd0995fa58"
             ),
@@ -154,6 +154,8 @@ enum ZenzBenchmark {
     static func measure(_ model: Model, file: URL) throws -> Measurement {
         let memory = { KeyboardLog.memoryMB() ?? 0 }
         let clock = ContinuousClock()
+        // Give back what the model before left, or this one would take it over and look smaller than it is
+        malloc_zone_pressure_relief(nil, 0)
         let before = memory()
         var start = clock.now
         guard let scorer = ZenzaiScorer(modelURL: file) else { throw Failure.loading(model.name) }

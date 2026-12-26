@@ -29,5 +29,6 @@ struct ConversionCommit {
     var candidates: [ConversionCandidate]
     /// The engine that gave them (nil if there are none). Not always the one chosen in the settings, which may not have started
     var engine: EngineDescriptor?
-    var usesZenzai: Bool
+    /// nil when Zenzai is off
+    var zenzaiModel: ZenzaiModel?
 }

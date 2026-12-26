@@ -275,7 +275,7 @@ final class KeyboardState: ObservableObject {
         let isUpToDate = appliedGeneration == requestedGeneration
         observer.didCommit(ConversionCommit(
             composition: compositionNumber, composing: composing, leftContext: contextBeforeComposition, text: text,
-            chosen: chosen, candidates: isUpToDate ? candidates : [], engine: isUpToDate ? candidatesEngine : nil, usesZenzai: usesZenzai
+            chosen: chosen, candidates: isUpToDate ? candidates : [], engine: isUpToDate ? candidatesEngine : nil, zenzaiModel: zenzaiModel
         ))
         contextBeforeComposition += text
     }
@@ -407,17 +407,17 @@ final class KeyboardState: ObservableObject {
         resetLearningIfRequested()
         transferLearningIfRequested()
         offersHalfWidthKatakana = KeyboardSettings.halfWidthKatakana
-        let zenzai = KeyboardSettings.zenzaiEnabled
-        if zenzai != usesZenzai {
-            usesZenzai = zenzai
-            if zenzai, ZenzaiModel.url == nil {
+        let zenzai = KeyboardSettings.zenzaiEnabled ? KeyboardSettings.zenzaiModel : nil
+        if zenzai != zenzaiModel {
+            zenzaiModel = zenzai
+            if let zenzai, zenzai.url == nil {
                 KeyboardLog.add("Zenzai がオンだが、このビルドにはモデルが入っていない")
             }
         }
     }
 
-    /// Whether Zenzai is turned on in the app (read each time the keyboard appears)
-    private var usesZenzai = false
+    /// The model chosen in the app, nil when Zenzai is off (read each time the keyboard appears)
+    private var zenzaiModel: ZenzaiModel?
     /// Whether half-width katakana is offered among the candidates (read each time the keyboard appears)
     private var offersHalfWidthKatakana = KeyboardSettings.halfWidthKatakana
 
@@ -1514,7 +1514,7 @@ final class KeyboardState: ObservableObject {
         if context.hasSuffix(text) {
             context.removeLast(text.count)
         }
-        requestCandidates(for: ConversionRequest(reading: target, leftContext: context, allowsPrediction: isWhole, usesZenzai: usesZenzai))
+        requestCandidates(for: ConversionRequest(reading: target, leftContext: context, allowsPrediction: isWhole, zenzaiModel: zenzaiModel?.url))
     }
 
     // MARK: - Candidate requests

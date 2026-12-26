@@ -278,18 +278,23 @@ final class MozcZenzaiTests: XCTestCase {
     /// With the bundled data and model: the sentence so far decides between words with the same reading
     func testContextDecidesTheFirstCandidate() throws {
         try XCTSkipIf(MozcEngine.dataURL == nil, "このビルドには Mozc のデータがない")
-        try XCTSkipIf(ZenzaiModel.url == nil, "このビルドには Zenzai のモデルがない")
+        let models = ZenzaiModel.allCases.compactMap(\.url)
+        try XCTSkipIf(models.isEmpty, "このビルドには Zenzai のモデルがない")
         executionTimeAllowance = 600
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MozcZenzaiTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let engine = try XCTUnwrap(MozcEngine(profileDirectory: directory))
-        func first(_ reading: String, after context: String) -> [String] {
+        func first(_ reading: String, after context: String, model: URL) -> [String] {
             defer { engine.endComposition() }
-            let request = ConversionRequest(reading: reading, leftContext: context, usesZenzai: true)
+            let request = ConversionRequest(reading: reading, leftContext: context, zenzaiModel: model)
             return engine.candidates(for: request).prefix(5).map(\.text)
         }
-        XCTAssertEqual(first("かいとう", after: "冷凍食品を").first, "解凍", "\(first("かいとう", after: "冷凍食品を"))")
-        XCTAssertEqual(first("かいとう", after: "アンケートに").first, "回答", "\(first("かいとう", after: "アンケートに"))")
-        XCTAssertEqual(first("せいかくなじかん", after: "").first, "正確な時間", "\(first("せいかくなじかん", after: ""))")
+        // The same engine goes from one model to the other
+        for model in models {
+            for (reading, context, expected) in [("かいとう", "冷凍食品を", "解凍"), ("かいとう", "アンケートに", "回答"), ("せいかくなじかん", "", "正確な時間")] {
+                let candidates = first(reading, after: context, model: model)
+                XCTAssertEqual(candidates.first, expected, "\(model.lastPathComponent): \(candidates)")
+            }
+        }
     }
 }

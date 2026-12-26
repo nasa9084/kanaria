@@ -1024,19 +1024,20 @@ Copyright (c) 2010-2019, Susumu Yata
 """#
         ),
         OpenSourceComponent(
-            name: "zenz-v3-small（Zenzai のモデル）",
-            url: "https://huggingface.co/Miwa-Keita/zenz-v3-small-gguf",
+            name: "zenz-v3.2-small・zenz-v3.2-xsmall（Zenzai のモデル）",
+            url: "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf",
             purpose: "Zenzai の言語モデル",
             licenseName: "CC BY-SA 4.0",
             licenseText: #"""
-zenz-v3-small (gguf, Q5_K_M)
+zenz-v3.2-small and zenz-v3.2-xsmall (gguf, Q5_K_M)
 Copyright Keita Miwa (Miwa-Keita)
 
-This model is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
-Kanaria includes the model file as published, without changes.
+These models are licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
+Kanaria includes the model files as published, without changes.
 
 License: https://creativecommons.org/licenses/by-sa/4.0/
-Model: https://huggingface.co/Miwa-Keita/zenz-v3-small-gguf
+Models: https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf
+https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf
 """#
         ),
         OpenSourceComponent(
