@@ -335,7 +335,7 @@ private struct OneTimeCodeSection: View {
             Toggle("認証コードの欄では標準のキーボードを使う", isOn: $isOn)
                 .accessibilityIdentifier("one-time-code-leave")
         } footer: {
-            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、絵文字などになることもあります。そのときは、もう一度切り替えてください。Kanariaには自動で戻らないので、地球儀キーで戻してください。")
+            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、絵文字などになることもあります。そのときは、もう一度切り替えてください。ほかの欄でKanariaに戻らないときは、地球儀キーで戻してください。認証コードの欄でKanariaを使いたいときは、オフにしてください。")
         }
         .onChange(of: isOn) { _, isOn in
             KeyboardSettings.leavesOneTimeCodeFields = isOn
@@ -394,16 +394,33 @@ struct OneTimeCodeProbeFields: View {
             .keyboardType(.numberPad)
             .accessibilityIdentifier("probe-code-number")
         WebProbe()
-            .frame(height: 44)
+            .frame(height: 90)
     }
 
+    /// A field for a code, and a field for an ID that turns into one for a code while it is being typed in, as login pages do
+    /// without loading another page. The page moves the focus itself, since a test's tap in it misses while a keyboard is up
     private struct WebProbe: UIViewRepresentable {
         func makeUIView(context: Context) -> WKWebView {
             let view = WKWebView()
             view.loadHTMLString(
                 """
                 <meta name="viewport" content="width=device-width, initial-scale=1">
-                <input aria-label="probe-code-web" autocomplete="one-time-code" style="font-size: 17px">
+                <style>input { font-size: 17px; width: 120px }</style>
+                <input aria-label="probe-code-web" autocomplete="one-time-code">
+                <p><input aria-label="probe-id-web" id="field" onfocus="setTimeout(next, 25000)"></p>
+                <script>
+                function next() {
+                  const id = document.getElementById("field")
+                  if (!id) return
+                  const code = document.createElement("input")
+                  code.setAttribute("aria-label", "probe-next-code-web")
+                  code.autocomplete = "one-time-code"
+                  code.inputMode = "numeric"
+                  id.after(code)
+                  code.focus()
+                  id.remove()
+                }
+                </script>
                 """,
                 baseURL: nil
             )

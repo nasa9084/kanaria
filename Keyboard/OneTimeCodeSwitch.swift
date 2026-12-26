@@ -4,25 +4,15 @@ import Foundation
 /// (KeyboardSettings.leavesOneTimeCodeFields). iOS offers the code it found in Messages or Mail only on its own keyboard
 /// and gives other keyboards no way to read it.
 ///
-/// It leaves once on entering such a field, never in the middle of typing in it. When the user comes back to Kanaria
-/// right after that, they want Kanaria, so it stays
+/// It leaves every time Kanaria comes up in such a field or the focus moves to one, but only once while it is up.
+/// Coming back right after leaving is no sign that the user wants Kanaria: on a device iOS itself brought it back within
+/// seconds in the same field, and the keyboard cannot tell that from the globe key
 struct OneTimeCodeSwitch {
     /// UITextContentType.oneTimeCode (this file also runs in the tests on Linux)
     static let contentType = "one-time-code"
-    /// Coming back within this time means the user chose Kanaria
-    static let returnWindow: TimeInterval = 60
 
-    private static let lastSwitchKey = "keyboard.oneTimeCodeSwitchedAt"
-
-    /// The keyboard's own storage, which it can write without Full Access. Kept there because iOS may end the
-    /// keyboard's process while another keyboard is shown
-    private let defaults: UserDefaults
     /// Whether the field the keyboard was last in was for a one-time code
     private var wasInCodeField = false
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
 
     /// The keyboard was closed: the next field counts as newly entered
     mutating func keyboardClosed() {
@@ -30,16 +20,10 @@ struct OneTimeCodeSwitch {
     }
 
     /// Call when the keyboard has appeared and whenever the field may have changed. Returns whether to move to the next keyboard now
-    mutating func shouldSwitch(contentType: String?, isOn: Bool, now: Date = Date()) -> Bool {
+    mutating func shouldSwitch(contentType: String?, isOn: Bool) -> Bool {
         let isCodeField = contentType == Self.contentType
         let entered = isCodeField && !wasInCodeField
         wasInCodeField = isCodeField
-        guard isOn, entered else { return false }
-        if let last = defaults.object(forKey: Self.lastSwitchKey) as? Date,
-           (0..<Self.returnWindow).contains(now.timeIntervalSince(last)) {
-            return false
-        }
-        defaults.set(now, forKey: Self.lastSwitchKey)
-        return true
+        return isOn && entered
     }
 }
