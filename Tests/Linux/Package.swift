@@ -48,7 +48,7 @@ let package = Package(
         ),
         // A test file added to either folder runs here too, unless it is listed as needing iOS (UIKit, StoreKit) or an engine
         .testTarget(name: "AppUnitTests", dependencies: ["AppTestHost"], exclude: [
-            "ConversionReportTests.swift", "PurchaseTests.swift", "SyrinxLookupTests.swift",
+            "ConversionReportTests.swift", "PurchaseTests.swift", "SyrinxLookupTests.swift", "ZenzBenchmarkTests.swift",
         ]),
         .testTarget(name: "KeyboardUnitTests", dependencies: ["KeyboardTestHost"], exclude: [
             "CandidateStripPixelTests.swift",

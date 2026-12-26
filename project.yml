@@ -174,6 +174,8 @@ targets:
     dependencies:
       - target: KanariaDevExtension
       - package: Syrinx
+      # To measure the zenz models
+      - package: Zenz
     settings:
       base:
         KEYBOARD_APP_BUNDLE_ID: tech.web-apps.kanaria-dev
@@ -282,6 +284,7 @@ targets:
     dependencies:
       - package: Conversion
       - package: Syrinx
+      - package: Zenz
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.web-apps.kanaria.tests.AppTestHost
