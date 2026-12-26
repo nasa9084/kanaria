@@ -676,11 +676,15 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         return false
     }
 
+    private func webField(_ label: String) -> XCUIElement {
+        app.webViews.textFields.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
     private var codeFields: [(name: String, field: XCUIElement)] {
         [
             ("アプリ", element("probe-code-app")),
             ("アプリ・数字", element("probe-code-number")),
-            ("Web", app.webViews.textFields.firstMatch),
+            ("Web", webField("probe-code-web")),
         ]
     }
 
@@ -700,6 +704,40 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         Thread.sleep(forTimeInterval: 3)
         print("E2E-CODE 　そのあと、ふつうの欄 → \(shownKeyboard)")
         return shown
+    }
+
+    /// From another field of the same page, with Kanaria already on screen
+    func testLeavesTheCodeFieldAfterAnotherFieldOfThePage() {
+        app.launchArguments += ["-KanariaOneTimeCodeFields"]
+        for replaces in [false, true] {
+            guard showKanariaAfterPause() else { return }
+            let id = webField("probe-id-web")
+            XCTAssertTrue(id.waitForExistence(timeout: 30), "IDの欄がない")
+            id.tap()
+            guard element("flick-あ").waitForExistence(timeout: 20) else {
+                print("E2E-CODE WebのIDの欄 → \(shownKeyboard)")
+                XCTFail("WebのIDの欄でKanariaが出ない")
+                continue
+            }
+            if replaces {
+                app.webViews.buttons["next"].firstMatch.tap()
+                Thread.sleep(forTimeInterval: 1)
+                print("E2E-CODE IDの欄がコードの欄に置き換わった直後 → \(shownKeyboard)")
+            }
+            let name = replaces ? "WebのIDの欄が置き換わったコードの欄へ" : "WebのIDの欄から、同じページのコードの欄へ"
+            XCTAssertNotEqual(enter(webField(replaces ? "probe-next-code-web" : "probe-code-web"), name), "Kanaria", name)
+        }
+    }
+
+    /// Open the app with Kanaria as the current keyboard and no field chosen, long enough after the last switch
+    private func showKanariaAfterPause() -> Bool {
+        app.terminate()
+        app.launch()
+        guard showKanaria() else { return false }
+        app.terminate()
+        Thread.sleep(forTimeInterval: 60)
+        app.launch()
+        return showKeyboardScreen()
     }
 
     func testLeavesTheFieldsForOneTimeCodes() {

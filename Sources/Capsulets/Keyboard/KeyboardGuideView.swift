@@ -394,16 +394,30 @@ struct OneTimeCodeProbeFields: View {
             .keyboardType(.numberPad)
             .accessibilityIdentifier("probe-code-number")
         WebProbe()
-            .frame(height: 44)
+            .frame(height: 90)
     }
 
+    /// A field for a code, and a form that goes from an ID to its code without loading another page, as login pages do
     private struct WebProbe: UIViewRepresentable {
         func makeUIView(context: Context) -> WKWebView {
             let view = WKWebView()
             view.loadHTMLString(
                 """
                 <meta name="viewport" content="width=device-width, initial-scale=1">
-                <input aria-label="probe-code-web" autocomplete="one-time-code" style="font-size: 17px">
+                <style>input, button { font-size: 17px; width: 120px }</style>
+                <input aria-label="probe-code-web" autocomplete="one-time-code">
+                <form onsubmit="next(); return false">
+                <input aria-label="probe-id-web" id="field"> <button>next</button>
+                </form>
+                <script>
+                function next() {
+                  const code = document.createElement("input")
+                  code.setAttribute("aria-label", "probe-next-code-web")
+                  code.autocomplete = "one-time-code"
+                  code.inputMode = "numeric"
+                  document.getElementById("field").replaceWith(code)
+                }
+                </script>
                 """,
                 baseURL: nil
             )
