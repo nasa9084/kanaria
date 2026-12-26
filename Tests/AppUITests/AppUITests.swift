@@ -290,8 +290,11 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(link)
         link.tap()
         let custom = element("theme-custom")
-        scrollTo(custom)
         assertExists(custom, "作った着せ替えが保存されていない")
+        // The screen scrolls to the chosen theme by itself just after it opens. While it does, asking whether the row can be
+        // tapped can fail the test ("Activation point invalid"), so let it finish first
+        Thread.sleep(forTimeInterval: 2)
+        scrollTo(custom)
         XCTAssertTrue(custom.isSelected, "作った着せ替えが選ばれていない")
 
         // Back to the standard colors: only they have the accent color setting
