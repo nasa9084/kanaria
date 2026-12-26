@@ -397,25 +397,28 @@ struct OneTimeCodeProbeFields: View {
             .frame(height: 90)
     }
 
-    /// A field for a code, and a form that goes from an ID to its code without loading another page, as login pages do
+    /// A field for a code, and a field for an ID that turns into one for a code while it is being typed in, as login pages do
+    /// without loading another page. The page moves the focus itself, since a test's tap in it misses while a keyboard is up
     private struct WebProbe: UIViewRepresentable {
         func makeUIView(context: Context) -> WKWebView {
             let view = WKWebView()
             view.loadHTMLString(
                 """
                 <meta name="viewport" content="width=device-width, initial-scale=1">
-                <style>input, button { font-size: 17px; width: 120px }</style>
+                <style>input { font-size: 17px; width: 120px }</style>
                 <input aria-label="probe-code-web" autocomplete="one-time-code">
-                <form onsubmit="next(); return false">
-                <input aria-label="probe-id-web" id="field"> <button>next</button>
-                </form>
+                <p><input aria-label="probe-id-web" id="field" onfocus="setTimeout(next, 15000)"></p>
                 <script>
                 function next() {
+                  const id = document.getElementById("field")
+                  if (!id) return
                   const code = document.createElement("input")
                   code.setAttribute("aria-label", "probe-next-code-web")
                   code.autocomplete = "one-time-code"
                   code.inputMode = "numeric"
-                  document.getElementById("field").replaceWith(code)
+                  id.after(code)
+                  code.focus()
+                  id.remove()
                 }
                 </script>
                 """,

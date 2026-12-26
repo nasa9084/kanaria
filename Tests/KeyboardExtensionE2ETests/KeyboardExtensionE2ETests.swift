@@ -688,6 +688,11 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         ]
     }
 
+    private var focusedField: String {
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        return field.exists ? "\(field.elementType.rawValue) \(field.identifier) \(field.label)" : "なし"
+    }
+
     /// Tap a code field and log which keyboard comes, there and in the next ordinary field. Returns the one in the code field
     private func enter(_ field: XCUIElement, _ name: String) -> String {
         guard field.waitForExistence(timeout: 30) else {
@@ -698,35 +703,32 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         Thread.sleep(forTimeInterval: 6)
         let shown = shownKeyboard
         attachScreen("code-\(name)")
-        let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
-        print("E2E-CODE \(name) → \(shown)（入力中の欄: \(focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier) \(focused.label)" : "なし")）")
+        print("E2E-CODE \(name) → \(shown)（入力中の欄: \(focusedField)）")
         textView.tap()
         Thread.sleep(forTimeInterval: 3)
         print("E2E-CODE 　そのあと、ふつうの欄 → \(shownKeyboard)")
         return shown
     }
 
-    /// From another field of the same page, with Kanaria already on screen
-    func testLeavesTheCodeFieldAfterAnotherFieldOfThePage() {
+    /// The page turns the ID field into a code field, with Kanaria already on screen (OneTimeCodeProbeFields)
+    func testLeavesTheCodeFieldAfterTheIDFieldOfThePage() {
         app.launchArguments += ["-KanariaOneTimeCodeFields"]
-        for replaces in [false, true] {
-            guard reopenWithKanaria() else { return }
-            let id = webField("probe-id-web")
-            XCTAssertTrue(id.waitForExistence(timeout: 30), "IDの欄がない")
-            id.tap()
-            guard element("flick-あ").waitForExistence(timeout: 20) else {
-                print("E2E-CODE WebのIDの欄 → \(shownKeyboard)")
-                XCTFail("WebのIDの欄でKanariaが出ない")
-                continue
-            }
-            if replaces {
-                app.webViews.buttons["next"].firstMatch.tap()
-                Thread.sleep(forTimeInterval: 1)
-                print("E2E-CODE IDの欄がコードの欄に置き換わった直後 → \(shownKeyboard)")
-            }
-            let name = replaces ? "WebのIDの欄が置き換わったコードの欄へ" : "WebのIDの欄から、同じページのコードの欄へ"
-            XCTAssertNotEqual(enter(webField(replaces ? "probe-next-code-web" : "probe-code-web"), name), "Kanaria", name)
+        guard reopenWithKanaria() else { return }
+        let id = webField("probe-id-web")
+        XCTAssertTrue(id.waitForExistence(timeout: 30), "IDの欄がない")
+        id.tap()
+        guard element("flick-あ").waitForExistence(timeout: 12) else {
+            attachScreen("web-id")
+            XCTFail("WebのIDの欄でKanariaが出ない（\(shownKeyboard)）")
+            return
         }
+        XCTAssertTrue(webField("probe-next-code-web").waitForExistence(timeout: 30), "コードの欄に変わらない")
+        Thread.sleep(forTimeInterval: 6)
+        let shown = shownKeyboard
+        attachScreen("code-after-id")
+        print("E2E-CODE WebのIDの欄がコードの欄に変わったあと → \(shown)（入力中の欄: \(focusedField)）")
+        XCTAssertNotEqual(shown, "なし", "コードの欄に移っていない")
+        XCTAssertNotEqual(shown, "Kanaria")
     }
 
     /// Open the app with Kanaria as the current keyboard and no field chosen
@@ -752,8 +754,9 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
             guard reopenWithKanaria() else { continue }
             let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
             if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
-            // Kanaria came back right after leaving, and the field is chosen again
-            guard showKanaria() else { continue }
+            // Kanaria came back right after leaving, and the field is chosen again.
+            // Only in the app's fields: with a keyboard up, the tap does not reach the field in the web page
+            guard code.name != "Web", showKanaria() else { continue }
             XCTAssertNotEqual(enter(code.field, "Kanariaに戻ってすぐ、もう一度「\(code.name)」の欄へ"), "Kanaria")
         }
     }
