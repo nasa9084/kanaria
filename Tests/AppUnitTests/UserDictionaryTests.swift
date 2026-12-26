@@ -434,14 +434,17 @@ final class PartOfSpeechTests: XCTestCase {
         if case .failure(.notAdjectiveForm) = result("エモ", "えも", .adjective) {} else { XCTFail("「い」で終わらない") }
     }
 
-    func testVerbClass() {
-        XCTAssertFalse(PartOfSpeech.isVerbClassAmbiguous(reading: "ぐぐる"))
-        XCTAssertFalse(PartOfSpeech.isVerbClassAmbiguous(reading: "かく"))
-        XCTAssertEqual(PartOfSpeech.verbClass(reading: "ぐぐる"), .godanVerb)
-        XCTAssertTrue(PartOfSpeech.isVerbClassAmbiguous(reading: "もえる"))
-        XCTAssertEqual(PartOfSpeech.verbClass(reading: "もえる"), .ichidanVerb)
-        XCTAssertTrue(PartOfSpeech.isVerbClassAmbiguous(reading: "ちきる"))
-        XCTAssertEqual(PartOfSpeech.verbClass(reading: "ちきる"), .godanVerb)
+    func testIchidanVerbNeedsIOrERowBeforeRu() {
+        for (word, reading) in [("萌える", "もえる"), ("見る", "みる"), ("チキる", "ちきる")] {
+            XCTAssertTrue(PartOfSpeech.ichidanVerb.accepts(word: word, reading: reading), word)
+            XCTAssertTrue(PartOfSpeech.godanVerb.accepts(word: word, reading: reading), "五段も選べる: \(word)")
+        }
+        XCTAssertFalse(PartOfSpeech.ichidanVerb.accepts(word: "ググる", reading: "ぐぐる"))
+        for (word, reading) in [("ググる", "ぐぐる"), ("書く", "かく")] {
+            if case .failure(.notIchidanForm) = result(word, reading, .ichidanVerb) { continue }
+            XCTFail("五段動詞を案内しない: \(word)")
+        }
+        if case .failure(.notVerbForm) = result("食べ", "たべ", .ichidanVerb) {} else { XCTFail("言い切りの形を案内しない") }
     }
 
     func testExamples() {

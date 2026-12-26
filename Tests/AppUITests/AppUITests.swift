@@ -736,18 +736,18 @@ final class UserDictionaryUITests: AppUITestCase {
         element("user-dictionary-add").tap()
         fill(word: "Moeる", reading: "もえる")
         element("user-dictionary-part-of-speech").tap()
-        let verb = app.buttons["動詞"]
-        assertExists(verb, "品詞の選択肢が出ない")
-        verb.tap()
+        let ichidan = app.buttons["一段動詞"]
+        assertExists(ichidan, "品詞の選択肢が出ない")
+        ichidan.tap()
         assertExists(text(containing: "Moeない"), "一段の活用の例が出ない")
-        element("user-dictionary-verb-class").tap()
-        let godan = app.buttons["Moeらない"]
+        element("user-dictionary-part-of-speech").tap()
+        let godan = app.buttons["五段動詞"]
         assertExists(godan, "五段を選べない")
         godan.tap()
         assertExists(text(containing: "Moeった"), "五段の活用の例に変わらない")
         element("user-dictionary-save").tap()
         assertExists(row(0), "追加した単語が出ない")
-        XCTAssertTrue(row(0).label.contains("動詞"), "品詞が出ない: \(row(0).label)")
+        XCTAssertTrue(row(0).label.contains("五段動詞"), "品詞が出ない: \(row(0).label)")
         // The choice is still there when editing
         row(0).tap()
         assertExists(text(containing: "Moeらない"), "選んだ活用が保存されていない")

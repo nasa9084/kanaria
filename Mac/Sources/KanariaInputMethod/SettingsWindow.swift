@@ -119,6 +119,9 @@ private struct WordsPane: View {
         guard KanaReading.normalized(reading).unicodeScalars.allSatisfy(KanaReading.isReadingCharacter) else {
             return "よみはひらがなで入力してください。"
         }
+        if partOfSpeech == .ichidanVerb, PartOfSpeech.godanVerb.accepts(word: word, reading: KanaReading.normalized(reading)) {
+            return "一段動詞は「見る」「食べる」のような動詞です。「ググる」などは五段動詞を選んでください。"
+        }
         return partOfSpeech == .suppressed ? "よみと同じ文字は抑制できません。" : "動詞と形容詞は、「ググる」「エモい」のように言い切りの形で入力してください。"
     }
 
@@ -194,8 +197,8 @@ extension PartOfSpeech {
         case .noun: "名詞"
         case .personName: "人名"
         case .placeName: "地名"
-        case .godanVerb: "動詞（五段）"
-        case .ichidanVerb: "動詞（一段）"
+        case .godanVerb: "五段動詞"
+        case .ichidanVerb: "一段動詞"
         case .adjective: "形容詞"
         case .shortcut: "短縮よみ"
         case .suppressed: "抑制単語"
