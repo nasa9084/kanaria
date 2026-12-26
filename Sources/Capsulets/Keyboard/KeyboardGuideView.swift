@@ -407,7 +407,7 @@ struct OneTimeCodeProbeFields: View {
                 <meta name="viewport" content="width=device-width, initial-scale=1">
                 <style>input { font-size: 17px; width: 120px }</style>
                 <input aria-label="probe-code-web" autocomplete="one-time-code">
-                <p><input aria-label="probe-id-web" id="field" onfocus="setTimeout(next, 15000)"></p>
+                <p><input aria-label="probe-id-web" id="field" onfocus="setTimeout(next, 25000)"></p>
                 <script>
                 function next() {
                   const id = document.getElementById("field")

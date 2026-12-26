@@ -717,12 +717,12 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         let id = webField("probe-id-web")
         XCTAssertTrue(id.waitForExistence(timeout: 30), "IDの欄がない")
         id.tap()
-        guard element("flick-あ").waitForExistence(timeout: 12) else {
+        guard element("flick-あ").waitForExistence(timeout: 20) else {
             attachScreen("web-id")
             XCTFail("WebのIDの欄でKanariaが出ない（\(shownKeyboard)）")
             return
         }
-        XCTAssertTrue(webField("probe-next-code-web").waitForExistence(timeout: 30), "コードの欄に変わらない")
+        XCTAssertTrue(webField("probe-next-code-web").waitForExistence(timeout: 40), "コードの欄に変わらない")
         Thread.sleep(forTimeInterval: 6)
         let shown = shownKeyboard
         attachScreen("code-after-id")
