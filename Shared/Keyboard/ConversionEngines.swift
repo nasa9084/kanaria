@@ -28,9 +28,8 @@ extension EngineDescriptor {
         zenzaiDescription: "文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。"
     )
 
-    /// Experimental
     static let mozc = EngineDescriptor(
-        id: .mozc, name: "Mozc（実験）",
+        id: .mozc, name: "Mozc",
         zenzaiDescription: "文の流れを読む小さな言語モデルで、Mozcが出した上位の候補を並べ替えます（「冷凍食品をかいとう」→「解凍」が先頭に）。Mozcの候補に無いものは出ません。",
         options: [.mozcToggleTable]
     )
