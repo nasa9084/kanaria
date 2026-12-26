@@ -268,6 +268,9 @@ run_code_fields() {
   echo "$head<input autocomplete=\"username\">" > "$pages/username.html"
   echo "$head<input autocomplete=\"username webauthn\">" > "$pages/webauthn.html"
   echo "$head<form><input name=id><input type=password></form>" > "$pages/form.html"
+  echo "$head<input type=email>" > "$pages/email.html"
+  echo "$head<form action=\"done.html\"><input name=id autocomplete=username><input type=password autocomplete=current-password><button>Go</button></form>" > "$pages/login.html"
+  echo "$head<p>done</p>" > "$pages/done.html"
   python3 -m http.server 8765 --bind 127.0.0.1 --directory "$pages" >/dev/null 2>&1 &
   local server=$!
   run_group ui-extension-e2e-code extension-e2e-code || status=1

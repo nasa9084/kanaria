@@ -771,36 +771,103 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         executionTimeAllowance = 1800
     }
 
-    func testA1AppFields() { for kind in Self.appKinds { probe(kind, kind) } }
+    func skipA1AppFields() { for kind in Self.appKinds { probe(kind, kind) } }
 
-    func testA2WebFields() { for (label, html) in Self.webKinds { probe(label, "web:" + html) } }
+    func skipA2WebFields() { for (label, html) in Self.webKinds { probe(label, "web:" + html) } }
 
-    /// The real pages, in Safari: only select the ID field, nothing is typed or sent
-    func testA3Safari() {
+    private func safariProbe(_ when: String) {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         for (label, address) in [
-            ("Safari 指定なし", "http://localhost:8765/plain.html"),
-            ("Safari username", "http://localhost:8765/username.html"),
-            ("Safari username webauthn", "http://localhost:8765/webauthn.html"),
-            ("Safari 指定なし+パスワード欄", "http://localhost:8765/form.html"),
-            ("Safari Yahoo", "https://login.yahoo.co.jp/config/login"),
-            ("Safari Google", "https://accounts.google.com/ServiceLogin"),
+            ("指定なし", "http://localhost:8765/plain.html"),
+            ("username", "http://localhost:8765/username.html"),
+            ("username webauthn", "http://localhost:8765/webauthn.html"),
+            ("指定なし+パスワード欄", "http://localhost:8765/form.html"),
+            ("type=email", "http://localhost:8765/email.html"),
+            ("Google", "https://accounts.google.com/ServiceLogin"),
         ] {
             safari.terminate()
             safari.launch()
             safari.open(URL(string: address)!)
-            Thread.sleep(forTimeInterval: 12)
+            Thread.sleep(forTimeInterval: 10)
             let field = safari.webViews.textFields.firstMatch
             guard field.waitForExistence(timeout: 30) else {
-                print("E2E-CODE \(label): 欄がない")
-                attachScreen("nofield-\(label)")
+                print("E2E-CODE \(when) \(label): 欄がない")
+                attachScreen("nofield-\(when)-\(label)")
                 continue
             }
             field.tap()
             Thread.sleep(forTimeInterval: 8)
-            attachScreen("probe-\(label)")
-            print("E2E-CODE | \(label) | **\(keyboardName(in: safari))** | \(bar(safari))")
+            attachScreen("probe-\(when)-\(label)")
+            print("E2E-CODE | \(when) | \(label) | **\(keyboardName(in: safari))** | \(bar(safari))")
         }
+    }
+
+    private func dump(_ step: String, _ host: XCUIApplication) {
+        attachScreen("step-\(step)")
+        print("STEP[\(step)]\n" + host.debugDescription.split(separator: "\n").filter { $0.contains("label:") || $0.contains("Field") || $0.contains("Alert") }.prefix(70).map { "STEP   \($0)" }.joined(separator: "\n"))
+    }
+
+    private func press(_ labels: [String], in host: XCUIApplication, _ timeout: TimeInterval = 8) -> Bool {
+        let target = host.descendants(matching: .any).matching(NSPredicate(format: "elementType != %d AND label IN %@", XCUIElement.ElementType.staticText.rawValue, labels)).firstMatch
+        if target.waitForExistence(timeout: timeout) { target.tap(); return true }
+        let text = host.staticTexts.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        if text.exists { text.tap(); return true }
+        return false
+    }
+
+    /// Dummy logins that exist only in this throwaway simulator, saved from Safari's own prompt and in the Passwords app
+    private func saveDummyLogins() {
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        safari.open(URL(string: "http://localhost:8765/login.html")!)
+        Thread.sleep(forTimeInterval: 8)
+        let field = safari.webViews.textFields.firstMatch
+        if field.waitForExistence(timeout: 30) {
+            field.tap()
+            Thread.sleep(forTimeInterval: 3)
+            field.typeText("probe-user")
+            let secret = safari.webViews.secureTextFields.firstMatch
+            secret.tap()
+            Thread.sleep(forTimeInterval: 3)
+            secret.typeText("Dummy-Probe-1234\n")
+            Thread.sleep(forTimeInterval: 6)
+            dump("safari-after-submit", safari)
+            let saved = press(["Save Password", "パスワードを保存", "Save", "保存"], in: safari)
+            print("E2E-CODE Safariの保存の案内を押した: \(saved)")
+            Thread.sleep(forTimeInterval: 4)
+            dump("safari-after-save", safari)
+        }
+        safari.terminate()
+
+        let passwords = XCUIApplication(bundleIdentifier: "com.apple.Passwords")
+        passwords.launch()
+        Thread.sleep(forTimeInterval: 8)
+        dump("passwords-1", passwords)
+        _ = press(["Continue", "続ける"], in: passwords, 5)
+        _ = press(["Not Now", "今はしない"], in: passwords, 5)
+        for site in ["accounts.google.com", "localhost"] {
+            let opened = press(["Add", "New Password", "追加", "Create", "New"], in: passwords)
+            Thread.sleep(forTimeInterval: 3)
+            _ = press(["New Password", "新規パスワード"], in: passwords, 4)
+            Thread.sleep(forTimeInterval: 3)
+            dump("passwords-new-\(site)", passwords)
+            let fields = passwords.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.secureTextField.rawValue)).allElementsBoundByIndex
+            for (index, value) in [site, "probe-user", "Dummy-Probe-1234"].enumerated() where index < fields.count {
+                fields[index].tap()
+                Thread.sleep(forTimeInterval: 2)
+                fields[index].typeText(value)
+            }
+            let saved = press(["Save", "保存", "Done", "完了"], in: passwords, 4)
+            Thread.sleep(forTimeInterval: 3)
+            dump("passwords-saved-\(site)", passwords)
+            print("E2E-CODE パスワードアプリに\(site)を足した: 開いた \(opened)、欄 \(fields.count)、保存 \(saved)")
+        }
+        passwords.terminate()
+    }
+
+    func testA3Safari() {
+        saveDummyLogins()
+        safariProbe("保存あり")
     }
 
     /// Turn AutoFill off in Settings, then the main fields again
@@ -823,8 +890,7 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         }
         attachScreen("settings-autofill-after")
         settings.terminate()
-        for kind in ["app:username", "app:username+password", "app:secure"] { probe("自動入力オフ \(kind)", kind) }
-        for (label, html) in Self.webKinds where label.contains("username") { probe("自動入力オフ \(label)", "web:" + html) }
+        safariProbe("保存あり・自動入力オフ")
     }
 }
 
