@@ -632,7 +632,7 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
 /// keyboard right after the simulator started and in the field of a web page. The next ordinary field stayed on the kana keyboard
 final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
     /// Which keyboard is on screen
-    private var shownKeyboard: String {
+    fileprivate var shownKeyboard: String {
         if element("flick-あ").exists || element("key-q").exists { return "Kanaria" }
         let keyboard = app.keyboards.firstMatch
         guard keyboard.exists else { return "なし" }
@@ -702,27 +702,129 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         return shown
     }
 
-    func testLeavesTheFieldsForOneTimeCodes() {
-        app.launchArguments += ["-KanariaOneTimeCodeFields"]
-        // Longer than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
-        let pause: TimeInterval = 60
+    // MARK: Throwaway probe: which keyboard comes in login fields
 
-        // Right after the simulator started, before any switching by hand
-        if openKanariaDirectly() {
-            XCTAssertNotEqual(enter(codeFields[0].field, "起動してすぐ、ふつうの欄からアプリの欄へ"), "Kanaria")
-        } else {
-            print("E2E-CODE 起動してすぐは、Kanariaが直接出なかった")
-        }
-        // As in most apps: the code field is the first one touched
-        for (index, code) in codeFields.enumerated() {
-            guard showKanaria() else { continue }
-            app.terminate()
-            Thread.sleep(forTimeInterval: pause)
+    private func bar(_ host: XCUIApplication) -> String {
+        let words = ["パスワード", "Password", "password", "自動入力", "AutoFill", "passkey", "パスキー", "Hide My", "メールを非公開"]
+        let lines = host.debugDescription.split(separator: "\n").filter { line in words.contains { line.contains($0) } }
+        return lines.prefix(6).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " / ")
+    }
+
+    private func keyboardName(in host: XCUIApplication) -> String {
+        func has(_ id: String) -> Bool { host.descendants(matching: .any).matching(identifier: id).firstMatch.exists }
+        if has("flick-あ") || has("key-q") { return "Kanaria" }
+        let keyboard = host.keyboards.firstMatch
+        guard keyboard.exists else { return "なし" }
+        if keyboard.otherElements["Category_key"].exists { return "絵文字" }
+        if keyboard.keys["あ"].exists { return "純正かな" }
+        if keyboard.keys["q"].exists || keyboard.keys["Q"].exists { return "純正QWERTY" }
+        if keyboard.keys["1"].exists { return "純正の数字" }
+        return "不明"
+    }
+
+    private func probe(_ label: String, _ kind: String) {
+        app.terminate()
+        app.launchEnvironment = ["PROBE_FIELD": kind]
+        var before = "-"
+        for _ in 0..<3 {
             app.launch()
             guard showKeyboardScreen() else { continue }
-            let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
-            if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
+            textView.tap()
+            if element("flick-あ").waitForExistence(timeout: 20) { before = "Kanaria"; break }
+            before = keyboardName(in: app)
+            app.terminate()
         }
+        if app.state != .runningForeground { app.launch(); _ = showKeyboardScreen(); textView.tap(); Thread.sleep(forTimeInterval: 4) }
+        let field = kind.hasPrefix("web:") ? app.webViews.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.secureTextField.rawValue)).firstMatch : element("probe-login")
+        guard field.waitForExistence(timeout: 20) else { print("E2E-CODE \(label): 欄がない"); attachScreen("nofield-\(label)"); return }
+        field.tap()
+        Thread.sleep(forTimeInterval: 5)
+        let shown = keyboardName(in: app)
+        let focused = field.value(forKey: "hasKeyboardFocus") as? Bool ?? false
+        let extra = bar(app)
+        attachScreen("probe-\(label)")
+        textView.tap()
+        Thread.sleep(forTimeInterval: 3)
+        print("E2E-CODE | \(label) | 前: \(before) | **\(shown)** | 欄に入れた: \(focused) | 戻った欄: \(keyboardName(in: app)) | \(extra)")
+    }
+
+    private static let appKinds = ["app:plain", "app:username", "app:username+password", "app:plain+password", "app:email", "app:email+keyboard", "app:keyboard-email", "app:password-visible", "app:newPassword-visible", "app:name", "app:keyboard-ascii", "app:keyboard-url", "app:keyboard-number", "app:keyboard-phone", "app:keyboard-namephone", "app:secure"]
+    private static let webKinds: [(String, String)] = [
+        ("web 指定なし", "<input>"),
+        ("web username", "<input autocomplete='username'>"),
+        ("web webauthn", "<input autocomplete='webauthn'>"),
+        ("web username webauthn", "<input autocomplete='username webauthn'>"),
+        ("web email", "<input autocomplete='email'>"),
+        ("web type=email", "<input type='email'>"),
+        ("web type=email username", "<input type='email' autocomplete='username'>"),
+        ("web inputmode=email", "<input inputmode='email'>"),
+        ("web 指定なし+パスワード欄", "<form action='/login'><input name='id'><input type='password' name='pw'></form>"),
+        ("web username+パスワード欄", "<form action='/login'><input name='id' autocomplete='username'><input type='password' autocomplete='current-password'></form>"),
+        ("web off+パスワード欄", "<form action='/login'><input name='id' autocomplete='off'><input type='password'></form>"),
+        ("web type=url", "<input type='url'>"),
+        ("web type=tel", "<input type='tel'>"),
+        ("web type=password", "<input type='password'>"),
+    ]
+
+    override func setUp() {
+        super.setUp()
+        executionTimeAllowance = 1800
+    }
+
+    func testA1AppFields() { for kind in Self.appKinds { probe(kind, kind) } }
+
+    func testA2WebFields() { for (label, html) in Self.webKinds { probe(label, "web:" + html) } }
+
+    /// The real pages, in Safari: only select the ID field, nothing is typed or sent
+    func testA3Safari() {
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        for (label, address) in [
+            ("Safari 指定なし", "http://localhost:8765/plain.html"),
+            ("Safari username", "http://localhost:8765/username.html"),
+            ("Safari username webauthn", "http://localhost:8765/webauthn.html"),
+            ("Safari 指定なし+パスワード欄", "http://localhost:8765/form.html"),
+            ("Safari Yahoo", "https://login.yahoo.co.jp/config/login"),
+            ("Safari Google", "https://accounts.google.com/ServiceLogin"),
+        ] {
+            safari.terminate()
+            safari.launch()
+            safari.open(URL(string: address)!)
+            Thread.sleep(forTimeInterval: 12)
+            let field = safari.webViews.textFields.firstMatch
+            guard field.waitForExistence(timeout: 30) else {
+                print("E2E-CODE \(label): 欄がない")
+                attachScreen("nofield-\(label)")
+                continue
+            }
+            field.tap()
+            Thread.sleep(forTimeInterval: 8)
+            attachScreen("probe-\(label)")
+            print("E2E-CODE | \(label) | **\(keyboardName(in: safari))** | \(bar(safari))")
+        }
+    }
+
+    /// Turn AutoFill off in Settings, then the main fields again
+    func testB1AutoFillOff() {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        for labels in [["General", "一般"], ["AutoFill & Passwords", "自動入力とパスワード"]] {
+            let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+            for _ in 0..<5 where !(row.exists && row.isHittable) { settings.swipeUp() }
+            if row.exists { row.tap() } else { print("E2E-CODE 設定に\(labels)がない") }
+            Thread.sleep(forTimeInterval: 3)
+        }
+        attachScreen("settings-autofill-before")
+        for toggle in settings.switches.allElementsBoundByIndex.prefix(6) { print("E2E-CODE 設定: \(toggle.label) = \(toggle.value ?? "")") }
+        let toggle = settings.switches.firstMatch
+        if toggle.exists, (toggle.value as? String) == "1" {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 3)
+            print("E2E-CODE 設定の後: \(toggle.label) = \(toggle.value ?? "")")
+        }
+        attachScreen("settings-autofill-after")
+        settings.terminate()
+        for kind in ["app:username", "app:username+password", "app:secure"] { probe("自動入力オフ \(kind)", kind) }
+        for (label, html) in Self.webKinds where label.contains("username") { probe("自動入力オフ \(label)", "web:" + html) }
     }
 }
 

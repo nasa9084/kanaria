@@ -64,6 +64,9 @@ struct KeyboardGuideView: View {
                 KeyboardSetupSection(isKeyboardAdded: isKeyboardAdded)
                 Section {
                     #if DEBUG
+                    if let kind = ProcessInfo.processInfo.environment["PROBE_FIELD"] {
+                        LoginProbeField(kind: kind)
+                    }
                     if FieldProbe.showsOneTimeCodeFields {
                         OneTimeCodeProbeFields()
                     }
@@ -407,6 +410,64 @@ struct OneTimeCodeProbeFields: View {
                 """,
                 baseURL: nil
             )
+            return view
+        }
+
+        func updateUIView(_ view: WKWebView, context: Context) {}
+    }
+}
+
+/// Throwaway probe: one field of the given kind ("app:..." or "web:<html>")
+struct LoginProbeField: View {
+    let kind: String
+    @State private var value = ""
+    @State private var secret = ""
+
+    private var contentType: UITextContentType? {
+        switch kind {
+        case "app:username", "app:username+password": .username
+        case "app:email", "app:email+keyboard": .emailAddress
+        case "app:password-visible": .password
+        case "app:newPassword-visible": .newPassword
+        case "app:name": .name
+        default: nil
+        }
+    }
+
+    private var keyboard: UIKeyboardType {
+        switch kind {
+        case "app:email+keyboard", "app:keyboard-email": .emailAddress
+        case "app:keyboard-ascii": .asciiCapable
+        case "app:keyboard-url": .URL
+        case "app:keyboard-number": .numberPad
+        case "app:keyboard-phone": .phonePad
+        case "app:keyboard-namephone": .namePhonePad
+        default: .default
+        }
+    }
+
+    var body: some View {
+        if kind.hasPrefix("web:") {
+            Web(html: String(kind.dropFirst(4))).frame(height: 90)
+        } else if kind == "app:secure" {
+            SecureField("probe", text: $value).accessibilityIdentifier("probe-login")
+        } else {
+            TextField("probe", text: $value)
+                .textContentType(contentType)
+                .keyboardType(keyboard)
+                .accessibilityIdentifier("probe-login")
+            if kind.hasSuffix("+password") {
+                SecureField("secret", text: $secret).textContentType(.password)
+            }
+        }
+    }
+
+    private struct Web: UIViewRepresentable {
+        let html: String
+
+        func makeUIView(context: Context) -> WKWebView {
+            let view = WKWebView()
+            view.loadHTMLString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>input{font-size:17px;display:block}</style>" + html, baseURL: URL(string: "https://login.example.com/"))
             return view
         }
 

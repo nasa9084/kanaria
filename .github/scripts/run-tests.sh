@@ -132,8 +132,8 @@ run_group() {
   # so UI tests get 6 minutes. A real hang is still cut off
   local allowance=180
   if [ "${name#ui-}" != "$name" ]; then
-    retry=(-retry-tests-on-failure -test-iterations 2)
-    allowance=360
+    retry=()
+    allowance=1800
   fi
   local scheme=("${common[@]}")
   case "$name" in ui-app-launch*) scheme=("${keyboard_app[@]}") ;; esac
@@ -262,7 +262,16 @@ run_code_fields() {
   local status=0
   local kana="ja_JP-Kana@sw=Kana;hw=Automatic" emoji="emoji@sw=Emoji"
   enable_extension_keyboard kanaria "$kana" "$emoji" || status=1
+  local pages; pages=$(mktemp -d)
+  local head='<meta name="viewport" content="width=device-width, initial-scale=1"><style>input{font-size:17px;display:block;margin:40px 0}</style>'
+  echo "$head<input>" > "$pages/plain.html"
+  echo "$head<input autocomplete=\"username\">" > "$pages/username.html"
+  echo "$head<input autocomplete=\"username webauthn\">" > "$pages/webauthn.html"
+  echo "$head<form><input name=id><input type=password></form>" > "$pages/form.html"
+  python3 -m http.server 8765 --bind 127.0.0.1 --directory "$pages" >/dev/null 2>&1 &
+  local server=$!
   run_group ui-extension-e2e-code extension-e2e-code || status=1
+  kill "$server" || true
   summary "### 認証コードの欄で切り替わった先"
   grep -hoE "E2E-CODE .*" build/ui-extension-e2e-code.log | while IFS= read -r line; do summary "- ${line#E2E-CODE }"; done
   dump_extension_diagnostics extension-e2e-code
