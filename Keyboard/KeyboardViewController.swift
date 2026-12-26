@@ -93,25 +93,7 @@ class KeyboardViewController: UIInputViewController {
         heightRetries = 0
         reapplyHeightIfIgnored()
         leaveOneTimeCodeFieldIfNeeded()
-        #if DEBUG
-        pollContentType()
-        #endif
     }
-
-    #if DEBUG
-    private var polledContentType: String?
-    private func pollContentType() {
-        Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self, self.hasAppeared else { timer.invalidate(); return }
-                let type = self.textDocumentProxy.textContentType??.rawValue ?? "なし"
-                guard type != self.polledContentType else { return }
-                self.polledContentType = type
-                KeyboardLog.add("POLL 内容の種類 \(type)")
-            }
-        }
-    }
-    #endif
 
     /// In a field for a one-time code, move to the next keyboard if that setting is on (OneTimeCodeSwitch).
     /// iOS has no way to name the keyboard to move to: it picks the next one of those the user added.
@@ -227,9 +209,6 @@ class KeyboardViewController: UIInputViewController {
     /// When the text field's contents change on the app's side (for example, the field is emptied after sending)
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
-        #if DEBUG
-        KeyboardLog.add("CALLBACK textDidChange 内容の種類 \(textDocumentProxy.textContentType??.rawValue ?? "なし")")
-        #endif
         state?.handleExternalTextChange()
         // Also called when focus moves to another field while the keyboard stays up
         state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
@@ -240,7 +219,6 @@ class KeyboardViewController: UIInputViewController {
     #if DEBUG
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
-        KeyboardLog.add("CALLBACK selectionDidChange 内容の種類 \(textDocumentProxy.textContentType??.rawValue ?? "なし")")
         state?.probeField("selectionDidChange")
     }
 

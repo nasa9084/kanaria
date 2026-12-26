@@ -710,7 +710,7 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
     func testLeavesTheCodeFieldAfterAnotherFieldOfThePage() {
         app.launchArguments += ["-KanariaOneTimeCodeFields"]
         for replaces in [false, true] {
-            guard showKanariaAfterPause() else { return }
+            guard reopenWithKanaria() else { return }
             let id = webField("probe-id-web")
             XCTAssertTrue(id.waitForExistence(timeout: 30), "IDの欄がない")
             id.tap()
@@ -729,22 +729,18 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         }
     }
 
-    /// Open the app with Kanaria as the current keyboard and no field chosen, long enough after the last switch
-    private func showKanariaAfterPause() -> Bool {
+    /// Open the app with Kanaria as the current keyboard and no field chosen
+    private func reopenWithKanaria() -> Bool {
         app.terminate()
         app.launch()
         guard showKanaria() else { return false }
         app.terminate()
-        Thread.sleep(forTimeInterval: 60)
         app.launch()
         return showKeyboardScreen()
     }
 
     func testLeavesTheFieldsForOneTimeCodes() {
         app.launchArguments += ["-KanariaOneTimeCodeFields"]
-        // Longer than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
-        let pause: TimeInterval = 60
-
         // Right after the simulator started, before any switching by hand
         if openKanariaDirectly() {
             XCTAssertNotEqual(enter(codeFields[0].field, "起動してすぐ、ふつうの欄からアプリの欄へ"), "Kanaria")
@@ -753,13 +749,12 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         }
         // As in most apps: the code field is the first one touched
         for (index, code) in codeFields.enumerated() {
-            guard showKanaria() else { continue }
-            app.terminate()
-            Thread.sleep(forTimeInterval: pause)
-            app.launch()
-            guard showKeyboardScreen() else { continue }
+            guard reopenWithKanaria() else { continue }
             let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
             if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
+            // Kanaria came back right after leaving, and the field is chosen again
+            guard showKanaria() else { continue }
+            XCTAssertNotEqual(enter(code.field, "Kanariaに戻ってすぐ、もう一度「\(code.name)」の欄へ"), "Kanaria")
         }
     }
 }
