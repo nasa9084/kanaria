@@ -53,7 +53,7 @@ struct KeyboardBackup: Codable, Equatable {
         var keyStyle: String? = nil
         /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
         var symbolLayout: [String: [String]]? = nil
-        /// The changed flicks of the kana and QWERTY letter keys (FlickSymbols.changes), only when any (older files do not have it)
+        /// The changed symbols of the flick keyboard and the QWERTY letter keys (FlickSymbols.changes), only when any (older files do not have it)
         var flickSymbols: [String: String]? = nil
         /// Showing the flick symbols on the keys (older files do not have it)
         var flickSymbolHints: Bool? = nil

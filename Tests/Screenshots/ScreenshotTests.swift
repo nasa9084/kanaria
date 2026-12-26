@@ -235,6 +235,12 @@ final class ScreenshotTests: XCTestCase {
         key.tap()
         sleep(1)
         snapshot("hints-settings")
+        for (page, key) in [("英字", "."), ("数字", "1")] {
+            app.segmentedControls["flick-symbols-page"].buttons[page].tap()
+            element("flick-symbol-key-\(key)").tap()
+            sleep(1)
+            snapshot("hints\(page == "英字" ? "e" : "n")-settings")
+        }
         app.segmentedControls["flick-symbols-page"].buttons["QWERTY"].tap()
         element("flick-symbol-key-q").tap()
         sleep(1)

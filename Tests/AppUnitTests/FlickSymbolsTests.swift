@@ -1,10 +1,16 @@
 import XCTest
 @testable import AppTestHost
 
-/// The symbols on the flicks of the kana and QWERTY letter keys
+/// The symbols of the flick keyboard and on the flicks of the QWERTY letter keys
 final class FlickSymbolsTests: XCTestCase {
     private let yaLeft = FlickSymbols.Place(keyID: "kana/や", direction: 1)
     private let qDown = FlickSymbols.Place(keyID: "qwerty/q", direction: 4)
+
+    /// The keys of the English and numbers pages
+    private static let directPages: [(FlickSensitivity.Page, [[[String]]])] = [
+        (.english, KanaTable.englishRows + [[KanaTable.quotes, KanaTable.englishPunctuation]]),
+        (.number, KanaTable.numberRows + [[KanaTable.brackets, KanaTable.zero, KanaTable.dots]]),
+    ]
 
     override func tearDown() {
         KeyboardSettings.flickSymbols = FlickSymbols()
@@ -16,8 +22,13 @@ final class FlickSymbolsTests: XCTestCase {
         for labels in KanaTable.kanaRows.joined() + [KanaTable.wa, KanaTable.punctuation] {
             XCTAssertEqual(symbols.labels(labels, page: .kana), labels)
         }
-        // 26 letters and "." in four directions, 「 」 on や, and 。？！ on 、
-        XCTAssertEqual(FlickSymbols.allPlaces.count, 27 * 4 + 2 + 3)
+        for (page, rows) in Self.directPages {
+            for labels in rows.joined() {
+                XCTAssertEqual(symbols.labels(labels, page: page), labels)
+            }
+        }
+        // 26 letters and 10 digits in four directions, 「 」 on や, and the 8 keys of symbols with their taps
+        XCTAssertEqual(FlickSymbols.allPlaces.count, 36 * 4 + 2 + 8 * 5)
         XCTAssertEqual(Set(FlickSymbols.allPlaces.map(\.id)).count, FlickSymbols.allPlaces.count)
     }
 
@@ -25,7 +36,7 @@ final class FlickSymbolsTests: XCTestCase {
         for keyID in ["kana/や", "kana/、"] {
             let labels = (KanaTable.kanaRows.joined() + [KanaTable.punctuation]).first { "kana/\($0[0])" == keyID } ?? []
             for direction in FlickSymbols.directions(of: keyID) {
-                XCTAssertTrue(["「", "」", "。", "？", "！"].contains(labels[direction]), "\(keyID) \(direction)")
+                XCTAssertTrue(["「", "」", "、", "。", "？", "！", ""].contains(labels[direction]), "\(keyID) \(direction)")
             }
         }
         XCTAssertEqual(FlickSymbols.directions(of: "kana/あ"), [])
@@ -34,6 +45,35 @@ final class FlickSymbolsTests: XCTestCase {
         symbols.set("(", at: .init(keyID: "kana/や", direction: 2), original: "ゆ")
         symbols.set("(", at: .init(keyID: "kana/あ", direction: 1), original: "い")
         XCTAssertEqual(symbols, FlickSymbols())
+    }
+
+    /// Every symbol of the English and numbers pages can be changed; the letters and digits cannot
+    func testAllSymbolsOfEnglishAndNumberPagesCanBeChanged() {
+        for (page, rows) in Self.directPages {
+            for labels in rows.joined() {
+                let directions = FlickSymbols.directions(of: FlickSensitivity.keyID(page: page, center: labels[0]))
+                for (direction, label) in labels.enumerated() where !label.isEmpty {
+                    let isSymbol = label.range(of: "^[a-z0-9]$", options: .regularExpression) == nil
+                    XCTAssertEqual(directions.contains(direction), isSymbol, "\(page) \(label)")
+                }
+            }
+        }
+    }
+
+    func testTapOfASymbolKeyCanBeChangedButNotRemoved() {
+        let tap = FlickSymbols.Place(keyID: "english/.", direction: 0)
+        var symbols = FlickSymbols()
+        symbols.set("", at: tap, original: ".")
+        XCTAssertEqual(symbols, FlickSymbols())
+        XCTAssertEqual(FlickSymbols(changes: [tap.id: ""]), FlickSymbols())
+        symbols.set("…", at: tap, original: ".")
+        XCTAssertEqual(symbols.labels(KanaTable.englishPunctuation, page: .english), ["…", ",", "?", "!", ""])
+        // The "." of the other pages is another key
+        XCTAssertEqual(symbols.labels(KanaTable.dots, page: .number), KanaTable.dots)
+        // A digit cannot be changed, only its flicks
+        symbols.set("+", at: .init(keyID: "number/1", direction: 0), original: "1")
+        symbols.set("★", at: .init(keyID: "number/1", direction: 4), original: "")
+        XCTAssertEqual(symbols.labels(["1", "☆", "♪", "→", ""], page: .number), ["1", "☆", "♪", "→", "★"])
     }
 
     func testChangeAndReset() {
@@ -69,6 +109,9 @@ final class FlickSymbolsTests: XCTestCase {
         XCTAssertNil(FlickSymbols.hint(["a", "", "A", "", ""]))
         XCTAssertEqual(FlickSymbols.punctuationTitle(KanaTable.punctuation), "、。?!")
         XCTAssertEqual(FlickSymbols.punctuationTitle(["、", "。", "…", "！", ""]), "、。…!")
+        XCTAssertEqual(FlickSymbols.symbolKeyTitle(KanaTable.quotes), "'\"()")
+        XCTAssertEqual(FlickSymbols.symbolKeyTitle(KanaTable.dots), ".,-/")
+        XCTAssertEqual(FlickSymbols.symbolKeyTitle([".", ",", "-", "/", "+"]), ".,-/+")
     }
 
     func testStoredOnlyWhenChanged() {

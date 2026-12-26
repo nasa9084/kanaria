@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Choosing the symbols of one key (rows of a Form section): the direction, then a symbol from the list or typed.
-/// Used for the QWERTY symbol pages (SymbolLayoutView) and the flicks of the other keys (FlickSymbolsView)
+/// Used for the QWERTY symbol pages (SymbolLayoutView) and the other keys (FlickSymbolsView)
 struct SymbolChooser: View {
     /// The key's symbols, [center, left, up, right, down]
     let labels: [String]
