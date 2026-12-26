@@ -43,6 +43,7 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.flickDistanceOverrides = [:]
         KeyboardSettings.qwertyFlickUppercase = false
         KeyboardSettings.halfWidthKatakana = true
+        KeyboardSettings.leavesOneTimeCodeFields = false
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
         KeyboardSettings.keyStyle = .standard
         KeyboardSettings.symbolLayout = SymbolLayout()
@@ -145,6 +146,16 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.halfWidthKatakana = true
         read.apply()
         XCTAssertFalse(KeyboardSettings.halfWidthKatakana)
+    }
+
+    func testLeavingOneTimeCodeFieldsIsCarriedOnlyWhenOn() throws {
+        XCTAssertNil(try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings.leavesOneTimeCodeFields)
+        KeyboardSettings.leavesOneTimeCodeFields = true
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        XCTAssertEqual(read.settings.leavesOneTimeCodeFields, true)
+        KeyboardSettings.leavesOneTimeCodeFields = false
+        read.apply()
+        XCTAssertTrue(KeyboardSettings.leavesOneTimeCodeFields)
     }
 
     func testFlickSensitivityIsCarriedOnlyWhenChanged() throws {

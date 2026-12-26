@@ -47,6 +47,8 @@ struct KeyboardBackup: Codable, Equatable {
         var quickTapTime: Double? = nil
         /// Half-width katakana candidates, only when turned off (older files do not have it)
         var halfWidthKatakana: Bool? = nil
+        /// Moving to the next keyboard in fields for one-time codes (older files do not have it)
+        var leavesOneTimeCodeFields: Bool? = nil
         /// How the keys look, only when not standard (older files do not have it)
         var keyStyle: String? = nil
         /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
@@ -147,6 +149,7 @@ struct KeyboardBackup: Codable, Equatable {
                 flickDistanceOverrides: KeyboardSettings.flickDistanceOverrides.isEmpty ? nil : KeyboardSettings.flickDistanceOverrides,
                 quickTapTime: KeyboardSettings.quickTapTime == QuickTap.defaultTime ? nil : KeyboardSettings.quickTapTime,
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
+                leavesOneTimeCodeFields: KeyboardSettings.leavesOneTimeCodeFields ? true : nil,
                 keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
                 flickSymbols: KeyboardSettings.flickSymbols.changes.isEmpty ? nil : KeyboardSettings.flickSymbols.changes,
@@ -342,6 +345,9 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let halfWidth = settings.halfWidthKatakana {
             KeyboardSettings.halfWidthKatakana = halfWidth
+        }
+        if let leaves = settings.leavesOneTimeCodeFields {
+            KeyboardSettings.leavesOneTimeCodeFields = leaves
         }
         if let style = settings.keyStyle.flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) {
             KeyboardSettings.keyStyle = style

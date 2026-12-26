@@ -43,6 +43,7 @@ let package = Package(
                 "Keyboard/FullWidthMark.swift",
                 "Keyboard/HalfWidthKatakana.swift",
                 "Keyboard/KeyTouchLink.swift",
+                "Keyboard/OneTimeCodeSwitch.swift",
             ]
         ),
         // A test file added to either folder runs here too, unless it is listed as needing iOS (UIKit, StoreKit) or an engine

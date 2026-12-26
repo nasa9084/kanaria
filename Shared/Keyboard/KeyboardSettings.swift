@@ -285,6 +285,14 @@ enum KeyboardSettings {
         set { storage.defaults.set(newValue, forKey: storage.key(halfWidthKatakanaKey)) }
     }
 
+    private static let leavesOneTimeCodeFieldsKey = "leavesOneTimeCodeFields"
+
+    /// Move to the next keyboard in fields for one-time codes, where iOS's own keyboard offers the code (off unless turned on)
+    static var leavesOneTimeCodeFields: Bool {
+        get { storage.defaults.bool(forKey: storage.key(leavesOneTimeCodeFieldsKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(leavesOneTimeCodeFieldsKey)) }
+    }
+
     private static let qwertyNumberRowKey = "qwertyNumberRow"
 
     /// Show a row of digits (1–0) above the QWERTY letters. The keyboard grows by one row (off unless turned on)

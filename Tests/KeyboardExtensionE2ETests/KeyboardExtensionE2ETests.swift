@@ -626,6 +626,106 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
+/// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
+/// iOS picks the next keyboard, so which one it is only goes to the log ("E2E-CODE" lines), and leaving Kanaria is checked.
+/// On the iOS 27.2 simulator (2026-12-26) it was mostly iOS's kana keyboard (its digits in a field for digits), but the emoji
+/// keyboard right after the simulator started and in the field of a web page. The next ordinary field stayed on the kana keyboard
+final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
+    /// Which keyboard is on screen
+    private var shownKeyboard: String {
+        if element("flick-あ").exists || element("key-q").exists { return "Kanaria" }
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.exists else { return "なし" }
+        if keyboard.otherElements["Category_key"].exists { return "絵文字" }
+        if keyboard.keys["あ"].exists { return "日本語かな" }
+        if keyboard.keys["q"].exists || keyboard.keys["Q"].exists { return "英語" }
+        if keyboard.keys["1"].exists { return "数字" }
+        return "不明"
+    }
+
+    /// Bring up Kanaria in the ordinary field, by the next-keyboard key if iOS shows another one
+    private func showKanaria() -> Bool {
+        for _ in 0..<4 {
+            guard showKeyboardScreen() else { return false }
+            textView.tap()
+            if element("flick-あ").waitForExistence(timeout: 15) { return true }
+            if element("key-q").exists {
+                element("globe").tap()
+                continue
+            }
+            let next = app.keyboards.buttons.matching(NSPredicate(format: "identifier == 'emoji' OR label == '次のキーボード' OR label == 'Next keyboard' OR label == 'letters'")).firstMatch
+            print("E2E-CODE Kanariaではなく「\(shownKeyboard)」が出たので、次のキーボードを押す（\(next.exists ? "\(next.label) \(next.value ?? "")" : "ボタンなし")）")
+            if next.exists { next.tap() }
+            if element("flick-あ").waitForExistence(timeout: 15) { return true }
+        }
+        attachScreen("no-kanaria")
+        logKeyboardElements("Kanariaを出せない")
+        XCTFail("Kanariaを出せない")
+        return false
+    }
+
+    /// Kanaria without having come to it from another keyboard: opening the app is enough, except when the extension is slow to start
+    private func openKanariaDirectly() -> Bool {
+        for _ in 0..<4 {
+            app.terminate()
+            app.launch()
+            guard showKeyboardScreen() else { return false }
+            textView.tap()
+            if element("flick-あ").waitForExistence(timeout: 15) { return true }
+        }
+        return false
+    }
+
+    private var codeFields: [(name: String, field: XCUIElement)] {
+        [
+            ("アプリ", element("probe-code-app")),
+            ("アプリ・数字", element("probe-code-number")),
+            ("Web", app.webViews.textFields.firstMatch),
+        ]
+    }
+
+    /// Tap a code field and log which keyboard comes, there and in the next ordinary field. Returns the one in the code field
+    private func enter(_ field: XCUIElement, _ name: String) -> String {
+        guard field.waitForExistence(timeout: 30) else {
+            XCTFail("\(name)の欄がない")
+            return ""
+        }
+        field.tap()
+        Thread.sleep(forTimeInterval: 6)
+        let shown = shownKeyboard
+        attachScreen("code-\(name)")
+        let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        print("E2E-CODE \(name) → \(shown)（入力中の欄: \(focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier) \(focused.label)" : "なし")）")
+        textView.tap()
+        Thread.sleep(forTimeInterval: 3)
+        print("E2E-CODE 　そのあと、ふつうの欄 → \(shownKeyboard)")
+        return shown
+    }
+
+    func testLeavesTheFieldsForOneTimeCodes() {
+        app.launchArguments += ["-KanariaOneTimeCodeFields"]
+        // Longer than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
+        let pause: TimeInterval = 60
+
+        // Right after the simulator started, before any switching by hand
+        if openKanariaDirectly() {
+            XCTAssertNotEqual(enter(codeFields[0].field, "起動してすぐ、ふつうの欄からアプリの欄へ"), "Kanaria")
+        } else {
+            print("E2E-CODE 起動してすぐは、Kanariaが直接出なかった")
+        }
+        // As in most apps: the code field is the first one touched
+        for (index, code) in codeFields.enumerated() {
+            guard showKanaria() else { continue }
+            app.terminate()
+            Thread.sleep(forTimeInterval: pause)
+            app.launch()
+            guard showKeyboardScreen() else { continue }
+            let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
+            if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
+        }
+    }
+}
+
 /// User dictionary test (suite extension-e2e-dictionary).
 /// Register a word in the app's "Register words" (the only keyboard usable in the simulator is Kanaria's, so
 /// the text field is also typed with this keyboard), then type the reading in the test-typing field and check that the registered word appears as a candidate

@@ -8,6 +8,7 @@
 #   app-launch  launch check of Kanaria itself (KeyboardAppUITests). Built with a separate scheme, KeyboardAppTests
 #   extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary  only the tappable part of extension-e2e / the flick test up to the neighboring key / the user dictionary test
 #   extension-e2e-cursor  taps inside the composing text
+#   extension-e2e-code  leaving the fields for one-time codes for the next keyboard (run by hand only)
 #   extension-e2e-lexicon  probe: register words in the simulator's user dictionary (and contacts), then log what the keyboard gets
 #               from requestSupplementaryLexicon, with Full Access off and on (the lines go to the job summary)
 #   extension-e2e uses the real keyboard extension in Kanaria's text field (scheme ExtensionE2E). Enable the keyboard in the simulator settings before running
@@ -21,7 +22,7 @@ for name in "$@"; do
   case "$name" in
     ui) suites+=(keyboard-ui app-ui) ;;
     all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e) ;;
-    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-lexicon) suites+=("$name") ;;
+    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-code | extension-e2e-lexicon) suites+=("$name") ;;
     KeyboardUITests/* | AppUITests/*)
       [[ "$name" =~ ^[A-Za-z]+/[A-Za-z]+$ ]] || { echo "クラスの名前が正しくない: $name" >&2; exit 2; }
       suites+=("$name") ;;
@@ -40,11 +41,12 @@ only_testing() {
     app-ui) echo "-only-testing:AppUITests" ;;
     app-launch) echo "-only-testing:KeyboardAppUITests" ;;
     # The lexicon probe changes the simulator (user dictionary, Full Access), so only extension-e2e-lexicon runs it
-    extension-e2e) echo "-only-testing:KeyboardExtensionE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests" ;;
+    extension-e2e) echo "-only-testing:KeyboardExtensionE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests" ;;
     extension-e2e-touch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionE2ETests" ;;
     extension-e2e-flick) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionFlickE2ETests" ;;
     extension-e2e-dictionary) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionUserDictionaryE2ETests" ;;
     extension-e2e-cursor) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCursorE2ETests" ;;
+    extension-e2e-code) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests" ;;
     extension-e2e-lexicon-seed) echo "-only-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests" ;;
     extension-e2e-lexicon) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests" ;;
     extension-e2e-lexicon-full-access) echo "-only-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests" ;;
@@ -165,15 +167,24 @@ enable_extension_keyboard() {
   local extension_id
   extension_id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$appex/Info.plist")
   summary "- キーボード拡張機能: $extension_id"
+  # The keyboards to have, in order (arguments; "kanaria" stands for this extension). By default Kanaria and emoji
+  local keyboards=() other="emoji@sw=Emoji" name
+  for name in "${@:-kanaria}"; do
+    if [ "$name" = kanaria ]; then keyboards+=("$extension_id"); else keyboards+=("$name"); fi
+  done
+  if [ $# -eq 0 ]; then keyboards+=("$other"); fi
+  for name in "$@"; do
+    if [ "$name" != kanaria ]; then other="$name"; break; fi
+  done
   xcrun simctl install "$UDID" "$app_path"
   # The keyboard settings in the global domain from before writing (to check under which names they are installed)
   xcrun simctl spawn "$UDID" defaults read -g 2>/dev/null | grep -iE "keyboard|AppleLanguages|AppleLocale" | head -20 || true
   # Limit the available keyboards to the Kanaria keyboard (and emoji) so it always appears when a field is selected.
   # Where a write takes effect differs by iOS version, so write to both the Settings app's domain and the global domain (-g)
   for domain in com.apple.Preferences -g; do
-    xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboards -array "$extension_id" "emoji@sw=Emoji"
+    xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboards -array "${keyboards[@]}"
     xcrun simctl spawn "$UDID" defaults write $domain AppleKeyboardsExpanded -bool YES
-    xcrun simctl spawn "$UDID" defaults write $domain KeyboardsCurrentAndNext -array "$extension_id" "emoji@sw=Emoji"
+    xcrun simctl spawn "$UDID" defaults write $domain KeyboardsCurrentAndNext -array "$extension_id" "$other"
     xcrun simctl spawn "$UDID" defaults write $domain KeyboardLastUsed -string "$extension_id"
   done
   xcrun simctl spawn "$UDID" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool YES
@@ -246,6 +257,18 @@ VCF
   return $status
 }
 
+# Leaving the fields for one-time codes. iOS picks the keyboard to move to, so put which one it was in the summary
+run_code_fields() {
+  local status=0
+  local kana="ja_JP-Kana@sw=Kana;hw=Automatic" emoji="emoji@sw=Emoji"
+  enable_extension_keyboard kanaria "$kana" "$emoji" || status=1
+  run_group ui-extension-e2e-code extension-e2e-code || status=1
+  summary "### 認証コードの欄で切り替わった先"
+  grep -hoE "E2E-CODE .*" build/ui-extension-e2e-code.log | while IFS= read -r line; do summary "- ${line#E2E-CODE }"; done
+  dump_extension_diagnostics extension-e2e-code
+  return $status
+}
+
 unit=()
 ui=()
 for suite in "${suites[@]}"; do
@@ -278,6 +301,10 @@ for suite in ${ui[@]+"${ui[@]}"}; do
   terminate_test_apps
   if [ "$suite" = extension-e2e-lexicon ]; then
     run_lexicon_probe || status=1
+    continue
+  fi
+  if [ "$suite" = extension-e2e-code ]; then
+    run_code_fields || status=1
     continue
   fi
   case "$suite" in extension-e2e*) enable_extension_keyboard || status=1 ;; esac
