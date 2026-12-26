@@ -815,82 +815,71 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         return false
     }
 
-    /// Dummy logins that exist only in this throwaway simulator, saved from Safari's own prompt and in the Passwords app
-    private func saveDummyLogins() {
+    /// Dummy logins that exist only in this throwaway simulator
+    private func saveDummyLogin(_ user: String) {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.terminate()
         safari.launch()
         safari.open(URL(string: "http://localhost:8765/login.html")!)
         Thread.sleep(forTimeInterval: 8)
         let field = safari.webViews.textFields.firstMatch
-        if field.waitForExistence(timeout: 30) {
-            field.tap()
-            Thread.sleep(forTimeInterval: 3)
-            field.typeText("probe-user")
-            let secret = safari.webViews.secureTextFields.firstMatch
-            secret.tap()
-            Thread.sleep(forTimeInterval: 3)
-            secret.typeText("Dummy-Probe-1234\n")
-            Thread.sleep(forTimeInterval: 6)
-            dump("safari-after-submit", safari)
-            let saved = press(["Save Password", "パスワードを保存", "Save", "保存"], in: safari)
-            print("E2E-CODE Safariの保存の案内を押した: \(saved)")
-            Thread.sleep(forTimeInterval: 4)
-            dump("safari-after-save", safari)
-        }
-        safari.terminate()
+        guard field.waitForExistence(timeout: 30) else { print("E2E-CODE 保存の欄がない"); return }
+        field.tap()
+        Thread.sleep(forTimeInterval: 4)
+        closeSheet(in: safari)
+        field.typeText(user)
+        safari.webViews.secureTextFields.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 4)
+        closeSheet(in: safari)
+        safari.webViews.secureTextFields.firstMatch.typeText("Dummy-Probe-1234\n")
+        Thread.sleep(forTimeInterval: 6)
+        dump("submit-\(user)", safari)
+        print("E2E-CODE \(user)を保存: \(press(["Save", "Save Password"], in: safari))")
+        Thread.sleep(forTimeInterval: 4)
+    }
 
-        let passwords = XCUIApplication(bundleIdentifier: "com.apple.Passwords")
-        passwords.launch()
-        Thread.sleep(forTimeInterval: 8)
-        dump("passwords-1", passwords)
-        _ = press(["Continue", "続ける"], in: passwords, 5)
-        _ = press(["Not Now", "今はしない"], in: passwords, 5)
-        for site in ["accounts.google.com", "localhost"] {
-            let opened = press(["Add", "New Password", "追加", "Create", "New"], in: passwords)
-            Thread.sleep(forTimeInterval: 3)
-            _ = press(["New Password", "新規パスワード"], in: passwords, 4)
-            Thread.sleep(forTimeInterval: 3)
-            dump("passwords-new-\(site)", passwords)
-            let fields = passwords.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.secureTextField.rawValue)).allElementsBoundByIndex
-            for (index, value) in [site, "probe-user", "Dummy-Probe-1234"].enumerated() where index < fields.count {
-                fields[index].tap()
-                Thread.sleep(forTimeInterval: 2)
-                fields[index].typeText(value)
+    /// The x of Safari's "Sign In" sheet that takes the place of the keyboard
+    @discardableResult
+    private func closeSheet(in safari: XCUIApplication) -> Bool {
+        let sheet = safari.descendants(matching: .any).matching(identifier: "SFAutoFillInputView").firstMatch
+        guard sheet.exists else { return false }
+        print("STEP[sheet]\n" + sheet.debugDescription.split(separator: "\n").filter { $0.contains("Button") }.map { "STEP   \($0)" }.joined(separator: "\n"))
+        let close = sheet.buttons.matching(NSPredicate(format: "identifier != 'FillPasswordButton'")).firstMatch
+        if close.exists { close.tap() } else { sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.1)).tap() }
+        Thread.sleep(forTimeInterval: 5)
+        return true
+    }
+
+    private func sheetProbe(_ when: String) {
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        for page in ["username", "webauthn", "form", "plain"] {
+            safari.terminate()
+            safari.launch()
+            safari.open(URL(string: "http://localhost:8765/\(page).html")!)
+            Thread.sleep(forTimeInterval: 10)
+            let field = safari.webViews.textFields.firstMatch
+            guard field.waitForExistence(timeout: 30) else { print("E2E-CODE \(when) \(page): 欄がない"); continue }
+            field.tap()
+            Thread.sleep(forTimeInterval: 7)
+            attachScreen("sheet1-\(when)-\(page)")
+            print("E2E-CODE | \(when) | \(page) | 最初: **\(keyboardName(in: safari))** | \(bar(safari))")
+            if closeSheet(in: safari) {
+                attachScreen("sheet2-\(when)-\(page)")
+                print("E2E-CODE | \(when) | \(page) | 案内を×で閉じた後: **\(keyboardName(in: safari))** | \(bar(safari))")
+                field.tap()
+                Thread.sleep(forTimeInterval: 5)
+                attachScreen("sheet3-\(when)-\(page)")
+                print("E2E-CODE | \(when) | \(page) | もう一度欄を押した後: **\(keyboardName(in: safari))**")
             }
-            let saved = press(["Save", "保存", "Done", "完了"], in: passwords, 4)
-            Thread.sleep(forTimeInterval: 3)
-            dump("passwords-saved-\(site)", passwords)
-            print("E2E-CODE パスワードアプリに\(site)を足した: 開いた \(opened)、欄 \(fields.count)、保存 \(saved)")
         }
-        passwords.terminate()
     }
 
     func testA3Safari() {
-        saveDummyLogins()
-        safariProbe("保存あり")
-    }
-
-    /// Turn AutoFill off in Settings, then the main fields again
-    func testB1AutoFillOff() {
-        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        settings.launch()
-        for labels in [["General", "一般"], ["AutoFill & Passwords", "自動入力とパスワード"]] {
-            let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
-            for _ in 0..<5 where !(row.exists && row.isHittable) { settings.swipeUp() }
-            if row.exists { row.tap() } else { print("E2E-CODE 設定に\(labels)がない") }
-            Thread.sleep(forTimeInterval: 3)
-        }
-        attachScreen("settings-autofill-before")
-        for toggle in settings.switches.allElementsBoundByIndex.prefix(6) { print("E2E-CODE 設定: \(toggle.label) = \(toggle.value ?? "")") }
-        let toggle = settings.switches.firstMatch
-        if toggle.exists, (toggle.value as? String) == "1" {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-            Thread.sleep(forTimeInterval: 3)
-            print("E2E-CODE 設定の後: \(toggle.label) = \(toggle.value ?? "")")
-        }
-        attachScreen("settings-autofill-after")
-        settings.terminate()
-        safariProbe("保存あり・自動入力オフ")
+        for kind in ["app:username", "app:secure"] { probe("英語キーボードあり \(kind)", kind) }
+        saveDummyLogin("probe-user")
+        sheetProbe("1件保存")
+        saveDummyLogin("probe-second")
+        sheetProbe("2件保存")
     }
 }
 

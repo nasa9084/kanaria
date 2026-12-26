@@ -261,7 +261,7 @@ VCF
 run_code_fields() {
   local status=0
   local kana="ja_JP-Kana@sw=Kana;hw=Automatic" emoji="emoji@sw=Emoji"
-  enable_extension_keyboard kanaria "$kana" "$emoji" || status=1
+  enable_extension_keyboard kanaria "$kana" "$emoji" "en_US@sw=QWERTY;hw=Automatic" || status=1
   local pages; pages=$(mktemp -d)
   local head='<meta name="viewport" content="width=device-width, initial-scale=1"><style>input{font-size:17px;display:block;margin:40px 0}</style>'
   echo "$head<input>" > "$pages/plain.html"
