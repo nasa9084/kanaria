@@ -585,7 +585,8 @@ final class ZenzaiConversionTests: KeyboardStateTestCase {
             state.reloadSettings()
             type("じかんたったから")
             XCTAssertEqual(state.candidates.first?.text, "時間経ったから", "\(model.rawValue): \(state.candidates.prefix(5).map(\.text))")
-            state.commitAsIs()
+            // Deleted, not committed: committed text would be the context of the next one, and decide its spelling
+            while state.isComposing { state.delete() }
         }
     }
 
