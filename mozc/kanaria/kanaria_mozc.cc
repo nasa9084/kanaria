@@ -164,7 +164,11 @@ bool kanaria_mozc_set_uses_history(KanariaMozc *mozc, bool uses_history) {
     return false;
   }
   kanaria_mozc_reset(mozc);
-  return mozc->engine->SetConfig(MakeConfig(uses_history), &mozc->command);
+  // Mozc reads what it learned again from the files when the config changes. Save it first, or the latest would be lost,
+  // and wait until it is read, or the next candidates could come without it
+  return mozc->engine->SendInput(mozc::commands::Input::SYNC_DATA, &mozc->command) &&
+         mozc->engine->SetConfig(MakeConfig(uses_history), &mozc->command) &&
+         mozc->engine->SendInput(mozc::commands::Input::RELOAD_AND_WAIT, &mozc->command);
 }
 
 bool kanaria_mozc_clear_history(KanariaMozc *mozc) {

@@ -7,6 +7,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "kanaria/kanaria_mozc.h"
 
@@ -21,12 +22,17 @@ int main(int argc, char **argv) {
     return 1;
   }
   int failures = 0;
+  // The candidates of かんじ before anything is learned
+  std::vector<std::string> first;
   for (const char *reading : {"かんじ", "わたしのなまえはなかのです", "ありかとう"}) {
     KanariaMozcCandidates candidates = kanaria_mozc_candidates(mozc, reading);
     std::printf("%s: %d candidates\n", reading, candidates.count);
     for (int i = 0; i < candidates.count && i < 8; ++i) {
       std::printf("  %d. %s (%s, %d)\n", candidates.items[i].id, candidates.items[i].value,
                   candidates.items[i].key, candidates.items[i].key_length);
+    }
+    for (int i = 0; std::string_view(reading) == "かんじ" && i < candidates.count; ++i) {
+      first.push_back(candidates.items[i].value);
     }
     if (candidates.count == 0) {
       ++failures;
@@ -86,41 +92,42 @@ int main(int argc, char **argv) {
       }
       kanaria_mozc_free_candidates(after);
       kanaria_mozc_reset(mozc);
-      // Without the history the candidate is back where it was, and choosing another one is not learned.
-      // With the history again, what was learned before is still there
-      const auto place_of = [&](std::string_view text) {
+      // Without the history the candidates are as in the beginning, and choosing one is not learned.
+      // With the history again, they are as after what was learned
+      const auto values = [&] {
         KanariaMozcCandidates list = kanaria_mozc_candidates(mozc, reading);
-        int found = -1;
-        for (int i = 0; i < list.count && found < 0; ++i) {
-          if (text == list.items[i].value) {
-            found = i;
-          }
+        std::vector<std::string> result;
+        for (int i = 0; i < list.count; ++i) {
+          result.push_back(list.items[i].value);
         }
         kanaria_mozc_free_candidates(list);
         kanaria_mozc_reset(mozc);
-        return found;
+        return result;
       };
-      kanaria_mozc_set_uses_history(mozc, false);
-      const int without = place_of(value);
-      std::string other;
-      KanariaMozcCandidates list = kanaria_mozc_candidates(mozc, reading);
-      for (int i = list.count - 1; i >= 0 && other.empty(); --i) {
-        if (list.items[i].key_length == 3 && value != list.items[i].value && std::string_view(list.items[i].value) != reading) {
-          other = list.items[i].value;
-          kanaria_mozc_commit(mozc, list.items[i].id);
+      const auto check = [&](const char *label, const std::vector<std::string> &now, const std::vector<std::string> &expected) {
+        std::printf("history %s: %zu candidates\n", label, now.size());
+        if (now == expected) {
+          return;
         }
+        std::fprintf(stderr, "history %s: not as expected\n", label);
+        for (size_t i = 0; i < 10 && i < now.size() && i < expected.size(); ++i) {
+          std::fprintf(stderr, "  %zu. %s, expected %s\n", i, now[i].c_str(), expected[i].c_str());
+        }
+        ++failures;
+      };
+      const std::vector<std::string> learned = values();
+      kanaria_mozc_set_uses_history(mozc, false);
+      check("off", values(), first);
+      KanariaMozcCandidates list = kanaria_mozc_candidates(mozc, reading);
+      if (list.count < 4 || !kanaria_mozc_commit(mozc, list.items[3].id)) {
+        std::fprintf(stderr, "history off: could not commit a candidate\n");
+        ++failures;
       }
       kanaria_mozc_free_candidates(list);
       kanaria_mozc_reset(mozc);
+      check("still off", values(), first);
       kanaria_mozc_set_uses_history(mozc, true);
-      const int with = place_of(value);
-      const int other_place = place_of(other);
-      std::printf("history off: %s is %d; on again: %d, and %s (chosen while off) is %d\n", value.c_str(), without, with,
-                  other.c_str(), other_place);
-      if (without != chosen || with != place || other.empty() || other_place <= with) {
-        std::fprintf(stderr, "history: turning it off and on did not work as expected\n");
-        ++failures;
-      }
+      check("on again", values(), learned);
     }
   }
   // The reading is taken as typed, not through the multi-tap toggle table, where a repeated character moves on to
