@@ -46,7 +46,6 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.keyHeightPercent = KeyboardSettings.defaultKeyHeightPercent
         KeyboardSettings.layouts = .both
         KeyboardSettings.learningMode = .learn
-        KeyboardSettings.offersLearningPause = false
         KeyboardSettings.pausedLearningMode = .keep
         KeyboardSettings.halfWidthKatakana = true
         KeyboardSettings.leavesOneTimeCodeFields = false
@@ -64,13 +63,11 @@ final class KeyboardBackupTests: XCTestCase {
         XCTAssertNil(unchanged.keyHeightPercent)
         XCTAssertNil(unchanged.layouts)
         XCTAssertNil(unchanged.learningMode)
-        XCTAssertNil(unchanged.offersLearningPause)
         XCTAssertNil(unchanged.pausedLearningMode)
         KeyboardSettings.qwertyNumberRowWideOnly = true
         KeyboardSettings.keyHeightPercent = 115
         KeyboardSettings.layouts = .flick
         KeyboardSettings.learningMode = .keep
-        KeyboardSettings.offersLearningPause = true
         KeyboardSettings.pausedLearningMode = .ignore
         let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
         tearDown()
@@ -79,7 +76,6 @@ final class KeyboardBackupTests: XCTestCase {
         XCTAssertEqual(KeyboardSettings.keyHeightPercent, 115)
         XCTAssertEqual(KeyboardSettings.layouts, .flick)
         XCTAssertEqual(KeyboardSettings.learningMode, .keep)
-        XCTAssertTrue(KeyboardSettings.offersLearningPause)
         XCTAssertEqual(KeyboardSettings.pausedLearningMode, .ignore)
     }
 
@@ -88,7 +84,7 @@ final class KeyboardBackupTests: XCTestCase {
         backup.settings.keyHeightPercent = 300
         backup.settings.layouts = "dvorak"
         backup.settings.learningMode = "never"
-        // The switch would stop nothing
+        // The key would stop nothing
         backup.settings.pausedLearningMode = "learn"
         let read = try KeyboardBackup.decode(backup.fileData()).settings
         XCTAssertNil(read.keyHeightPercent)

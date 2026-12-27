@@ -27,7 +27,8 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         state.commitAsIs()
         KeyboardSettings.setEngineOption(option, false)
         KeyboardSettings.learningMode = .learn
-        KeyboardSettings.offersLearningPause = false
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
+        KeyboardSettings.layouts = .both
         KeyboardSettings.pausedLearningMode = .keep
         KeyboardSettings.conversionEngine = .azooKey
         ConversionEngines.available = [.syrinx, .azooKey, .mozc]
@@ -86,12 +87,13 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         }
     }
 
-    /// The switch in the list of the globe key
+    /// The key placed among the function keys
     func testStopsLearningForAWhile() {
-        XCTAssertNil(state.snippetMenu.isLearningPaused)
-        KeyboardSettings.offersLearningPause = true
+        var functionKeys = FunctionKeyLayout()
+        functionKeys.replaceByLearning(.dismiss, on: .flick)
+        KeyboardSettings.functionKeyLayout = functionKeys
         state.reloadSettings()
-        XCTAssertEqual(state.snippetMenu.isLearningPaused, false)
+        XCTAssertFalse(state.isLearningPaused)
         type("か")
         state.toggleLearningPause()
         // What was being typed is committed before the change
@@ -112,9 +114,16 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         type("か")
         XCTAssertEqual(engine.requests.last?.usesLearning, true)
 
-        // Without the switch there is no way to start again, so it does not stay stopped
+        // Without the key there is no way to start again, so it does not stay stopped
         state.toggleLearningPause()
-        KeyboardSettings.offersLearningPause = false
+        KeyboardSettings.layouts = .qwerty
+        state.reloadSettings()
+        XCTAssertFalse(state.isLearningPaused, "使わない配列にだけキーがあるのに、止まったままになっている")
+        KeyboardSettings.layouts = .both
+        state.reloadSettings()
+        state.toggleLearningPause()
+        XCTAssertTrue(state.isLearningPaused)
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
         state.reloadSettings()
         XCTAssertFalse(state.isLearningPaused)
     }

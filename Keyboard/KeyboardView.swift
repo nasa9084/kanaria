@@ -243,8 +243,7 @@ struct KeyboardView: View {
                 menuMaxX: menuMaxX,
                 onTap: { state.toggleLayout() },
                 onMenuOpen: { state.playSound(.function) },
-                onSelect: { state.insertSnippet($0) },
-                onToggleLearning: { state.toggleLearningPause() }
+                onSelect: { state.insertSnippet($0) }
             )
         case .delete:
             DeleteKey(
@@ -259,6 +258,8 @@ struct KeyboardView: View {
             FunctionKey(label: .text(state.isComposing ? "確定" : "改行"), isProminent: state.isComposing) {
                 state.enter()
             }
+        case .learning:
+            LearningKey(state: state)
         }
     }
 
@@ -735,6 +736,19 @@ struct FlickBubble: View {
     }
 }
 
+/// Stops learning for a while, and starts it again (only when put on the keyboard in the settings)
+struct LearningKey: View {
+    @ObservedObject var state: KeyboardState
+
+    var body: some View {
+        FunctionKey(
+            label: .symbol(state.isLearningPaused ? "eye.slash" : "eye"), isProminent: state.isLearningPaused, id: "learning-pause"
+        ) {
+            state.toggleLearningPause()
+        }
+    }
+}
+
 /// Function keys (tab switch, space, return, and so on)
 struct FunctionKey: View {
     enum Label {
@@ -789,6 +803,8 @@ struct FunctionKey: View {
         "shift.fill": "シフト",
         "capslock.fill": "大文字のまま",
         "face.smiling": "絵文字",
+        "eye": "学習を止める",
+        "eye.slash": "学習を再開",
     ]
 }
 

@@ -622,15 +622,6 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(state.outerWidth, 360)
     }
 
-    func testSwitchForLearningIsTheFirstRow() {
-        let snippets = (0..<10).map { Snippet(text: "\($0)") }
-        XCTAssertEqual(SnippetMenuItem.items(from: snippets).count, SnippetMenuLayout.maxRows)
-        let items = SnippetMenuItem.items(from: snippets, isLearningPaused: true)
-        XCTAssertEqual(items.first, .learning(isPaused: true))
-        XCTAssertEqual(items.count, SnippetMenuLayout.maxRows)
-        XCTAssertEqual(SnippetMenuItem.items(from: [], isLearningPaused: false), [.learning(isPaused: false)])
-    }
-
     func testInsertSnippetCommitsComposingTextFirst() {
         type("あ")
         state.insertSnippet(Snippet(text: "定型\n文"))

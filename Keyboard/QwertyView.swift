@@ -212,6 +212,7 @@ struct QwertyKeys: View {
         case .cursorLeft: FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
         case .cursorRight: FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
         case .enter: returnKey.frame(width: bottomSideWidth)
+        case .learning: LearningKey(state: state).frame(width: unit)
         // Not in the bottom row (it is at the end of an upper row)
         case .delete: EmptyView()
         }
@@ -251,8 +252,7 @@ struct QwertyKeys: View {
             menuMaxX: menuMaxX,
             onTap: { state.toggleLayout() },
             onMenuOpen: { state.playSound(.function) },
-            onSelect: { state.insertSnippet($0) },
-            onToggleLearning: { state.toggleLearningPause() }
+            onSelect: { state.insertSnippet($0) }
         )
         .frame(width: bottomSideWidth)
     }

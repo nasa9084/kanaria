@@ -462,10 +462,10 @@ final class KeyboardState: ObservableObject {
 
     private static let learningPausedKey = "keyboard.learningPaused"
 
-    /// What the settings say, and what the switch in the keyboard goes to (read from the app's settings)
+    /// What the settings say, and what the key in the keyboard goes to (read from the app's settings)
     private var learningMode = KeyboardSettings.learningMode
     private var pausedLearningMode = KeyboardSettings.pausedLearningMode
-    /// Whether the switch in the keyboard stopped learning. It stays so until it is switched back, also in other apps
+    /// Whether the key in the keyboard stopped learning. It stays so until the key is pressed again, also in other apps
     @Published private(set) var isLearningPaused = false
 
     /// What becomes of the candidates chosen now
@@ -479,17 +479,18 @@ final class KeyboardState: ObservableObject {
     private func reloadLearningMode() {
         learningMode = KeyboardSettings.learningMode
         pausedLearningMode = KeyboardSettings.pausedLearningMode
-        let isOffered = KeyboardSettings.offersLearningPause
-        // Without the switch there would be no way back
+        // Without the key on a keyboard in use there would be no way back
+        let functionKeys = KeyboardSettings.functionKeyLayout, layouts = KeyboardSettings.layouts
+        let isOffered = (layouts != .qwerty && functionKeys.replacedByLearning(on: .flick) != nil)
+            || (layouts != .flick && functionKeys.replacedByLearning(on: .qwerty) != nil)
         if !isOffered { UserDefaults.standard.removeObject(forKey: Self.learningPausedKey) }
         let isPaused = isOffered && UserDefaults.standard.bool(forKey: Self.learningPausedKey)
         if isPaused != isLearningPaused {
             isLearningPaused = isPaused
         }
-        snippetMenu.isLearningPaused = isOffered ? isPaused : nil
     }
 
-    /// The switch in the list of the globe key
+    /// The key that stops learning (FunctionKeyLayout.Key.learning)
     func toggleLearningPause() {
         playSound(.function)
         resetCompletion()

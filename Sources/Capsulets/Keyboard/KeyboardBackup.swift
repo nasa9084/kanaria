@@ -43,8 +43,7 @@ struct KeyboardBackup: Codable, Equatable {
         var layouts: String? = nil
         /// What becomes of the candidates chosen, only when they are not learned as usual (older files do not have it)
         var learningMode: String? = nil
-        /// The switch in the keyboard that stops learning, and what it goes to, only when changed (older files do not have it)
-        var offersLearningPause: Bool? = nil
+        /// What the key that stops learning goes to, only when changed (older files do not have it)
         var pausedLearningMode: String? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
         var qwertyFlickDigits: Bool? = nil
@@ -158,7 +157,6 @@ struct KeyboardBackup: Codable, Equatable {
                     ? nil : KeyboardSettings.keyHeightPercent,
                 layouts: KeyboardSettings.layouts == .both ? nil : KeyboardSettings.layouts.rawValue,
                 learningMode: KeyboardSettings.learningMode == .learn ? nil : KeyboardSettings.learningMode.rawValue,
-                offersLearningPause: KeyboardSettings.offersLearningPause ? true : nil,
                 pausedLearningMode: KeyboardSettings.pausedLearningMode == .keep ? nil : KeyboardSettings.pausedLearningMode.rawValue,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
@@ -370,9 +368,6 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let mode = settings.learningMode.flatMap(KeyboardSettings.LearningMode.init(rawValue:)) {
             KeyboardSettings.learningMode = mode
-        }
-        if let offers = settings.offersLearningPause {
-            KeyboardSettings.offersLearningPause = offers
         }
         if let mode = KeyboardSettings.pausedLearningMode(from: settings.pausedLearningMode) {
             KeyboardSettings.pausedLearningMode = mode

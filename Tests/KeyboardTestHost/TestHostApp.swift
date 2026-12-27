@@ -53,8 +53,7 @@ enum TestSettings {
         // KEY_HEIGHT: the height of the keys in percent. LAYOUTS: both / flick / qwerty
         KeyboardSettings.keyHeightPercent = environment["KEY_HEIGHT"].flatMap(Double.init) ?? KeyboardSettings.defaultKeyHeightPercent
         KeyboardSettings.layouts = environment["LAYOUTS"].flatMap(KeyboardSettings.Layouts.init(rawValue:)) ?? .both
-        // LEARNING_PAUSE=1: the switch that stops learning, in the list of the globe key
-        KeyboardSettings.offersLearningPause = environment["LEARNING_PAUSE"] == "1"
+        // The key that stops learning is placed with FUNCTION_KEYS
         defaults.removeObject(forKey: "keyboard.learningPaused")
         // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"

@@ -94,6 +94,20 @@ final class KeyboardKanaUITests: KeyboardUITestCase {
         waitForMarked("ば")
     }
 
+    /// The key that stops learning, put in the place of the left arrow in the settings
+    func testLearningKey() {
+        launch(settings: [
+            "FUNCTION_KEYS": #"{"flick":["dismiss","learning","switch","globe","delete","right","space","enter"]}"#
+        ])
+        let key = element("learning-pause"), mark = element("learning-paused")
+        XCTAssertTrue(key.waitForExistence(timeout: 5), "学習を止めるキーが出ない")
+        XCTAssertFalse(mark.exists)
+        key.tap()
+        XCTAssertTrue(mark.waitForExistence(timeout: 5), "止めている印が出ない")
+        key.tap()
+        XCTAssertTrue(mark.waitForNonExistence(timeout: 5), "学習が再開しない")
+    }
+
     /// Even if the finger slips a little (6pt), it commits as a tap on the candidate
     func testCandidateTapWithSmallDriftStillCommits() {
         launch()

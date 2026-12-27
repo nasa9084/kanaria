@@ -252,7 +252,6 @@ enum KeyboardSettings {
     // MARK: - Learning
 
     private static let learningModeKey = "learningMode"
-    private static let offersLearningPauseKey = "offersLearningPause"
     private static let pausedLearningModeKey = "pausedLearningMode"
 
     /// What becomes of the candidates chosen. Each stops more than the one before it
@@ -284,16 +283,10 @@ enum KeyboardSettings {
         set { storage.set(newValue.rawValue, learningModeKey) }
     }
 
-    /// Have a switch in the keyboard that stops learning for a while (off unless turned on)
-    static var offersLearningPause: Bool {
-        get { storage.defaults.bool(forKey: storage.key(offersLearningPauseKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(offersLearningPauseKey)) }
-    }
-
-    /// The modes that switch can go to
+    /// The modes the key that stops learning can go to (FunctionKeyLayout.Key.learning)
     static let pausedLearningModeChoices: [LearningMode] = [.keep, .ignore]
 
-    /// A stored or imported mode, if that switch can go to it
+    /// A stored or imported mode, if that key can go to it
     static func pausedLearningMode(from value: String?) -> LearningMode? {
         value.flatMap(LearningMode.init(rawValue:)).flatMap { pausedLearningModeChoices.contains($0) ? $0 : nil }
     }
