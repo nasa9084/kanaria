@@ -23,14 +23,6 @@ struct WhatsNew: Identifiable, Equatable {
                 symbol: "character.cursor.ibeam", title: "新しい変換エンジン「Syrinx」",
                 detail: "設定の「変換エンジン」で選べます。選ぶまでは、今の変換エンジンのままです。"
             ),
-            Feature(
-                symbol: "ellipsis.rectangle", title: "認証コードの欄で標準のキーボードに切り替え",
-                detail: "SMSやメールで届いたコードを、候補から入力できます。使うには、設定でオンにしてください。"
-            ),
-            Feature(
-                symbol: "exclamationmark.bubble", title: "誤変換の報告",
-                detail: "おかしな変換を見つけたら、設定の「誤変換の報告」から送ってください。"
-            ),
         ]),
     ]
 
