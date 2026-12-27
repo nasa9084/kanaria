@@ -1,3 +1,5 @@
+import Foundation
+
 /// Character assignments of the flick keys. The order is [center, left, up, right, down] (an empty string means no assignment)
 enum KanaTable {
     static let kanaRows: [[[String]]] = [
@@ -7,6 +9,9 @@ enum KanaTable {
     ]
     static let wa = ["わ", "を", "ん", "ー", ""]
     static let punctuation = ["、", "。", "？", "！", ""]
+
+    /// The key that changes the previous character: tap to cycle (nextVariant), left for the dakuten, right for the handakuten
+    static let modifier = ["゛゜小", "゛", "", "゜", ""]
 
     static let numberRows: [[[String]]] = [
         [["1", "☆", "♪", "→", ""], ["2", "¥", "$", "€", ""], ["3", "%", "°", "#", ""]],
@@ -42,5 +47,14 @@ enum KanaTable {
             }
         }
         return nil
+    }
+
+    /// The character with the mark flicked on the "゛゜小" key ("゛" or "゜"): は, ば and ぱ all become ば with "゛".
+    /// nil if there is none
+    static func variant(of character: Character, mark: String) -> Character? {
+        guard let combining: Unicode.Scalar = ["゛": "\u{3099}", "゜": "\u{309A}"][mark] else { return nil }
+        return variants.first { $0.contains(character) }?.first {
+            String($0).decomposedStringWithCanonicalMapping.unicodeScalars.contains(combining)
+        }
     }
 }

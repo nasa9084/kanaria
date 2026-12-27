@@ -212,6 +212,7 @@ struct QwertyKeys: View {
         case .cursorLeft: FunctionKey(label: .symbol("arrow.left"), id: "cursor-left") { state.moveCursor(-1) }
         case .cursorRight: FunctionKey(label: .symbol("arrow.right"), id: "cursor-right") { state.moveCursor(1) }
         case .enter: returnKey.frame(width: bottomSideWidth)
+        case .learning: LearningKey(state: state).frame(width: unit)
         // Not in the bottom row (it is at the end of an upper row)
         case .delete: EmptyView()
         }

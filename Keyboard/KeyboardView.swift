@@ -14,7 +14,7 @@ struct KeyboardView: View {
     /// the keys themselves use the chosen look's sizes (KeyMetrics), and grow or shrink to fill it
     static let spacing: CGFloat = 6
     static let padding: CGFloat = 4
-    /// The height without the syntax row
+    /// The height without the syntax row, with the keys at their standard height
     static let totalHeight: CGFloat = candidateBarHeight + keyHeight * 4 + spacing * 3 + padding * 2
     /// The syntax keys' row (Markdown and others), between the candidates and the keys. The keyboard grows by this much
     static let syntaxRowHeight: CGFloat = 42
@@ -22,8 +22,10 @@ struct KeyboardView: View {
     /// The QWERTY number row (when turned on in the settings). The keyboard grows by one row of keys
     static let numberRowHeight: CGFloat = keyHeight + spacing
 
-    static func height(showsSyntaxRow: Bool, showsNumberRow: Bool = false) -> CGFloat {
-        totalHeight + (showsSyntaxRow ? syntaxRowHeight : 0) + (showsNumberRow ? numberRowHeight : 0)
+    /// keyScale: the height of the keys chosen in the settings (1: standard). Only the rows of keys grow with it
+    static func height(showsSyntaxRow: Bool, showsNumberRow: Bool = false, keyScale: CGFloat = 1) -> CGFloat {
+        let keys = totalHeight - candidateBarHeight + (showsNumberRow ? numberRowHeight : 0)
+        return candidateBarHeight + (showsSyntaxRow ? syntaxRowHeight : 0) + (keys * keyScale).rounded()
     }
     /// On screens wider than this (such as the inner screen of the iPhone Duo), narrow the keyboard and move it to the left, right, or center
     static let wideThreshold: CGFloat = 600
@@ -149,12 +151,23 @@ struct KeyboardView: View {
     /// must receive touches with UIKit (CandidateStrip, TouchTarget). Confirmed by the extension-e2e tests. See docs/keyboard-notes.md
     private func keys(width: CGFloat, sideWidth: CGFloat?) -> some View {
         VStack(spacing: 0) {
-            CandidateBar(state: state)
-                .frame(height: Self.candidateBarHeight)
-                // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
-                .overlay(alignment: .bottom) {
-                    Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
+            HStack(spacing: 0) {
+                if state.isLearningPaused {
+                    Image(systemName: "eye.slash")
+                        .font(.system(size: 14))
+                        .foregroundStyle(metrics.backgroundTextColor.opacity(0.6))
+                        .frame(width: 32)
+                        .accessibilityElement()
+                        .accessibilityLabel("学習を止めています")
+                        .accessibilityIdentifier("learning-paused")
                 }
+                CandidateBar(state: state)
+            }
+            .frame(height: Self.candidateBarHeight)
+            // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
+            .overlay(alignment: .bottom) {
+                Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
+            }
             if let sideWidth {
                 HStack(spacing: 0) {
                     // The snippet list of each side's globe key may use the empty middle too
@@ -245,6 +258,8 @@ struct KeyboardView: View {
             FunctionKey(label: .text(state.isComposing ? "確定" : "改行"), isProminent: state.isComposing) {
                 state.enter()
             }
+        case .learning:
+            LearningKey(state: state)
         }
     }
 
@@ -258,7 +273,15 @@ struct KeyboardView: View {
                     keyRow(KanaTable.kanaRows[row]) { state.inputKana($0) }
                 }
                 HStack(spacing: metrics.spacing) {
-                    TapKey(label: "゛゜小") { state.modifyLastCharacter() }
+                    FlickKey(
+                        labels: KanaTable.modifier, title: KanaTable.modifier[0], page: .kana, traits: .button, flick: state.flick
+                    ) { label in
+                        if label == KanaTable.modifier[0] {
+                            state.modifyLastCharacter()
+                        } else {
+                            state.modifyLastCharacter(mark: label)
+                        }
+                    }
                     FlickKey(labels: KanaTable.wa, page: .kana, flick: state.flick) { state.inputKana($0) }
                     // The title shows every symbol of this key, so it needs no small ones in the corner
                     let punctuation = state.flickSymbols.labels(KanaTable.punctuation, page: .kana)
@@ -549,6 +572,8 @@ struct FlickKey: View {
     /// The key's own center character when another symbol may have been put there in the settings (labels[0] if omitted).
     /// The sensitivity setting stays with the key
     var originalCenter: String?
+    /// For accessibility and tests
+    var traits: UIAccessibilityTraits = []
     let flick: FlickModel
     let action: (String) -> Void
 
@@ -614,6 +639,7 @@ struct FlickKey: View {
                 KeyTouchSurface(
                     identifier: identifier ?? "flick-\(labels[0])",
                     label: title ?? labels[0],
+                    traits: traits,
                     kind: "フリックキー",
                     began: { point in
                         touch.start = point
@@ -710,19 +736,15 @@ struct FlickBubble: View {
     }
 }
 
-/// A tap-only key that looks the same as a character key
-struct TapKey: View {
-    let label: String
-    let action: () -> Void
-    @Environment(\.keyMetrics) private var metrics
+/// Stops learning for a while, and starts it again (only when put on the keyboard in the settings)
+struct LearningKey: View {
+    @ObservedObject var state: KeyboardState
 
     var body: some View {
-        PressKey(
-            color: metrics.normalColor, pressedColor: metrics.pressedColor,
-            identifier: nil, accessibilityLabel: label, kind: "文字キー", action: action
+        FunctionKey(
+            label: .symbol(state.isLearningPaused ? "eye.slash" : "eye"), isProminent: state.isLearningPaused, id: "learning-pause"
         ) {
-            // One line even on the narrow keys of a side ("both") with a wide space in the middle
-            Text(label).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
+            state.toggleLearningPause()
         }
     }
 }
@@ -781,6 +803,8 @@ struct FunctionKey: View {
         "shift.fill": "シフト",
         "capslock.fill": "大文字のまま",
         "face.smiling": "絵文字",
+        "eye": "学習を止める",
+        "eye.slash": "学習を再開",
     ]
 }
 

@@ -88,6 +88,41 @@ final class FunctionKeyLayoutTests: XCTestCase {
         )
     }
 
+    /// The key that stops learning takes the place of another one, and gives it back
+    func testLearningKey() {
+        var layout = FunctionKeyLayout()
+        XCTAssertNil(layout.replacedByLearning(on: .flick))
+        layout.replaceByLearning(.cursorLeft, on: .flick)
+        XCTAssertEqual(layout.leftColumn, [.dismiss, .learning, .switchTab, .globe])
+        XCTAssertEqual(layout.replacedByLearning(on: .flick), .cursorLeft)
+        XCTAssertNil(layout.replacedByLearning(on: .qwerty))
+        XCTAssertEqual(FunctionKeyLayout(changes: layout.changes), layout)
+        // Another key instead, after it was moved: the first one comes back where the learning key was
+        layout.swap(.learning, .globe, on: .flick)
+        layout.replaceByLearning(.dismiss, on: .flick)
+        XCTAssertEqual(layout.leftColumn, [.learning, .globe, .switchTab, .cursorLeft])
+        // Doing it twice returns to the same arrangement, also with one arrow
+        layout.replaceByLearning(.cursorRight, on: .flick)
+        let before = layout
+        layout.mirror(.flick)
+        layout.mirror(.flick)
+        XCTAssertEqual(layout, before)
+        layout.replaceByLearning(nil, on: .flick)
+        XCTAssertFalse(layout[.flick].contains(.learning))
+        XCTAssertEqual(Set(layout[.flick]), Set(FunctionKeyLayout.Board.flick.defaultKeys))
+        // The keys the keyboard cannot do without stay
+        layout.reset(.flick)
+        layout.replaceByLearning(.globe, on: .flick)
+        XCTAssertEqual(layout, FunctionKeyLayout())
+    }
+
+    /// Return is still not in the bottom row of a wide screen
+    func testWideBottomRowWithTheLearningKey() {
+        var layout = FunctionKeyLayout()
+        layout.replaceByLearning(.dismiss, on: .qwerty)
+        XCTAssertEqual(layout.wideBottomRow, [.switchTab, .globe, .learning, .space, .cursorLeft, .cursorRight])
+    }
+
     /// Whatever is saved, every key stays on the keyboard
     func testInvalidArrangementsAreIgnored() {
         let changes = [
@@ -96,6 +131,11 @@ final class FunctionKeyLayoutTests: XCTestCase {
             "other": ["globe"],
         ]
         XCTAssertEqual(FunctionKeyLayout(changes: changes), FunctionKeyLayout())
+        // The learning key instead of the globe
+        XCTAssertEqual(
+            FunctionKeyLayout(changes: ["qwerty": ["switch", "learning", "dismiss", "space", "left", "right", "enter"]]),
+            FunctionKeyLayout()
+        )
     }
 
     func testSaving() {

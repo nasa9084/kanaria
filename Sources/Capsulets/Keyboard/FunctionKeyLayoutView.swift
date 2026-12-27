@@ -23,6 +23,7 @@ struct FunctionKeyLayoutView: View {
     /// The key tapped first, waiting for the one to swap it with
     @State private var selected: FunctionKeyLayout.Key?
     @State private var text = ""
+    @State private var pausedMode = KeyboardSettings.pausedLearningMode
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -73,6 +74,10 @@ struct FunctionKeyLayoutView: View {
                     .accessibilityIdentifier("function-key-reset")
                 }
             }
+            learningKeySection
+        }
+        .onChange(of: pausedMode) { _, mode in
+            KeyboardSettings.pausedLearningMode = mode
         }
         .navigationTitle("機能キーの場所")
         .navigationBarTitleDisplayMode(.inline)
@@ -80,6 +85,35 @@ struct FunctionKeyLayoutView: View {
             KeyboardSettings.functionKeyLayout = layout
         }
         .onChange(of: board) { selected = nil }
+    }
+
+    /// Putting the key that stops learning on the keyboard. It takes the place of another key
+    private var learningKeySection: some View {
+        Section {
+            Picker("学習を止めるキー", selection: Binding(
+                get: { layout.replacedByLearning(on: board) },
+                set: {
+                    layout.replaceByLearning($0, on: board)
+                    selected = nil
+                }
+            )) {
+                Text("置かない").tag(FunctionKeyLayout.Key?.none)
+                ForEach(FunctionKeyLayout.Key.replaceable, id: \.self) { key in
+                    Text("「\(key.title)」の代わり").tag(FunctionKeyLayout.Key?.some(key))
+                }
+            }
+            .accessibilityIdentifier("learning-key")
+            if layout.replacedByLearning(on: board) != nil {
+                Picker("止めている間", selection: $pausedMode) {
+                    ForEach(KeyboardSettings.pausedLearningModeChoices) { Text($0.title).tag($0) }
+                }
+                .accessibilityIdentifier("learning-pause-mode")
+            }
+        } footer: {
+            if layout.replacedByLearning(on: board) != nil {
+                Text("もう一度押すまで、ほかのアプリでも止まったままになります。")
+            }
+        }
     }
 
     // MARK: - The picture of the keyboard
@@ -126,7 +160,7 @@ struct FunctionKeyLayoutView: View {
                 ForEach(layout[.qwerty], id: \.self) { key in
                     // About the widths on the keyboard. The space key takes the rest
                     keyButton(key)
-                        .frame(width: key == .space ? nil : key.isArrow || key == .dismiss ? unit : unit * 1.25)
+                        .frame(width: key == .space ? nil : key.isArrow || key == .dismiss || key == .learning ? unit : unit * 1.25)
                 }
             }
         }
@@ -178,6 +212,7 @@ struct FunctionKeyLayoutView: View {
         case .cursorRight: symbol("arrow.right")
         case .switchTab: caption(board == .flick ? "ABC" : "123")
         case .globe: symbol("globe")
+        case .learning: symbol("eye")
         case .delete: symbol("delete.left")
         case .space: caption(board == .flick ? "空白" : "space")
         case .enter:

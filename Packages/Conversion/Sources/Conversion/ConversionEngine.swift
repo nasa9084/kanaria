@@ -47,11 +47,17 @@ public struct ConversionRequest: Sendable {
     public var allowsPrediction: Bool
     /// Use Zenzai (an engine without it ignores this)
     public var usesZenzai: Bool
+    /// Off: give the candidates as if nothing had been learned. What was learned stays stored.
+    /// It does not change during a composition
+    public var usesLearning: Bool
 
-    public init(reading: String, leftContext: String = "", allowsPrediction: Bool = true, usesZenzai: Bool = false) {
+    public init(
+        reading: String, leftContext: String = "", allowsPrediction: Bool = true, usesZenzai: Bool = false, usesLearning: Bool = true
+    ) {
         self.reading = reading
         self.leftContext = leftContext
         self.allowsPrediction = allowsPrediction
         self.usesZenzai = usesZenzai
+        self.usesLearning = usesLearning
     }
 }

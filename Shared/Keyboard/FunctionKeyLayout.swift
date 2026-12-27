@@ -1,7 +1,8 @@
 import Foundation
 
 /// Where the function keys are: the left and right columns of the flick keyboard, and the bottom row of QWERTY.
-/// Keys only trade places, so every key (above all the globe and delete) is always on the keyboard
+/// Keys only trade places, so every key (above all the globe and delete) is always on the keyboard. The one exception
+/// is the key that stops learning: it is on the keyboard only when put there, and then takes the place of another key
 struct FunctionKeyLayout: Equatable {
     enum Board: String, CaseIterable, Identifiable {
         case flick, qwerty
@@ -33,6 +34,11 @@ struct FunctionKeyLayout: Equatable {
         /// Kana → English → numbers (QWERTY: letters ⇄ numbers)
         case switchTab = "switch"
         case globe, delete, space, enter
+        /// Stops learning for a while, and starts it again
+        case learning
+
+        /// The keys whose place the learning key can take. The keyboard can be used without them
+        static let replaceable: [Key] = [.cursorLeft, .cursorRight, .dismiss]
 
         /// The key's name in the settings
         var title: String {
@@ -45,6 +51,7 @@ struct FunctionKeyLayout: Equatable {
             case .delete: "削除"
             case .space: "空白"
             case .enter: "改行"
+            case .learning: "学習を止める"
             }
         }
 
@@ -60,10 +67,17 @@ struct FunctionKeyLayout: Equatable {
     init(changes: [String: [String]]) {
         for board in Board.allCases {
             let keys = (changes[board.rawValue] ?? []).compactMap(Key.init(rawValue:))
-            if keys.count == board.defaultKeys.count, Set(keys) == Set(board.defaultKeys) {
+            if Self.isValid(keys, on: board) {
                 self[board] = keys
             }
         }
+    }
+
+    /// Each key exactly once, with the learning key instead of one that can be left out
+    private static func isValid(_ keys: [Key], on board: Board) -> Bool {
+        let set = Set(keys), missing = Set(board.defaultKeys).subtracting(set)
+        guard keys.count == board.defaultKeys.count, set.count == keys.count else { return false }
+        return missing.isEmpty || (set.contains(.learning) && missing.isSubset(of: Key.replaceable))
     }
 
     /// The keys of a keyboard, in the order of Board.defaultKeys
@@ -94,6 +108,23 @@ struct FunctionKeyLayout: Equatable {
     func isChanged(_ board: Board) -> Bool { self[board] != board.defaultKeys }
 
     mutating func reset(_ board: Board) { self[board] = board.defaultKeys }
+
+    /// The key that gave its place to the learning key (nil: the learning key is not on this keyboard)
+    func replacedByLearning(on board: Board) -> Key? {
+        board.defaultKeys.first { !self[board].contains($0) }
+    }
+
+    /// Put the learning key in the place of another key, or take it off (nil). The key it replaced so far comes back in its place
+    mutating func replaceByLearning(_ key: Key?, on board: Board) {
+        var keys = self[board]
+        if let replaced = replacedByLearning(on: board), let index = keys.firstIndex(of: .learning) {
+            keys[index] = replaced
+        }
+        if let key, Key.replaceable.contains(key), let index = keys.firstIndex(of: key) {
+            keys[index] = .learning
+        }
+        self[board] = keys
+    }
 
     mutating func swap(_ first: Key, _ second: Key, on board: Board) {
         var keys = self[board]
@@ -130,8 +161,8 @@ struct FunctionKeyLayout: Equatable {
     /// moved elsewhere, it stays where it was put
     var wideBottomRow: [Key] {
         var keys = qwerty
-        guard let enter = keys.firstIndex(of: .enter), let dismiss = keys.firstIndex(of: .dismiss) else { return keys }
-        if dismiss == 2 || (dismiss == 4 && enter == 0) {
+        if let enter = keys.firstIndex(of: .enter), let dismiss = keys.firstIndex(of: .dismiss),
+           dismiss == 2 || (dismiss == 4 && enter == 0) {
             keys.swapAt(enter, dismiss)
         }
         keys.removeAll { $0 == .enter }
