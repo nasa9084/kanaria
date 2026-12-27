@@ -75,14 +75,41 @@ final class MozcEngine: ConversionEngine {
 
     /// Mozc's candidates for the whole reading, as Mozc gives them
     func rawCandidates(_ reading: String) -> [Raw] {
-        let raw = kanaria_mozc_candidates(mozc, reading)
+        let punctuation = Self.fullWidthPunctuation(in: reading)
+        let raw = kanaria_mozc_candidates(mozc, punctuation?.reading ?? reading)
         defer { kanaria_mozc_free_candidates(raw) }
         var results: [Raw] = []
         for index in 0..<Int(raw.count) {
             guard let item = raw.items?[index] else { break }
-            results.append(Raw(id: item.id, value: String(cString: item.value), key: String(cString: item.key), attributes: item.attributes))
+            let (value, key) = (String(cString: item.value), String(cString: item.key))
+            results.append(Raw(
+                id: item.id, value: punctuation?.restore(value) ?? value, key: punctuation?.restore(key) ?? key,
+                attributes: item.attributes
+            ))
         }
         return results
+    }
+
+    /// "," and "." typed with kana, chosen as the punctuation (FlickSymbols.punctuationPairs). Mozc converts "," into 。
+    /// (今日は。 for きょうは,) but keeps ， and ．, so it gets those, and its answers are put back to what was typed.
+    /// nil when there is nothing to replace. Those after digits and letters (3.5) are left as they are
+    static func fullWidthPunctuation(in reading: String) -> (reading: String, restore: (String) -> String)? {
+        guard reading.unicodeScalars.contains(where: KanaReading.isReadingCharacter) else { return nil }
+        let fullWidth: [Character: Character] = [",": "，", ".": "．"]
+        var replaced: [Character: Character] = [:]
+        var result = ""
+        var previous: Character?
+        for character in reading {
+            if let full = fullWidth[character], !reading.contains(full), previous?.isASCII != true {
+                replaced[full] = character
+                result.append(full)
+            } else {
+                result.append(character)
+            }
+            previous = character
+        }
+        guard !replaced.isEmpty else { return nil }
+        return (result, { text in String(text.map { replaced[$0] ?? $0 }) })
     }
 
     func apply(_ settings: EngineSettings) {
