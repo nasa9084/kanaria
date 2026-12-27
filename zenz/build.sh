@@ -60,7 +60,7 @@ build macos macosx "$mac_arch" "$mac_arch-apple-macos14.0" -DCMAKE_OSX_DEPLOYMEN
 xcrun --sdk macosx clang++ -std=c++17 -target "$mac_arch-apple-macos14.0" -I "$here/kanaria/headers" \
   "$here/kanaria/kanaria_zenz_smoke.cc" "$work/macos/libKanariaZenz.a" -framework Accelerate -o "$work/smoke"
 "$here/../.github/scripts/fetch-zenzai-model.sh"
-"$work/smoke" "$here/../Resources/Zenzai/zenz-v3-small.gguf"
+for model in "$here"/../Resources/Zenzai/*.gguf; do "$work/smoke" "$model"; done
 
 ios_options=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET="$ios")
 build ios iphoneos arm64 "arm64-apple-ios$ios" "${ios_options[@]}"

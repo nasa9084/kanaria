@@ -59,7 +59,7 @@ final class MozcEngine: ConversionEngine {
         usesHistory = request.usesLearning
         let results = rawCandidates(reading)
         var arranged = Self.arrange(results, reading: reading, prediction: request.allowsPrediction)
-        if let scorer = zenzaiScorer(enabled: request.usesZenzai) {
+        if let scorer = zenzaiScorer(model: request.zenzaiModel) {
             arranged = reorderWithZenzai(arranged, raw: results, reading: reading, leftContext: request.leftContext, scorer: scorer)
         }
         let keys = Dictionary(results.map { ($0.id, $0.key) }, uniquingKeysWith: { first, _ in first })
@@ -120,24 +120,31 @@ final class MozcEngine: ConversionEngine {
 
     /// The Zenzai model, loaded on the first request with Zenzai on and released when a request comes with it off
     private var scorer: ZenzaiScorer?
+    private var scorerModel: URL?
     /// The model could not be loaded (not tried again until the engine is made again)
     private var scorerFailed = false
 
-    private func zenzaiScorer(enabled: Bool) -> ZenzaiScorer? {
-        guard enabled else {
+    private func zenzaiScorer(model: URL?) -> ZenzaiScorer? {
+        guard let model else {
             if scorer != nil {
                 scorer = nil
                 KeyboardLog.add(.conversion, "Zenzai のモデルを外した")
             }
             return nil
         }
-        if scorer == nil, !scorerFailed, let model = ZenzaiModel.url {
+        if model != scorerModel {
+            // Another model was chosen: let go of the current one first, there is no memory for two
+            scorer = nil
+            scorerFailed = false
+            scorerModel = model
+        }
+        if scorer == nil, !scorerFailed {
             let start = Date()
             scorer = ZenzaiScorer(modelURL: model)
             scorerFailed = scorer == nil
             KeyboardLog.add(.conversion, scorerFailed
                 ? "Zenzai のモデルを読み込めなかった"
-                : "Zenzai で Mozc の候補を並べ替え始める（読み込み \(Int(Date().timeIntervalSince(start) * 1000))ms）")
+                : "Zenzai で Mozc の候補を並べ替え始める（\(model.deletingPathExtension().lastPathComponent)、読み込み \(Int(Date().timeIntervalSince(start) * 1000))ms）")
         }
         return scorer
     }
