@@ -67,6 +67,31 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         XCTAssertEqual(engine.commits.map(\.learns), [false])
     }
 
+    func testTellsTheEngineWhatWasCommittedAsTyped() {
+        proxy.reset(before: "明日の")
+        type("か")
+        state.commitAsIs()
+        XCTAssertEqual(engine.typed, ["明日の|か|true"])
+        proxy.textContentType = .password
+        type("き")
+        state.commitAsIs()
+        XCTAssertEqual(engine.typed.last?.hasSuffix("|き|false"), true)
+    }
+
+    /// Only when all of it is deleted, and only once
+    func testTellsTheEngineWhenTheLastCommitIsDeleted() {
+        type("か")
+        state.tapCandidate(0)
+        XCTAssertEqual(proxy.committed, "<か>")
+        state.delete()
+        state.delete()
+        XCTAssertEqual(engine.unlearned, 0)
+        state.delete()
+        XCTAssertEqual(engine.unlearned, 1)
+        state.delete()
+        XCTAssertEqual(engine.unlearned, 1)
+    }
+
     func testPassesTheEnginesOwnSettings() throws {
         type("か")
         XCTAssertTrue(try XCTUnwrap(settingsWhenMade)[option])
@@ -90,6 +115,9 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
 private final class MockEngine: ConversionEngine {
     private(set) var requests: [ConversionRequest] = []
     private(set) var commits: [(original: String?, learns: Bool)] = []
+    /// The text before, the reading, and whether to learn
+    private(set) var typed: [String] = []
+    private(set) var unlearned = 0
     private(set) var endedCompositions = 0
     private(set) var settings: EngineSettings?
     private var issued = IssuedCandidates<String>()
@@ -105,6 +133,8 @@ private final class MockEngine: ConversionEngine {
         commits.append((issued.original(of: candidate), learns))
     }
 
+    func commitAsTyped(_ reading: String, after leftContext: String, learns: Bool) { typed.append("\(leftContext)|\(reading)|\(learns)") }
+    func unlearnLastCommit() { unlearned += 1 }
     func endComposition() { endedCompositions += 1 }
     func saveLearning() {}
     func resetLearning() {}
