@@ -38,7 +38,7 @@
 - 署名と送信は `-exportArchive` の自動署名（method `app-store-connect`、destination `upload`）だけで行う。配布用の証明書は Apple のクラウド証明書で、秘密鍵は CI に来ない
   - archive で署名させると、まっさらな CI のマシンで毎回「Apple Development」の証明書が API で作られ、上限に達して失敗する
 - 失敗した実行の Re-run は同じビルド番号になるので、送り直すときは新しく Run workflow する
-- Zenzai のモデル（zenz-v3-small、CC BY-SA 4.0）は `.github/scripts/fetch-zenzai-model.sh` で取ってきてアプリに入れる（リポジトリには入れない）。アプリが約 70MB 大きくなる
+- Zenzai のモデル（zenz-v3.2-small・zenz-v3.2-xsmall、CC BY-SA 4.0）は `.github/scripts/fetch-zenzai-model.sh` で取ってきてアプリに入れる（リポジトリには入れない）。アプリが約 95MB 大きくなる
 
 ## うまくいかないとき
 

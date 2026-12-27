@@ -1,3 +1,5 @@
+import Foundation
+
 /// A kana-kanji conversion engine. An adapter for each engine conforms to it, and only that adapter knows the engine's types.
 ///
 /// The keyboard keeps the text being typed itself (ComposingBuffer).
@@ -45,19 +47,19 @@ public struct ConversionRequest: Sendable {
     /// Also offer predictions (words that go beyond the reading). Off while the range to convert is shrunk,
     /// because choosing one would overlap the remaining text
     public var allowsPrediction: Bool
-    /// Use Zenzai (an engine without it ignores this)
-    public var usesZenzai: Bool
+    /// The model to use Zenzai with, nil for no Zenzai (an engine without it ignores this)
+    public var zenzaiModel: URL?
     /// Off: give the candidates as if nothing had been learned. What was learned stays stored.
     /// It does not change during a composition
     public var usesLearning: Bool
 
     public init(
-        reading: String, leftContext: String = "", allowsPrediction: Bool = true, usesZenzai: Bool = false, usesLearning: Bool = true
+        reading: String, leftContext: String = "", allowsPrediction: Bool = true, zenzaiModel: URL? = nil, usesLearning: Bool = true
     ) {
         self.reading = reading
         self.leftContext = leftContext
         self.allowsPrediction = allowsPrediction
-        self.usesZenzai = usesZenzai
+        self.zenzaiModel = zenzaiModel
         self.usesLearning = usesLearning
     }
 }

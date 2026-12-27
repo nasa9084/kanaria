@@ -573,7 +573,7 @@ final class PunctuationCandidateTests: KeyboardStateTestCase {
 final class ZenzaiConversionTests: KeyboardStateTestCase {
     override func setUp() async throws {
         try await super.setUp()
-        try XCTSkipIf(ZenzaiModel.url == nil, "このビルドには Zenzai のモデルがない")
+        try XCTSkipIf(ZenzaiModel.small.url == nil, "このビルドには Zenzai のモデルがない")
         // Loading the model and running it on the simulator's CPU takes a while
         executionTimeAllowance = 600
         KeyboardSettings.zenzaiEnabled = true
@@ -588,6 +588,20 @@ final class ZenzaiConversionTests: KeyboardStateTestCase {
     func testZenzaiReadsWordCombinations() {
         type("じかんたったから")
         XCTAssertEqual(state.candidates.first?.text, "時間経ったから", "\(state.candidates.prefix(5).map(\.text))")
+    }
+
+    /// The other model takes over the next time the keyboard appears
+    func testChangingTheModel() throws {
+        try XCTSkipIf(ZenzaiModel.xsmall.url == nil, "このビルドには Zenzai の小さいモデルがない")
+        defer { KeyboardSettings.zenzaiModel = .small }
+        for model in [ZenzaiModel.small, .xsmall] {
+            KeyboardSettings.zenzaiModel = model
+            state.reloadSettings()
+            type("じかんたったから")
+            XCTAssertEqual(state.candidates.first?.text, "時間経ったから", "\(model.rawValue): \(state.candidates.prefix(5).map(\.text))")
+            // Deleted, not committed: committed text would be the context of the next one, and decide its spelling
+            while state.isComposing { state.delete() }
+        }
     }
 
     func testForgottenDakutenStillOffered() {
@@ -712,7 +726,7 @@ final class MozcConversionTests: KeyboardStateTestCase {
     func testHiraganaWordComesFirst() {
         // Loading the Zenzai model and running it on the simulator's CPU takes a while
         executionTimeAllowance = 600
-        for zenzai in [false, true] where !zenzai || ZenzaiModel.url != nil {
+        for zenzai in [false, true] where !zenzai || ZenzaiModel.small.url != nil {
             KeyboardSettings.zenzaiEnabled = zenzai
             state.reloadSettings()
             for reading in ["どれくらい", "どれくらい？"] {

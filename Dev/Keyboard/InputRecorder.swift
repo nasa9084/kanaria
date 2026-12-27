@@ -78,8 +78,8 @@ final class InputRecorder: ConversionObserver {
         record.candidates = Array(candidates.prefix(Self.maxCandidates))
         record.engine = commit.engine?.id.rawValue
         // Not every engine uses Zenzai, even with the setting on
-        if commit.usesZenzai, commit.engine?.usesZenzai ?? true {
-            record.model = ZenzaiModel.url?.deletingPathExtension().lastPathComponent
+        if let model = commit.zenzaiModel, model.url != nil, commit.engine?.usesZenzai ?? true {
+            record.model = model.rawValue
         }
         if let previous, previous.commit.deleted > 0, date.timeIntervalSince(previous.commit.date) <= RecentCommit.deletionWindow {
             record.retypes = previous.id

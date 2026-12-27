@@ -31,6 +31,8 @@ final class AzooKeyEngine: ConversionEngine {
     /// azooKey's candidates behind the last ones given
     private var issued = IssuedCandidates<Candidate>()
     private var zenzaiLogged = false
+    /// The last model used, which `exactStorage` keeps loaded
+    private var zenzaiModel: URL?
     /// For the Zenzai log: requests since the composition started, whether a part was committed just before,
     /// and how many first candidates were set aside as predictions since the last line about a real mismatch
     private var requestsInComposition = 0
@@ -216,7 +218,10 @@ final class AzooKeyEngine: ConversionEngine {
         if !request.usesLearning {
             options.learningType = .nothing
         }
-        if request.usesZenzai, let model = ZenzaiModel.url {
+        if let model = request.zenzaiModel {
+            // The converter keeps its model until it has loaded the other one: drop both first, there is no memory for two
+            if zenzaiModel != model { exactStorage = nil }
+            zenzaiModel = model
             // The text before the composing text is given as context (it reads the sentence so far)
             options.zenzaiMode = .on(
                 weight: model,
