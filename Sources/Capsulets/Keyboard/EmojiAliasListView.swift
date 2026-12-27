@@ -36,7 +36,7 @@ struct EmojiAliasListView: View {
                     aliases.remove(atOffsets: offsets)
                 }
             } footer: {
-                Text("「:」に続けて別名を打つと、絵文字が候補の最初に出ます。途中まで打ったときにも出ます。「:thinking」のような、もとからある名前もそのまま使えます。")
+                Text("「:」に続けて別名を打つと、絵文字が候補に出ます。")
             }
         }
         .navigationTitle("絵文字の別名")
@@ -108,7 +108,7 @@ private struct EmojiAliasEditor: View {
                 } header: {
                     DescribedSectionHeader(
                         title: "別名",
-                        description: "英字・数字と「_」「-」「+」で、\(EmojiAliases.minNameLength)文字以上。大文字は小文字に直します。"
+                        description: "英字・数字と「_」「-」「+」で、\(EmojiAliases.minNameLength)文字以上。"
                     )
                 }
                 if let error {

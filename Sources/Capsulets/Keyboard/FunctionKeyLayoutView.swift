@@ -12,8 +12,6 @@ struct FunctionKeyLayoutSection: View {
                 LabeledContent("機能キーの場所", value: layout == FunctionKeyLayout() ? "標準" : "変更あり")
             }
             .accessibilityIdentifier("function-key-layout")
-        } footer: {
-            Text("矢印・空白・改行・削除・地球儀などのキーの場所を入れ替えられます。左手用に左右をまるごと入れ替えることもできます。")
         }
     }
 }
@@ -54,10 +52,10 @@ struct FunctionKeyLayoutView: View {
                     if let selected {
                         Text("「\(selected.title)」と入れ替えるキーをタップしてください。もう一度同じキーをタップするとやめます。")
                     } else {
-                        Text("入れ替えたい2つのキーを、順にタップしてください。薄い色の文字のキーは動かせません。")
+                        Text("入れ替えたい2つのキーを、順にタップしてください。")
                     }
                     if board == .qwerty {
-                        Text("「123」と地球儀を入れ替えると、フリックと同じように地球儀が左下になります。横に広い画面では、改行は上の段の右端に出ます。")
+                        Text("横に広い画面では、改行は上の段の右端に出ます。")
                     }
                 }
             }
@@ -74,8 +72,6 @@ struct FunctionKeyLayoutView: View {
                     }
                     .accessibilityIdentifier("function-key-reset")
                 }
-            } footer: {
-                Text("左右の矢印は、向きに合わせて左と右のままにします。")
             }
         }
         .navigationTitle("機能キーの場所")

@@ -25,12 +25,12 @@ extension EngineDescriptor {
 
     static let azooKey = EngineDescriptor(
         id: .azooKey, name: "azooKey",
-        zenzaiDescription: "文の流れを読む小さな言語モデルで、1 番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。"
+        zenzaiDescription: "文の流れを読む小さな言語モデルで、1番目の候補を選び直します（「じかんたったから」→「時間経ったから」など）。"
     )
 
     static let mozc = EngineDescriptor(
         id: .mozc, name: "Mozc",
-        zenzaiDescription: "文の流れを読む小さな言語モデルで、Mozcが出した上位の候補を並べ替えます（「冷凍食品をかいとう」→「解凍」が先頭に）。Mozcの候補に無いものは出ません。",
+        zenzaiDescription: "文の流れを読む小さな言語モデルで、Mozcが出した上位の候補を並べ替えます（「冷凍食品をかいとう」→「解凍」が先頭に）。",
         options: [.mozcToggleTable]
     )
 }
@@ -40,6 +40,6 @@ extension EngineOption {
     /// next one on its key ("、、" → "。", "ああ" → "い"). The keyboard itself has no multi-tap input
     static let mozcToggleTable = EngineOption(
         id: "mozcToggleTable", title: "トグル入力の変換表を使う",
-        explanation: "オンにすると、Mozcが打った文字をトグル入力（同じキーを続けて押すと次の文字に進む）の表に通してから変換します。「、、」は「。」、「、、、」は「？」、「ああ」は「い」として変換され、「かかく」から「価格」は出なくなります。キーボードの打ち方は変わりません。"
+        explanation: "同じ文字を続けて打つと、次の文字として変換します（「ああ」は「い」、「、、」は「。」）。「かかく」から「価格」は出なくなります。"
     )
 }

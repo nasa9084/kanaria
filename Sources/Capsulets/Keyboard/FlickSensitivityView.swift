@@ -23,7 +23,7 @@ struct FlickSensitivitySection: View {
         } header: {
             DescribedSectionHeader(
                 title: "フリックの感度",
-                description: "文字のキーで、どれだけ指を動かしたらフリックになるか。敏感にするほど、少し動いただけでフリックになります。タップのつもりが別の文字になるときは鈍めに、フリックがタップになるときは敏感にします。削除キーで行頭・行末まで消すフリックの感度は「キーごとの感度」の削除キーで変えます。"
+                description: "削除キーで行頭・行末まで消すフリックの感度は、「キーごとの感度」で変えます。"
             )
         }
         .onChange(of: distance) { _, value in
@@ -104,9 +104,9 @@ struct FlickSensitivityKeysView: View {
                     }
                 } footer: {
                     if isDelete {
-                        Text("削除キーを左・上にフリックして行頭・行末まで消すとき、どれだけ指を動かしたら反応するか。間違えて消すと困るので、「すべてのキー」の設定には合わせず、ふつうは \(FlickSensitivity.description(FlickSensitivity.deleteDefaultDistance, for: FlickSensitivity.deleteKeyID)) です。")
+                        Text("「すべてのキー」の感度を変えても、削除キーは変わりません。")
                     } else {
-                        Text("すべてのキーの設定は \(FlickSensitivity.description(allKeysDistance))。")
+                        Text("すべてのキーの設定は\(FlickSensitivity.description(allKeysDistance))。")
                     }
                 }
             }
@@ -127,15 +127,13 @@ struct FlickSensitivityKeysView: View {
                 overrides = [:]
             }
             Button("キャンセル", role: .cancel) {}
-        } message: {
-            Text("どのキーも「すべてのキー」の感度になります。")
         }
     }
 
     private var pageFooter: String {
-        let base = "キーをタップして選びます。印の付いたキーは、そのキーだけの感度になっています。"
+        let base = "変えるキーをタップしてください。"
         if page == .qwerty {
-            return base + "QWERTYの英字は、設定で「上にフリックで大文字」か「上の段を下にフリックで数字」をオンにしたときと、「フリックの記号」で文字を入れたときだけフリックします。"
+            return base + "英字のキーの感度は、フリックで大文字・数字・記号を出す設定にしているときだけ使われます。"
         }
         return base
     }
@@ -226,7 +224,7 @@ struct QuickTapSection: View {
         } header: {
             DescribedSectionHeader(
                 title: "すばやく離したときはタップ",
-                description: "この時間より早く指を離したときは、指が少しずれてフリックの感度の距離を\(Int(QuickTap.extraDistance))ptまで超えても、タップとみなします。速く打つためにフリックを敏感にすると、タップのつもりが別の文字になるときに使います。0.08秒くらいから試してください。長くするほど、短く速いフリックがタップになりやすくなります。"
+                description: "この時間より早く離すと、指が少しずれてもフリックになりません。0.08秒くらいから試してください。長くするほど、速いフリックがタップになりやすくなります。"
             )
         }
         .onChange(of: time) { _, value in

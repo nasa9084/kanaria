@@ -77,7 +77,7 @@ struct ThemeListView: View {
                 if chosen == nil { accentPicker }
             } footer: {
                 if chosen == nil {
-                    Text("アクセントカラーは、フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色です。次にキーボードを出したときから変わります。")
+                    Text("アクセントカラーは、フリックしたときの表示、変換候補の選択、定型文の選択、確定キーの色です。")
                 }
             }
             .onChange(of: accentColor) { _, color in
@@ -130,10 +130,7 @@ struct ThemeListView: View {
                 DescribedSectionHeader {
                     header("自分の着せ替え", .customThemes)
                 } description: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if chosen?.feature == .customThemes { chosenNote }
-                        Text("購入済みの着せ替えか自分の着せ替えを選んでいるときは、その色から作り始めます。")
-                    }
+                    if chosen?.feature == .customThemes { chosenNote }
                 }
             }
             if purchases.unlocked != Set(PaidFeature.allCases) {
@@ -164,11 +161,11 @@ struct ThemeListView: View {
         ThemePreviewWithModes(theme: chosen, accentHex: accentColor, previewsDark: $previewsDark)
     }
 
-    /// Whether the keyboard changes to the chosen theme
+    /// What the picture does not show: that the theme has to be bought, and that iOS's part keeps its color
     private var chosenNote: Text {
         isUnlocked
-            ? Text("次にキーボードを出したときから変わります。まわりのグレーはiOSが描く部分で、変えられません。")
-            : Text("見本です。キーボードで使うには購入が必要です。購入せずにこの画面を離れると、選ぶ前に戻ります。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
+            ? Text("まわりのグレーはiOSが描く部分で、変えられません。")
+            : Text("キーボードで使うには購入が必要です。まわりのグレーはiOSが描く部分で、購入しても変えられません。")
     }
 
     /// The row that has the theme and, when chosen, its picture. The themes of a set share a row

@@ -17,8 +17,6 @@ struct FlickSymbolsSection: View {
             .accessibilityIdentifier("flick-symbols")
             Toggle("フリックの記号をキーに薄く出す", isOn: $showsHints)
                 .accessibilityIdentifier("flick-symbol-hints")
-        } footer: {
-            Text("かな・英字・数字のページの記号と、QWERTYの英字のキーを上下左右にフリックして出す文字を選べます。薄く出すと、「や」の「」のように、キーに書かれていない記号が右上に小さく見えます。")
         }
         .onChange(of: showsHints) { _, isOn in
             KeyboardSettings.flickSymbolHints = isOn
@@ -116,9 +114,7 @@ struct FlickSymbolsView: View {
             keyPicture
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
         } footer: {
-            Text(page != .qwerty
-                ? "変えるキーをタップして選びます。変えられるのは、記号が入っているキーだけです。かな・英字・数字は変えられません。"
-                : "変えるキーをタップして選びます。右上の小さい文字はフリックで出る文字です。左右は隣のキーに触れやすいので、間違えるときは「キーごとの感度」で鈍めにしてください。")
+            Text("変えるキーをタップしてください。")
         }
     }
 
@@ -228,10 +224,7 @@ struct FlickSymbolsView: View {
                     .accessibilityIdentifier("flick-symbol-reset-key")
             }
         } header: {
-            DescribedSectionHeader(
-                title: "「\(original[0])」のキー",
-                description: "タップか、フリックの向きを選んでから、入れる記号を選びます。"
-            )
+            DescribedSectionHeader(title: "「\(original[0])」のキー")
         }
     }
 }

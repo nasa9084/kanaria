@@ -64,8 +64,6 @@ struct ConversionReportView: View {
                 Section {
                     Button("前に書いた内容を入れる") { report = lastOpened }
                         .accessibilityIdentifier("report-restore")
-                } footer: {
-                    Text("フォームを開いたあとで直したいときに使います。")
                 }
             }
             Section("読み") {
