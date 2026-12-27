@@ -69,6 +69,7 @@ let package = Package(
             "KeyboardStateTests.swift",
             "LayoutAndCompletionTests.swift",
             "LearningTransferTests.swift",
+            "MissingGlyphsTests.swift",
             "MozcEngineTests.swift",
             "NextKeyboardTests.swift",
             "SuppressedWordsTests.swift",

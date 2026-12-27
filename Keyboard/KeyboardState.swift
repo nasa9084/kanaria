@@ -513,6 +513,8 @@ final class KeyboardState: ObservableObject {
     private static var importedUserDictionary: [String]?
     /// The words among them to keep out of the candidates. Accessed only on `converterQueue`
     private static var suppressedWords = SuppressedWords()
+    /// The characters iOS cannot show. Accessed only on `converterQueue`
+    private static var missingGlyphs = MissingGlyphs()
 
     /// Set the words iOS gave (requestSupplementaryLexicon) and put them into the conversion engine with the app's words
     func setSystemLexicon(_ pairs: [(input: String, word: String)]) {
@@ -1674,7 +1676,7 @@ final class KeyboardState: ObservableObject {
             var results = converter.candidates(for: request)
             let engine = results.isEmpty ? nil : Self.runningEngine
             Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.runningEngine.id)
-            results = ArrowOrder.arranged(Self.suppressedWords.removed(from: results))
+            results = ArrowOrder.arranged(Self.missingGlyphs.removed(from: Self.suppressedWords.removed(from: results)))
             if halfWidth {
                 results = HalfWidthKatakana.adding(to: results, reading: request.reading)
             }
