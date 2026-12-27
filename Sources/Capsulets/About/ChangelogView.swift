@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What changed in each version, newest first. Opened from "about this app"; it never appears by itself after an update
+/// What changed in each version, newest first. Opened from "about this app" and from the introduction of the new features
 struct ChangelogView: View {
     var changelog = Changelog.bundled
 

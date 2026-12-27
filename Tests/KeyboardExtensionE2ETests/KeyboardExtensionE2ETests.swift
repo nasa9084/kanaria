@@ -14,6 +14,8 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
         // Typing again at each position, so allow longer than the default (180 seconds)
         executionTimeAllowance = 900
         app = XCUIApplication()
+        // The keyboard is added before the first launch, which looks like an update. Keep the new features' introduction away
+        app.launchArguments = ["-whatsNewSeenVersion", "99"]
         app.launch()
     }
 

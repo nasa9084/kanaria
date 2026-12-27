@@ -22,6 +22,7 @@ let package = Package(
                 "Dev/Shared",
                 "Capsulets/About/Changelog.swift",
                 "Capsulets/About/OpenSourceLicenses.swift",
+                "Capsulets/About/WhatsNew.swift",
                 "Capsulets/Common/AppName.swift",
                 "Capsulets/Common/BackupFile.swift",
                 "Capsulets/Common/DeviceModel.swift",
