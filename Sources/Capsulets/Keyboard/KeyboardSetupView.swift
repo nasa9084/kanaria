@@ -25,8 +25,6 @@ struct KeyboardSetupView: View {
                         Text("2. 「キーボード」をタップします。")
                         Text("3. 「\(AppName.current)」をオンにします。")
                         Text("4. 文字を打つ画面で、キーボードの地球儀のキーを長く押して「\(AppName.current)」を選びます。")
-                        Text("設定アプリの「一般」→「キーボード」→「キーボード」→「新しいキーボードを追加」からも追加できます。")
-                            .padding(.top, 4)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("setup-steps")
@@ -76,10 +74,6 @@ struct KeyboardSetupSection: View {
                 }
             }
             .accessibilityIdentifier("keyboard-setup")
-        } footer: {
-            if !isKeyboardAdded {
-                Text("\(AppName.current) のキーボードは、まだ追加されていません。")
-            }
         }
     }
 }

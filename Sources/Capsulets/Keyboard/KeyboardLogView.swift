@@ -88,7 +88,7 @@ struct KeyboardLogView: View {
                         .textSelection(.enabled)
                 }
             } footer: {
-                Text("新しい順。[ ] の中はその時点のキーボードのメモリ使用量です。キーボードは使うメモリが多すぎると iOS に止められます。")
+                Text("[ ]の中は、その時点のキーボードのメモリ使用量です。")
             }
             Section {
                 ForEach(KeyboardLog.Category.allCases.filter(\.isOptional)) { category in
@@ -103,7 +103,7 @@ struct KeyboardLogView: View {
             } header: {
                 DescribedSectionHeader(
                     title: "詳しい記録",
-                    description: "不具合を調べるときだけオンにしてください。オンにするとキーを押すたびに記録が増え、ログが長くなります。起動・表示・メモリなどの動作の記録はいつも残ります。"
+                    description: "不具合を調べるときだけオンにしてください。"
                 )
             }
         }

@@ -40,7 +40,7 @@ struct TipSection: View {
                 DescribedSectionHeader {
                     Text("開発を応援する")
                 } description: {
-                    Text("Kanariaの開発を応援できます。機能は変わりません。何度でも送れます。")
+                    Text("機能は変わりません。何度でも送れます。")
                         .accessibilityIdentifier("about-tips")
                 }
                 // On the header, not the section: a section hands it to its rows, and they change when loading fails,

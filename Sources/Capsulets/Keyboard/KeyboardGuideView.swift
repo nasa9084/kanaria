@@ -121,8 +121,6 @@ struct KeyboardGuideView: View {
                     Toggle("QWERTYの上に数字の段を出す", isOn: $qwertyNumberRow)
                         .accessibilityIdentifier("qwerty-number-row")
                     QwertyOptionPicture(option: .numberRow, isOn: qwertyNumberRow, accentHex: shownAccent)
-                } footer: {
-                    Text("QWERTYのときだけ、キーボードが1段高くなります。")
                 }
                 .onChange(of: qwertyNumberRow) { _, isOn in
                     KeyboardSettings.qwertyNumberRow = isOn
@@ -139,8 +137,6 @@ struct KeyboardGuideView: View {
                     Toggle("QWERTYの英字を上にフリックで大文字", isOn: $qwertyFlickUppercase)
                         .accessibilityIdentifier("qwerty-flick-uppercase")
                     QwertyOptionPicture(option: .flickUppercase, isOn: qwertyFlickUppercase, accentHex: shownAccent)
-                } footer: {
-                    Text("指が少し動いただけで大文字になるときは、フリックの感度でQWERTYのキーを鈍めにしてください。")
                 }
                 .onChange(of: qwertyFlickUppercase) { _, isOn in
                     KeyboardSettings.qwertyFlickUppercase = isOn
@@ -174,10 +170,7 @@ struct KeyboardGuideView: View {
                             .accessibilityIdentifier("learning-reset-status")
                     }
                 } header: {
-                    DescribedSectionHeader(
-                        title: "変換",
-                        description: "単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。"
-                    )
+                    DescribedSectionHeader(title: "変換")
                 }
                 .confirmationDialog("変換の学習を消しますか？", isPresented: $isConfirmingLearningReset, titleVisibility: .visible) {
                     Button("学習を消す", role: .destructive) {
@@ -187,14 +180,12 @@ struct KeyboardGuideView: View {
                     .accessibilityIdentifier("learning-reset-confirm")
                     Button("キャンセル", role: .cancel) {}
                 } message: {
-                    Text("どの候補を選んだかの記録を消します。登録した単語、定型文、キーボードの設定は消えません。元に戻せません。消えるのは、次にキーボードを開いたときです。")
+                    Text("どの候補を選んだかの記録を消します。元に戻せません。登録した単語は消えません。")
                 }
                 ConversionEngineSection()
                 Section {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
-                } footer: {
-                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナを出します。")
                 }
                 .onChange(of: halfWidthKatakana) { _, isOn in
                     KeyboardSettings.halfWidthKatakana = isOn
@@ -211,7 +202,7 @@ struct KeyboardGuideView: View {
                 } header: {
                     DescribedSectionHeader(
                         title: "データの引き継ぎ",
-                        description: "定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。"
+                        description: "定型文、登録した単語、絵文字の別名、キーボードの設定が入ります。変換の学習は入りません。"
                     )
                 }
                 // Rarely used (for troubleshooting), so it sits at the bottom

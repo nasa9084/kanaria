@@ -175,18 +175,18 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollBackTo(outerStretch)
         outerStretch.tap()
         assertGone(outerWidth, "全幅なのに幅のスライダーが出ている")
-        // Nor is the explanation of the width. The explanation is under the section's title, above the pictures
-        let description = text(containing: "iPhone Duoの外側の画面のとき")
-        scrollBackTo(description)
-        assertExists(description, "外側の画面の説明が出ない")
-        XCTAssertLessThan(description.frame.maxY, outerStretch.frame.minY, "説明が設定より上にない")
-        XCTAssertFalse(description.label.contains("400pt"), "全幅なのに幅の説明が出ている: \(description.label)")
+        // Nor is the explanation of the width
+        let description = text(containing: "400pt")
+        scrollBackTo(text(containing: "外側の画面での位置と幅"))
+        XCTAssertFalse(description.exists, "全幅なのに幅の説明が出ている")
         scrollTo(outerRight)
         outerRight.tap()
         scrollTo(outerWidth)
         assertExists(outerWidth, "狭めたのに幅のスライダーが出ない")
+        // The explanation is under the section's title, above the pictures
         scrollBackTo(description)
-        XCTAssertTrue(description.label.contains("400pt"), "狭めたのに幅の説明が出ない: \(description.label)")
+        assertExists(description, "狭めたのに幅の説明が出ない")
+        XCTAssertLessThan(description.frame.maxY, outerStretch.frame.minY, "説明が設定より上にない")
 
         // Two rows of positions: flick and QWERTY (pictures of the keyboard on a wide screen)
         scrollTo(flickLeft)
@@ -267,9 +267,10 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
-        let usable = text(containing: "次にキーボードを出したとき")
+        let usable = text(containing: "まわりのグレー")
         scrollBackTo(usable)
-        assertExists(usable, "購入済みなのに、使えると書いていない")
+        assertExists(usable, "選んだ着せ替えの説明が出ない")
+        XCTAssertFalse(text(containing: "購入が必要です").exists, "購入済みなのに、購入が必要だと書いてある")
         XCTAssertFalse(element("purchase-springThemes").exists, "購入済みなのに購入のボタンが出ている")
         reopenThemes()
         let sakura = element("theme-sakura")

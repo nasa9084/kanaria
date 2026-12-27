@@ -42,7 +42,7 @@ struct UserDictionaryListView: View {
                     entries.remove(atOffsets: offsets)
                 }
             } footer: {
-                Text("よみを打つと、登録した単語が変換の候補に出ます。よみの途中まで打ったときにも、候補に出ることがあります。品詞で「抑制単語」を選ぶと、反対に、その単語を候補に出さないようにできます。\(UserDictionary.maxEntries)語まで登録できます。")
+                Text("品詞で「抑制単語」を選ぶと、その単語を候補に出さないようにできます。\(UserDictionary.maxEntries)語まで登録できます。")
             }
             systemSection
         }
@@ -106,7 +106,7 @@ struct UserDictionaryListView: View {
                 case 0:
                     Text("よみがひらがなの単語はありません。")
                 default:
-                    Text("設定アプリの「ユーザ辞書」の単語も、変換の候補に出ます（追加や編集は設定アプリでします）。ここに出るのは、最後にキーボードを表示したときのものです。")
+                    Text("設定アプリの「ユーザ辞書」の単語も、変換の候補に出ます。追加や編集は設定アプリでします。ここに出るのは、最後にキーボードを表示したときのものです。")
                 }
             }
         }
@@ -173,8 +173,8 @@ struct UserDictionaryEditor: View {
         case .godanVerb: return "「ググる」「書く」のように、言い切りの形で入れます。「ググった」などの活用した形も候補に出ます。"
         case .ichidanVerb: return "「見る」「食べる」のように、言い切りの形で入れます。「食べた」などの活用した形も候補に出ます。"
         case .adjective: return "「エモい」のように、「い」で終わる形で入れます。「エモかった」などの活用した形も候補に出ます。"
-        case .shortcut: return "よみをそのまま打ったときだけ候補に出ます。文の途中では使われません。"
-        case .suppressed: return "この単語を候補に出さないようにします。文の途中や予測変換にも出なくなります。「使う」「使った」のように活用する語は、消したい形をそれぞれ登録します。"
+        case .shortcut: return "よみをそのまま打ったときだけ候補に出ます。"
+        case .suppressed: return "この単語を候補に出さないようにします。「使う」「使った」のように活用する語は、消したい形をそれぞれ登録します。"
         }
     }
 
@@ -197,7 +197,7 @@ struct UserDictionaryEditor: View {
                 } header: {
                     DescribedSectionHeader(
                         title: "よみ",
-                        description: "ひらがなで入れます（カタカナはひらがなに直します。「ー」も使えます）。英字・数字・記号はよみに使えません。"
+                        description: "英字・数字・記号は使えません。"
                     )
                 }
                 Section {
