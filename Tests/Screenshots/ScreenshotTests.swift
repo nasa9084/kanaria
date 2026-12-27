@@ -68,7 +68,6 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         snapshot("04-settings")
 
-        takeEmojiNameScreenshot(host: host)
         // The arranged QWERTY symbols, on the keyboard and in the settings. For checking, like the other key looks
         takeSymbolLayoutScreenshots(host: host)
         // The symbols on the flicks, shown on the keys
@@ -327,21 +326,6 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "単語の続きの候補が出ない")
         sleep(2)
         snapshot(style == "standard" ? "02-qwerty" : "\(style)-qwerty")
-        host.terminate()
-    }
-
-    /// QWERTY with ":smi" typed, offering the emoji with that name. For posts, not for the App Store
-    private func takeEmojiNameScreenshot(host: XCUIApplication) {
-        host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": "qwerty", "TEXT_BEFORE": "See you tomorrow "]
-        host.launch()
-        XCTAssertTrue(element("key-s", in: host).waitForExistence(timeout: 60), "QWERTY のキーボードが出ない")
-        flick(".", dy: -40, in: host)
-        for key in ["s", "m", "i"] {
-            element("key-\(key)", in: host).tap()
-        }
-        XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "絵文字の候補が出ない")
-        sleep(2)
-        snapshot("emoji-qwerty")
         host.terminate()
     }
 
