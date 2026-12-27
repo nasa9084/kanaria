@@ -231,7 +231,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         // They would come between the themes and the row of numbers. Look at every stop on the way
         let folding = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@", "outer-", "wide-alignment-")).firstMatch
-        for _ in 0..<8 where !(numberRow.exists && numberRow.isHittable) {
+        for _ in 0..<10 where !(numberRow.exists && numberRow.isHittable) {
             XCTAssertFalse(folding.exists, "折りたたみでない機種なのに、Duoの画面の設定が出ている")
             app.swipeUp(velocity: .slow)
         }

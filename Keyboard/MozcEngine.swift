@@ -27,6 +27,15 @@ final class MozcEngine: ConversionEngine {
         }
     }
 
+    /// Whether what was learned is used for the candidates (ConversionRequest.usesLearning)
+    private var usesHistory = true {
+        didSet {
+            if usesHistory != oldValue {
+                kanaria_mozc_set_uses_history(mozc, usesHistory)
+            }
+        }
+    }
+
     /// nil when the data is missing or Mozc could not start
     init?(profileDirectory: URL, usesToggleTable: Bool = false) {
         guard let data = Self.dataURL else { return nil }
@@ -47,6 +56,7 @@ final class MozcEngine: ConversionEngine {
         let reading = request.reading
         issued.startRequest()
         guard !reading.isEmpty else { return [] }
+        usesHistory = request.usesLearning
         let results = rawCandidates(reading)
         var arranged = Self.arrange(results, reading: reading, prediction: request.allowsPrediction)
         if let scorer = zenzaiScorer(enabled: request.usesZenzai) {

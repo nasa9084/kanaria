@@ -38,6 +38,7 @@ let package = Package(
                 "Shims.swift",
                 "Shared",
                 "Dev/Keyboard/ConversionTimes.swift",
+                "Keyboard/ArrowOrder.swift",
                 "Keyboard/CandidateTouch.swift",
                 "Keyboard/ExternalTextChange.swift",
                 "Keyboard/FlickDirection.swift",

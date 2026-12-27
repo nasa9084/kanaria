@@ -192,7 +192,9 @@ final class AzooKeyEngine: ConversionEngine {
         options.zenzaiMode = .off
         options.requireJapanesePrediction = false
         options.needTypoCorrection = false
-        options.learningType = .onlyOutput
+        if options.learningType == .inputAndOutput {
+            options.learningType = .onlyOutput
+        }
         let found = exact.requestCandidates(Self.composingText(KanaReading.normalized(reading)), options: options).mainResults.first {
             Self.reading(of: $0) == ruby && suppressedWords.range(in: Self.segments($0.data)) == nil
                 && !suppressedWords.isUsed(in: $0.text, reading: ruby)
@@ -211,6 +213,9 @@ final class AzooKeyEngine: ConversionEngine {
     private func options(for request: ConversionRequest) -> ConvertRequestOptions {
         var options = baseOptions
         options.requireJapanesePrediction = request.allowsPrediction
+        if !request.usesLearning {
+            options.learningType = .nothing
+        }
         if request.usesZenzai, let model = ZenzaiModel.url {
             // The text before the composing text is given as context (it reads the sentence so far)
             options.zenzaiMode = .on(

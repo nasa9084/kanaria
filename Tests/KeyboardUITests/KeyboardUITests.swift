@@ -85,6 +85,15 @@ final class KeyboardKanaUITests: KeyboardUITestCase {
         waitForMarked("は")
     }
 
+    func testDakutenKeyFlicks() {
+        launch()
+        tapKey("は")
+        flick("flick-゛゜小", dx: 40)
+        waitForMarked("ぱ")
+        flick("flick-゛゜小", dx: -40)
+        waitForMarked("ば")
+    }
+
     /// Even if the finger slips a little (6pt), it commits as a tap on the candidate
     func testCandidateTapWithSmallDriftStillCommits() {
         launch()

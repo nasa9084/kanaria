@@ -42,6 +42,12 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
         KeyboardSettings.flickDistanceOverrides = [:]
         KeyboardSettings.qwertyFlickUppercase = false
+        KeyboardSettings.qwertyNumberRowWideOnly = false
+        KeyboardSettings.keyHeightPercent = KeyboardSettings.defaultKeyHeightPercent
+        KeyboardSettings.layouts = .both
+        KeyboardSettings.learningMode = .learn
+        KeyboardSettings.offersLearningPause = false
+        KeyboardSettings.pausedLearningMode = .keep
         KeyboardSettings.halfWidthKatakana = true
         KeyboardSettings.leavesOneTimeCodeFields = false
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
@@ -50,6 +56,45 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
         SnippetStore.save([])
         UserDictionaryStore.save([])
+    }
+
+    func testSettingsOfVersion16AreCarriedOnlyWhenChanged() throws {
+        let unchanged = try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings
+        XCTAssertNil(unchanged.qwertyNumberRowWideOnly)
+        XCTAssertNil(unchanged.keyHeightPercent)
+        XCTAssertNil(unchanged.layouts)
+        XCTAssertNil(unchanged.learningMode)
+        XCTAssertNil(unchanged.offersLearningPause)
+        XCTAssertNil(unchanged.pausedLearningMode)
+        KeyboardSettings.qwertyNumberRowWideOnly = true
+        KeyboardSettings.keyHeightPercent = 115
+        KeyboardSettings.layouts = .flick
+        KeyboardSettings.learningMode = .keep
+        KeyboardSettings.offersLearningPause = true
+        KeyboardSettings.pausedLearningMode = .ignore
+        let read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        tearDown()
+        read.apply()
+        XCTAssertTrue(KeyboardSettings.qwertyNumberRowWideOnly)
+        XCTAssertEqual(KeyboardSettings.keyHeightPercent, 115)
+        XCTAssertEqual(KeyboardSettings.layouts, .flick)
+        XCTAssertEqual(KeyboardSettings.learningMode, .keep)
+        XCTAssertTrue(KeyboardSettings.offersLearningPause)
+        XCTAssertEqual(KeyboardSettings.pausedLearningMode, .ignore)
+    }
+
+    func testInvalidSettingsOfVersion16AreDropped() throws {
+        var backup = KeyboardBackup.current()
+        backup.settings.keyHeightPercent = 300
+        backup.settings.layouts = "dvorak"
+        backup.settings.learningMode = "never"
+        // The switch would stop nothing
+        backup.settings.pausedLearningMode = "learn"
+        let read = try KeyboardBackup.decode(backup.fileData()).settings
+        XCTAssertNil(read.keyHeightPercent)
+        XCTAssertNil(read.layouts)
+        XCTAssertNil(read.learningMode)
+        XCTAssertNil(read.pausedLearningMode)
     }
 
     func testKeyStyleIsCarriedOnlyWhenNotStandard() throws {

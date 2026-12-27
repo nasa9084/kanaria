@@ -5,18 +5,37 @@ struct FlickSymbolsSection: View {
     /// The number of changed flicks (reloaded when coming back from the screen)
     @Binding var changeCount: Int
     @Binding var showsHints: Bool
+    @State private var punctuation = KeyboardSettings.flickSymbols.punctuation
 
     var body: some View {
         Section {
+            Picker("句読点", selection: $punctuation) {
+                ForEach(FlickSymbols.punctuationPairs, id: \.self) { Text($0).tag($0) }
+                // Changed one by one in the screen below
+                if !FlickSymbols.punctuationPairs.contains(punctuation) {
+                    Text(punctuation).tag(punctuation)
+                }
+            }
+            .accessibilityIdentifier("punctuation")
             NavigationLink {
                 FlickSymbolsView()
-                    .onDisappear { changeCount = KeyboardSettings.flickSymbols.changes.count }
+                    .onDisappear {
+                        changeCount = KeyboardSettings.flickSymbols.changes.count
+                        punctuation = KeyboardSettings.flickSymbols.punctuation
+                    }
             } label: {
                 LabeledContent("フリックの記号", value: changeCount == 0 ? "標準" : "\(changeCount)個変更")
             }
             .accessibilityIdentifier("flick-symbols")
             Toggle("フリックの記号をキーに薄く出す", isOn: $showsHints)
                 .accessibilityIdentifier("flick-symbol-hints")
+        }
+        .onChange(of: punctuation) { _, punctuation in
+            var symbols = KeyboardSettings.flickSymbols
+            guard punctuation != symbols.punctuation else { return }
+            symbols.setPunctuation(punctuation)
+            KeyboardSettings.flickSymbols = symbols
+            changeCount = symbols.changes.count
         }
         .onChange(of: showsHints) { _, isOn in
             KeyboardSettings.flickSymbolHints = isOn
@@ -41,7 +60,7 @@ struct FlickSymbolsView: View {
     private let showsComma = DeviceModel.mayFold(DeviceModel.identifier)
 
     /// The rows of the picture, as the labels of the keys without any change. A key with only a title cannot be changed
-    private static let kanaRows: [[[String]]] = KanaTable.kanaRows + [[["゛゜小"], KanaTable.wa, KanaTable.punctuation]]
+    private static let kanaRows: [[[String]]] = KanaTable.kanaRows + [[[KanaTable.modifier[0]], KanaTable.wa, KanaTable.punctuation]]
     private static let englishRows: [[[String]]] =
         KanaTable.englishRows + [[["⇧"], KanaTable.quotes, KanaTable.englishPunctuation]]
     private static let numberRows: [[[String]]] =

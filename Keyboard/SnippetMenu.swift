@@ -1,14 +1,17 @@
 import SwiftUI
 
-/// A row of the first list: a snippet, or a category that opens its snippets beside it
+/// A row of the first list: a snippet, a category that opens its snippets beside it, or the switch that stops learning
 enum SnippetMenuItem: Equatable, Identifiable {
     case snippet(Snippet)
     case category(String, [Snippet])
+    /// Stop learning for a while, or start again (only when turned on in the settings)
+    case learning(isPaused: Bool)
 
     var id: String {
         switch self {
         case .snippet(let snippet): snippet.id.uuidString
         case .category(let name, _): "category:\(name)"
+        case .learning: "learning"
         }
     }
 
@@ -18,8 +21,9 @@ enum SnippetMenuItem: Equatable, Identifiable {
     }
 
     /// The categories first, so that the snippets in no category stay next to the globe key. When there is not room for all,
-    /// the categories come before the snippets
-    static func items(from snippets: [Snippet]) -> [SnippetMenuItem] {
+    /// the categories come before the snippets.
+    /// isLearningPaused: adds the switch for learning at the far end from the globe key (nil: no switch)
+    static func items(from snippets: [Snippet], isLearningPaused: Bool? = nil) -> [SnippetMenuItem] {
         let maxRows = SnippetMenuLayout.maxRows
         let rows = snippets.groups.flatMap { group -> [SnippetMenuItem] in
             if let category = group.category {
@@ -28,7 +32,7 @@ enum SnippetMenuItem: Equatable, Identifiable {
                 group.snippets.map { .snippet($0) }
             }
         }
-        return Array(rows.prefix(maxRows))
+        return Array(((isLearningPaused.map { [.learning(isPaused: $0)] } ?? []) + rows).prefix(maxRows))
     }
 }
 
@@ -40,6 +44,8 @@ final class SnippetMenuModel: ObservableObject {
     @Published private(set) var hover = SnippetMenuHover()
     /// The keyboard's height (taller while the syntax row is shown). The list stays within it
     var keyboardHeight = KeyboardView.totalHeight
+    /// Whether learning is stopped now, for its row in the list (nil: the row is not offered)
+    var isLearningPaused: Bool?
     /// Where the list is, beside the globe key
     private(set) var area = SnippetMenuLayout.Area(minX: 0, maxX: 0, bottom: 0, isLeftOfKey: false)
     private var tracker = SnippetMenuTracker()
@@ -48,7 +54,7 @@ final class SnippetMenuModel: ObservableObject {
     func show(key: CGRect, minX: CGFloat, maxX: CGFloat) {
         area = SnippetMenuLayout.area(key: key, minX: minX, maxX: maxX, keyboardHeight: keyboardHeight)
         // Reload each time it opens so edits in the app are reflected immediately
-        items = SnippetMenuItem.items(from: SnippetStore.load())
+        items = SnippetMenuItem.items(from: SnippetStore.load(), isLearningPaused: isLearningPaused)
         tracker = SnippetMenuTracker()
         hover = tracker.hover
         isVisible = true
@@ -73,7 +79,14 @@ final class SnippetMenuModel: ObservableObject {
         switch items[row] {
         case .snippet(let snippet): return snippet
         case .category(_, let snippets): return hover.contentRow.flatMap { snippets.indices.contains($0) ? snippets[$0] : nil }
+        case .learning: return nil
         }
+    }
+
+    /// Whether lifting the finger now stops learning, or starts it again
+    var selectsLearning: Bool {
+        guard let row = hover.row, items.indices.contains(row), case .learning = items[row] else { return false }
+        return true
     }
 
     /// The snippets of the category the finger is on, and where they are shown
@@ -265,6 +278,11 @@ struct SnippetMenu: View {
                                 row(text(snippet), isHovered: model.hover.row == index)
                             case .category(let name, _):
                                 categoryRow(name, isOpen: model.hover.row == index)
+                            case .learning(let isPaused):
+                                row(
+                                    Text("\(Image(systemName: isPaused ? "eye" : "eye.slash")) \(isPaused ? "学習を再開" : "学習を止める")"),
+                                    isHovered: model.hover.row == index
+                                )
                             }
                         }
                     }
@@ -341,6 +359,7 @@ struct GlobeKey: View {
     let onTap: () -> Void
     let onMenuOpen: () -> Void
     let onSelect: (Snippet) -> Void
+    let onToggleLearning: () -> Void
 
     @State private var isPressed = false
 
@@ -391,9 +410,12 @@ struct GlobeKey: View {
                         isPressed = false
                         if menu.isVisible {
                             let selected = menu.selection
+                            let selectsLearning = menu.selectsLearning
                             menu.hide()
                             if let selected {
                                 onSelect(selected)
+                            } else if selectsLearning {
+                                onToggleLearning()
                             }
                         } else {
                             onTap()

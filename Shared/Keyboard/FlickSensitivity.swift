@@ -70,7 +70,7 @@ enum FlickSensitivity {
         switch page {
         case .kana:
             return KanaTable.kanaRows.map { row($0) } + [[
-                Key(id: nil, title: "゛゜小"),
+                key(KanaTable.modifier, KanaTable.modifier[0]),
                 key(KanaTable.wa, "わ"),
                 key(KanaTable.punctuation, "、。?!"),
             ]]

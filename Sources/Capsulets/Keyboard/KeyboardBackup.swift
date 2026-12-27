@@ -35,6 +35,17 @@ struct KeyboardBackup: Codable, Equatable {
         var qwertySideGap: Double? = nil
         /// The row of digits above the QWERTY letters (older files do not have it)
         var qwertyNumberRow: Bool? = nil
+        /// That row only on wide screens (older files do not have it)
+        var qwertyNumberRowWideOnly: Bool? = nil
+        /// The height of the keys in percent, only when not standard (older files do not have it)
+        var keyHeightPercent: Double? = nil
+        /// The layouts in use, only when not both (older files do not have it)
+        var layouts: String? = nil
+        /// What becomes of the candidates chosen, only when they are not learned as usual (older files do not have it)
+        var learningMode: String? = nil
+        /// The switch in the keyboard that stops learning, and what it goes to, only when changed (older files do not have it)
+        var offersLearningPause: Bool? = nil
+        var pausedLearningMode: String? = nil
         /// Digits by flicking down the QWERTY top row (older files do not have it)
         var qwertyFlickDigits: Bool? = nil
         /// Uppercase by flicking QWERTY letters up (older files do not have it)
@@ -142,6 +153,13 @@ struct KeyboardBackup: Codable, Equatable {
                 sideGap: KeyboardSettings.sideGap == KeyboardSettings.defaultSideGap ? nil : KeyboardSettings.sideGap,
                 qwertySideGap: KeyboardSettings.qwertySideGapIfSet,
                 qwertyNumberRow: KeyboardSettings.qwertyNumberRow ? true : nil,
+                qwertyNumberRowWideOnly: KeyboardSettings.qwertyNumberRowWideOnly ? true : nil,
+                keyHeightPercent: KeyboardSettings.keyHeightPercent == KeyboardSettings.defaultKeyHeightPercent
+                    ? nil : KeyboardSettings.keyHeightPercent,
+                layouts: KeyboardSettings.layouts == .both ? nil : KeyboardSettings.layouts.rawValue,
+                learningMode: KeyboardSettings.learningMode == .learn ? nil : KeyboardSettings.learningMode.rawValue,
+                offersLearningPause: KeyboardSettings.offersLearningPause ? true : nil,
+                pausedLearningMode: KeyboardSettings.pausedLearningMode == .keep ? nil : KeyboardSettings.pausedLearningMode.rawValue,
                 qwertyFlickDigits: KeyboardSettings.qwertyFlickDigits ? true : nil,
                 qwertyFlickUppercase: KeyboardSettings.qwertyFlickUppercase ? true : nil,
                 // Only when changed, like the QWERTY digits (a file from before these settings reads the same)
@@ -212,6 +230,10 @@ struct KeyboardBackup: Codable, Equatable {
         backup.settings.qwertyWideWidth = KeyboardSettings.wideWidth(from: backup.settings.qwertyWideWidth)
         backup.settings.sideGap = KeyboardSettings.sideGap(from: backup.settings.sideGap)
         backup.settings.qwertySideGap = KeyboardSettings.sideGap(from: backup.settings.qwertySideGap)
+        backup.settings.keyHeightPercent = KeyboardSettings.keyHeightPercent(from: backup.settings.keyHeightPercent)
+        backup.settings.layouts = backup.settings.layouts.flatMap(KeyboardSettings.Layouts.init(rawValue:))?.rawValue
+        backup.settings.learningMode = backup.settings.learningMode.flatMap(KeyboardSettings.LearningMode.init(rawValue:))?.rawValue
+        backup.settings.pausedLearningMode = KeyboardSettings.pausedLearningMode(from: backup.settings.pausedLearningMode)?.rawValue
         if let style = backup.settings.keyStyle, KeyboardSettings.KeyStyle(rawValue: style) == nil {
             backup.settings.keyStyle = nil
         }
@@ -336,6 +358,24 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let numberRow = settings.qwertyNumberRow {
             KeyboardSettings.qwertyNumberRow = numberRow
+        }
+        if let wideOnly = settings.qwertyNumberRowWideOnly {
+            KeyboardSettings.qwertyNumberRowWideOnly = wideOnly
+        }
+        if let height = settings.keyHeightPercent {
+            KeyboardSettings.keyHeightPercent = height
+        }
+        if let layouts = settings.layouts.flatMap(KeyboardSettings.Layouts.init(rawValue:)) {
+            KeyboardSettings.layouts = layouts
+        }
+        if let mode = settings.learningMode.flatMap(KeyboardSettings.LearningMode.init(rawValue:)) {
+            KeyboardSettings.learningMode = mode
+        }
+        if let offers = settings.offersLearningPause {
+            KeyboardSettings.offersLearningPause = offers
+        }
+        if let mode = KeyboardSettings.pausedLearningMode(from: settings.pausedLearningMode) {
+            KeyboardSettings.pausedLearningMode = mode
         }
         if let digits = settings.qwertyFlickDigits {
             KeyboardSettings.qwertyFlickDigits = digits

@@ -251,7 +251,8 @@ struct QwertyKeys: View {
             menuMaxX: menuMaxX,
             onTap: { state.toggleLayout() },
             onMenuOpen: { state.playSound(.function) },
-            onSelect: { state.insertSnippet($0) }
+            onSelect: { state.insertSnippet($0) },
+            onToggleLearning: { state.toggleLearningPause() }
         )
         .frame(width: bottomSideWidth)
     }

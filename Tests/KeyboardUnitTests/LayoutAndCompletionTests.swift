@@ -622,6 +622,15 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         XCTAssertEqual(state.outerWidth, 360)
     }
 
+    func testSwitchForLearningIsTheFirstRow() {
+        let snippets = (0..<10).map { Snippet(text: "\($0)") }
+        XCTAssertEqual(SnippetMenuItem.items(from: snippets).count, SnippetMenuLayout.maxRows)
+        let items = SnippetMenuItem.items(from: snippets, isLearningPaused: true)
+        XCTAssertEqual(items.first, .learning(isPaused: true))
+        XCTAssertEqual(items.count, SnippetMenuLayout.maxRows)
+        XCTAssertEqual(SnippetMenuItem.items(from: [], isLearningPaused: false), [.learning(isPaused: false)])
+    }
+
     func testInsertSnippetCommitsComposingTextFirst() {
         type("あ")
         state.insertSnippet(Snippet(text: "定型\n文"))
@@ -802,6 +811,8 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
 @MainActor
 final class QwertyNumberRowTests: KeyboardStateTestCase {
     override func tearDown() async throws {
+        KeyboardSettings.qwertyNumberRowWideOnly = false
+        KeyboardSettings.keyHeightPercent = KeyboardSettings.defaultKeyHeightPercent
         KeyboardSettings.qwertyNumberRow = false
         try await super.tearDown()
     }
@@ -835,6 +846,41 @@ final class QwertyNumberRowTests: KeyboardStateTestCase {
 
         state.toggleLayout()
         XCTAssertEqual(heights, [tall, KeyboardView.totalHeight])
+    }
+
+    /// Follows when the device is opened or closed, and not on a phone held sideways, which is wide too
+    func testOnlyOnWideScreensWhenChosen() {
+        KeyboardSettings.qwertyNumberRow = true
+        KeyboardSettings.qwertyNumberRowWideOnly = true
+        state.reloadSettings()
+        state.toggleLayout()
+        XCTAssertFalse(state.showsNumberRow)
+        var heights: [CGFloat] = []
+        state.onHeightChange = { heights.append($0) }
+        state.setRoom(width: 790, isShort: false)
+        XCTAssertTrue(state.showsNumberRow)
+        state.setRoom(width: 466, isShort: false)
+        XCTAssertFalse(state.showsNumberRow)
+        state.setRoom(width: 790, isShort: true)
+        XCTAssertFalse(state.showsNumberRow)
+        XCTAssertEqual(heights, [KeyboardView.totalHeight + KeyboardView.numberRowHeight, KeyboardView.totalHeight])
+    }
+
+    /// Only the rows of keys grow. Held sideways they do not get taller than standard
+    func testKeyHeight() {
+        KeyboardSettings.keyHeightPercent = 120
+        state.reloadSettings()
+        let keys = KeyboardView.totalHeight - KeyboardView.candidateBarHeight
+        XCTAssertEqual(state.keyboardHeight, KeyboardView.candidateBarHeight + (keys * 1.2).rounded())
+        state.setRoom(width: 850, isShort: true)
+        XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight)
+        KeyboardSettings.keyHeightPercent = 90
+        state.reloadSettings()
+        XCTAssertEqual(state.keyboardHeight, KeyboardView.candidateBarHeight + (keys * 0.9).rounded())
+        // The list of snippets still fits
+        XCTAssertGreaterThanOrEqual(
+            state.keyboardHeight - KeyboardView.padding * 2, CGFloat(SnippetMenuLayout.maxRows) * SnippetMenuLayout.rowHeight
+        )
     }
 
     func testAddsUpWithTheSyntaxRow() {

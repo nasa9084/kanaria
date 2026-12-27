@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// Choosing a width or a space of the keyboard in pt
+/// Choosing a width, a space or the height of the keyboard
 struct KeyboardLengthSlider: View {
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
     let identifier: String
+    var unit = "pt"
+    var ends = (minimum: "狭い", maximum: "広い")
 
-    private var valueText: String { "\(Int(value))pt" }
+    private var valueText: String { "\(Int(value))\(unit)" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -16,9 +18,9 @@ struct KeyboardLengthSlider: View {
             Slider(value: $value, in: range, step: step) {
                 Text(title)
             } minimumValueLabel: {
-                Text("狭い").font(.lineSeed(.caption))
+                Text(ends.minimum).font(.lineSeed(.caption))
             } maximumValueLabel: {
-                Text("広い").font(.lineSeed(.caption))
+                Text(ends.maximum).font(.lineSeed(.caption))
             }
             .accessibilityIdentifier(identifier)
             .accessibilityValue(valueText)
