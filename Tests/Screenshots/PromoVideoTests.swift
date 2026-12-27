@@ -8,6 +8,8 @@ final class PromoVideoTests: XCTestCase {
     func testRecordScenes() throws {
         continueAfterFailure = false
         executionTimeAllowance = 600
+        // The test host does not decide on an engine itself, and would use azooKey
+        host.launchArguments = ["-defaultConversionEngine", "syrinx"]
 
         // Flick: a reading, its candidates, and the choice
         open("flick", ["LAYOUT": "flick", "TEXT_BEFORE": "明日は"], waitFor: "flick-や")
