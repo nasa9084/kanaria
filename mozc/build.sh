@@ -58,6 +58,12 @@ patch ios/BUILD.bazel \
   '        "//data_manager",\n        "//engine",\n' \
   '        "//data_manager",\n        "//dictionary:user_pos",\n        "//engine",\n'
 
+# IosEngine has no way to save what was learned: a changed config makes Mozc read it again from the files, and what was not
+# saved yet would be lost (kanaria_mozc_set_uses_history)
+patch ios/ios_engine.h \
+  '  bool ClearUserHistory(commands::Command* command);\n' \
+  '  bool ClearUserHistory(commands::Command* command);\n\n  // Sends a command that has nothing but its type (SYNC_DATA, RELOAD_AND_WAIT)\n  bool SendInput(commands::Input::CommandType type, commands::Command* command) {\n    command->Clear();\n    command->mutable_input()->set_type(type);\n    return EvalCommandLockGuarded(command);\n  }\n'
+
 # ios_engine is visible only inside Mozc's own package, so visibility is not checked
 common=(--noenable_platform_specific_config --config=compiler_gcc_like --config=release_build --nocheck_visibility)
 cd "$src"
