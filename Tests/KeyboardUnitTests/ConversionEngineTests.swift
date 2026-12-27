@@ -76,6 +76,50 @@ final class ConversionEngineTests: XCTestCase {
         }
     }
 
+    /// Without learning, the candidates are as at first. What was learned is used again afterwards
+    func testLeavesOutLearningWhenTold() throws {
+        for (name, engine) in try engines() {
+            func texts(usesLearning: Bool) -> [String] {
+                defer { engine.endComposition() }
+                return engine.candidates(for: ConversionRequest(reading: "かんじ", usesLearning: usesLearning)).map(\.text)
+            }
+            let before = texts(usesLearning: true)
+            let chosen = try other(engine.candidates(for: ConversionRequest(reading: "かんじ")), "かんじ")
+            engine.commit(chosen, learns: true)
+            engine.endComposition()
+            let learned = texts(usesLearning: true)
+            XCTAssertNotEqual(learned, before, name)
+            XCTAssertEqual(texts(usesLearning: false), before, name)
+            // Closing the keyboard meanwhile loses nothing
+            engine.saveLearning()
+            XCTAssertEqual(texts(usesLearning: false), before, name)
+            XCTAssertEqual(texts(usesLearning: true), learned, name)
+        }
+    }
+
+    /// Learning cleared while it is not used does not come back
+    func testForgetsWhileLearningIsNotUsed() throws {
+        for (name, engine) in try engines() {
+            let before = texts("かんじ", engine)
+            engine.commit(try other(engine.candidates(for: ConversionRequest(reading: "かんじ")), "かんじ"), learns: true)
+            engine.endComposition()
+            _ = engine.candidates(for: ConversionRequest(reading: "かんじ", usesLearning: false))
+            engine.endComposition()
+            engine.resetLearning()
+            XCTAssertEqual(texts("かんじ", engine), before, name)
+        }
+    }
+
+    /// The punctuation chosen in the settings (FlickSymbols.punctuationPairs) converts like 、 and 。
+    func testConvertsWithOtherPunctuation() throws {
+        for (name, engine) in try engines() {
+            for pair in FlickSymbols.punctuationPairs.map({ $0.map(String.init) }) {
+                let first = texts("きょうは\(pair[0])いいてんきです\(pair[1])", engine).first
+                XCTAssertEqual(first, "今日は\(pair[0])いい天気です\(pair[1])", name)
+            }
+        }
+    }
+
     /// A candidate of an earlier request, or one the keyboard added, must not make it learn something else
     func testDoesNotLearnCandidatesOfOtherRequests() throws {
         for (name, engine) in try engines() {

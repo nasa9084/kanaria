@@ -18,6 +18,8 @@ final class SyrinxEngine: ConversionEngine {
     /// The text before the reading of the last request
     private var context = ""
     private var hasUnsavedLearning = false
+    /// What was learned, while the converter works without it (ConversionRequest.usesLearning). nil while it uses it
+    private var unusedHistory: ConversionHistory?
     /// Whether something was learned from the last commit
     private var learnedLastCommit = false
     /// Writes the file, so that the next conversion does not wait for it
@@ -49,6 +51,7 @@ final class SyrinxEngine: ConversionEngine {
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         let reading = request.reading
         context = request.leftContext
+        useLearning(request.usesLearning)
         let candidates = converter.keyboardCandidates(for: reading, after: context, predicts: request.allowsPrediction)
         issued.startRequest()
         return candidates.map { candidate in
@@ -65,10 +68,22 @@ final class SyrinxEngine: ConversionEngine {
 
     // MARK: - Learning
 
+    private func useLearning(_ isOn: Bool) {
+        if isOn, let history = unusedHistory {
+            converter.history = history
+            unusedHistory = nil
+        } else if !isOn, unusedHistory == nil {
+            endComposition()
+            learnedLastCommit = false
+            unusedHistory = converter.history
+            converter.history = ConversionHistory()
+        }
+    }
+
     func commit(_ candidate: ConversionCandidate, learns: Bool) {
         learnedLastCommit = false
         // Today's date would come first for きょう from tomorrow on
-        guard learns, let candidate = issued.original(of: candidate), candidate.kind != .date else { return }
+        guard learns, unusedHistory == nil, let candidate = issued.original(of: candidate), candidate.kind != .date else { return }
         converter.learn(candidate.text, for: candidate.reading, after: context)
         learnedLastCommit = true
         hasUnsavedLearning = true
@@ -76,7 +91,7 @@ final class SyrinxEngine: ConversionEngine {
 
     func commitAsTyped(_ reading: String, after leftContext: String, learns: Bool) {
         // Only puts back what learning pushed down: ・ chosen once would otherwise come before 、 for good
-        learnedLastCommit = learns && converter.learnAsTyped(reading, after: leftContext)
+        learnedLastCommit = learns && unusedHistory == nil && converter.learnAsTyped(reading, after: leftContext)
         if learnedLastCommit { hasUnsavedLearning = true }
     }
 
@@ -110,6 +125,7 @@ final class SyrinxEngine: ConversionEngine {
 
     func resetLearning() {
         converter.history = ConversionHistory()
+        if unusedHistory != nil { unusedHistory = ConversionHistory() }
         learnedLastCommit = false
         hasUnsavedLearning = false
         saveQueue.sync { try? FileManager.default.removeItem(at: Self.historyURL) }

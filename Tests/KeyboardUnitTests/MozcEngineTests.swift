@@ -8,6 +8,18 @@ final class MozcEngineTests: XCTestCase {
         MozcEngine.Raw(id: id, value: value, key: key)
     }
 
+    /// Mozc makes "," into 。, so it gets the full-width ones instead
+    func testHalfWidthPunctuationGoesToMozcInFullWidth() throws {
+        let punctuation = try XCTUnwrap(MozcEngine.fullWidthPunctuation(in: "きょうは,3.5です."))
+        XCTAssertEqual(punctuation.reading, "きょうは，3.5です．")
+        XCTAssertEqual(punctuation.restore("今日は，3.5です．"), "今日は,3.5です.")
+        // Only what was typed in half width comes back in half width
+        XCTAssertEqual(MozcEngine.fullWidthPunctuation(in: "，です.")?.restore("，です．"), "，です.")
+        for reading in ["きょうは、いいてんきです。", "きょうは，いいてんきです．", "3.5", ".", ""] {
+            XCTAssertNil(MozcEngine.fullWidthPunctuation(in: reading), reading)
+        }
+    }
+
     func testReadingItselfGoesLast() {
         let result = MozcEngine.arrange(
             [raw(0, "かんじ", "かんじ"), raw(1, "感じ", "かんじ"), raw(4, "漢字", "かんじ"), raw(5, "かん", "かん")],

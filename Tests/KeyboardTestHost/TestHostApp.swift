@@ -48,6 +48,13 @@ enum TestSettings {
         KeyboardSettings.qwertyOuterWidthIfSet = environment["QWERTY_OUTER_WIDTH"].flatMap(Double.init)
         // QWERTY_NUMBER_ROW=1: a row of digits above the QWERTY letters
         KeyboardSettings.qwertyNumberRow = environment["QWERTY_NUMBER_ROW"] == "1"
+        // QWERTY_NUMBER_ROW_WIDE_ONLY=1: that row only on wide screens
+        KeyboardSettings.qwertyNumberRowWideOnly = environment["QWERTY_NUMBER_ROW_WIDE_ONLY"] == "1"
+        // KEY_HEIGHT: the height of the keys in percent. LAYOUTS: both / flick / qwerty
+        KeyboardSettings.keyHeightPercent = environment["KEY_HEIGHT"].flatMap(Double.init) ?? KeyboardSettings.defaultKeyHeightPercent
+        KeyboardSettings.layouts = environment["LAYOUTS"].flatMap(KeyboardSettings.Layouts.init(rawValue:)) ?? .both
+        // The key that stops learning is placed with FUNCTION_KEYS
+        defaults.removeObject(forKey: "keyboard.learningPaused")
         // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
         // QWERTY_FLICK_UPPERCASE=1: uppercase by flicking QWERTY letters up
@@ -223,6 +230,7 @@ struct HostContent: View {
                 state.hasFullAccessOverride = true
             }
             state.reloadSettings()
+            if let hostWidth { state.setRoom(width: hostWidth, isShort: false) }
             // SNIPPET_MENU="x,y x,y": open the snippet list from a globe key in the bottom left and move the finger over these
             // points (for a screenshot, which cannot be taken while a UI test holds a finger down)
             if let points = environment["SNIPPET_MENU"] {

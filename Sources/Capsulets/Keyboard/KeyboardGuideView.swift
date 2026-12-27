@@ -27,6 +27,7 @@ struct KeyboardGuideView: View {
     @State private var outerWidth = KeyboardSettings.outerWidth
     @State private var qwertyOuterWidth = KeyboardSettings.qwertyOuterWidth
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+    @State private var qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     @State private var functionKeyLayout = KeyboardSettings.functionKeyLayout
@@ -41,6 +42,8 @@ struct KeyboardGuideView: View {
     @State private var isImporting = false
     @State private var pendingImport: KeyboardBackup?
     @State private var backupMessage: String?
+    /// Changes when a file was read in, so that the sections with their own state show what is set now
+    @State private var importCount = 0
     /// To write the report again if the form showed a mistake in it
     @State private var lastOpenedReport: ConversionReport?
     // Clear conversion learning
@@ -110,6 +113,8 @@ struct KeyboardGuideView: View {
                         activeTheme = KeyboardSettings.activeTheme
                         accentColor = KeyboardSettings.accentColor
                     }
+                LayoutsAndHeightSection()
+                    .id(importCount)
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,
@@ -124,7 +129,14 @@ struct KeyboardGuideView: View {
                 Section {
                     Toggle("QWERTYの上に数字の段を出す", isOn: $qwertyNumberRow)
                         .accessibilityIdentifier("qwerty-number-row")
+                    if showsFoldingScreens, qwertyNumberRow {
+                        Toggle("広い画面でだけ出す", isOn: $qwertyNumberRowWideOnly)
+                            .accessibilityIdentifier("qwerty-number-row-wide-only")
+                    }
                     QwertyOptionPicture(option: .numberRow, isOn: qwertyNumberRow, accentHex: shownAccent)
+                }
+                .onChange(of: qwertyNumberRowWideOnly) { _, isOn in
+                    KeyboardSettings.qwertyNumberRowWideOnly = isOn
                 }
                 .onChange(of: qwertyNumberRow) { _, isOn in
                     KeyboardSettings.qwertyNumberRow = isOn
@@ -149,6 +161,7 @@ struct KeyboardGuideView: View {
                 FunctionKeyLayoutSection(layout: $functionKeyLayout)
                 SymbolLayoutSection(changeCount: $symbolChangeCount)
                 FlickSymbolsSection(changeCount: $flickSymbolChangeCount, showsHints: $flickSymbolHints)
+                    .id(importCount)
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 QuickTapSection(time: $quickTapTime)
                 Section {
@@ -187,6 +200,8 @@ struct KeyboardGuideView: View {
                 } message: {
                     Text("どの候補を選んだかの記録を消します。元に戻せません。登録した単語は消えません。")
                 }
+                LearningSection()
+                    .id(importCount)
                 ConversionEngineSection()
                 Section {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
@@ -304,6 +319,7 @@ struct KeyboardGuideView: View {
         outerWidth = KeyboardSettings.outerWidth
         qwertyOuterWidth = KeyboardSettings.qwertyOuterWidth
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+        qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
         functionKeyLayout = KeyboardSettings.functionKeyLayout
@@ -315,6 +331,7 @@ struct KeyboardGuideView: View {
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         quickTapTime = KeyboardSettings.quickTapTime
+        importCount += 1
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件、絵文字の別名 \(addedAliases)件を追加）。"
     }
 }

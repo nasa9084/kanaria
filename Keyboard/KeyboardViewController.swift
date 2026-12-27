@@ -137,6 +137,7 @@ class KeyboardViewController: UIInputViewController {
             constraint.constant = height
             self.heightRetries = 0
         }
+        updateRoom(of: state)
         // A new state may start taller than the default (QWERTY with the number row, used last time)
         state.onHeightChange?(state.keyboardHeight)
         self.state = state
@@ -240,8 +241,19 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
+    private func updateRoom(of state: KeyboardState) {
+        state.setRoom(width: view.bounds.width, isShort: traitCollection.verticalSizeClass == .compact)
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if let state {
+            // After this layout pass, since it can change the height
+            DispatchQueue.main.async { [weak self, weak state] in
+                guard let state else { return }
+                self?.updateRoom(of: state)
+            }
+        }
         reapplyHeightIfIgnored()
         restoreContentIfShownWithoutAppearing(trigger: "レイアウト")
     }

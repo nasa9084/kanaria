@@ -48,6 +48,7 @@ final class KeyboardState: ObservableObject {
     init() {
         Self.liveCount += 1
         KeyboardLog.add("状態を作成（生きている数: \(Self.liveCount)）")
+        layout = Self.allowed(layout, by: layouts)
         // QWERTY has no Japanese, so start with English
         if layout == .qwerty {
             tab = .english
@@ -102,6 +103,12 @@ final class KeyboardState: ObservableObject {
     }
     /// Show a row of digits above the QWERTY letters (read from the app's settings)
     @Published private(set) var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+    /// Show that row only on wide screens (read from the app's settings)
+    @Published private(set) var qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
+    /// The height of the keys (1: standard; read from the app's settings)
+    @Published private(set) var keyHeightScale = CGFloat(KeyboardSettings.keyHeightPercent / 100)
+    /// The layouts the globe key goes through (read from the app's settings)
+    private var layouts = KeyboardSettings.layouts
     /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
     @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Flick up on a QWERTY letter key for its uppercase letter (read from the app's settings)
@@ -309,7 +316,7 @@ final class KeyboardState: ObservableObject {
 
     /// Tell the observer about a commit. Call before `composing` changes
     private func notifyCommit(of text: String, chosen: Int?) {
-        guard let observer = Self.conversionObserver, !isSensitiveField else { return }
+        guard let observer = Self.conversionObserver, !isSensitiveField, !isLearningPaused else { return }
         let isUpToDate = appliedGeneration == requestedGeneration
         observer.didCommit(ConversionCommit(
             composition: compositionNumber, composing: composing, leftContext: contextBeforeComposition, text: text,
@@ -329,7 +336,7 @@ final class KeyboardState: ObservableObject {
             recentCommit = nil
             onConverterQueue { Self.sharedConverter?.unlearnLastCommit() }
         }
-        guard !isSensitiveField else { return }
+        guard !isSensitiveField, !isLearningPaused else { return }
         Self.conversionObserver?.willDelete(toLineStart: toLineStart, textBefore: textBefore)
     }
 
@@ -370,11 +377,20 @@ final class KeyboardState: ObservableObject {
             keyStyle = KeyboardSettings.keyStyle
         }
         reloadTheme()
+        let height = keyboardHeight
         if KeyboardSettings.qwertyNumberRow != qwertyNumberRow {
-            let height = keyboardHeight
             qwertyNumberRow = KeyboardSettings.qwertyNumberRow
-            heightMayHaveChanged(from: height)
         }
+        if KeyboardSettings.qwertyNumberRowWideOnly != qwertyNumberRowWideOnly {
+            qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
+        }
+        let scale = CGFloat(KeyboardSettings.keyHeightPercent / 100)
+        if scale != keyHeightScale {
+            keyHeightScale = scale
+        }
+        heightMayHaveChanged(from: height)
+        reloadLayouts()
+        reloadLearningMode()
         if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
             qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         }
@@ -479,6 +495,49 @@ final class KeyboardState: ObservableObject {
     /// Whether half-width katakana is offered among the candidates (read each time the keyboard appears)
     private var offersHalfWidthKatakana = KeyboardSettings.halfWidthKatakana
 
+    // MARK: - Learning
+
+    private static let learningPausedKey = "keyboard.learningPaused"
+
+    /// What the settings say, and what the key in the keyboard goes to (read from the app's settings)
+    private var learningMode = KeyboardSettings.learningMode
+    private var pausedLearningMode = KeyboardSettings.pausedLearningMode
+    /// Whether the key in the keyboard stopped learning. It stays so until the key is pressed again, also in other apps
+    @Published private(set) var isLearningPaused = false
+
+    /// What becomes of the candidates chosen now
+    private var currentLearningMode: KeyboardSettings.LearningMode {
+        isLearningPaused ? learningMode.stricter(pausedLearningMode) : learningMode
+    }
+
+    /// Conversions chosen in fields such as passwords and card numbers are not learned (so they do not show up later as predictions)
+    private var learns: Bool { currentLearningMode == .learn && !isSensitiveField }
+
+    private func reloadLearningMode() {
+        learningMode = KeyboardSettings.learningMode
+        pausedLearningMode = KeyboardSettings.pausedLearningMode
+        // Without the key on a keyboard in use there would be no way back
+        let functionKeys = KeyboardSettings.functionKeyLayout, layouts = KeyboardSettings.layouts
+        let isOffered = (layouts != .qwerty && functionKeys.replacedByLearning(on: .flick) != nil)
+            || (layouts != .flick && functionKeys.replacedByLearning(on: .qwerty) != nil)
+        if !isOffered { UserDefaults.standard.removeObject(forKey: Self.learningPausedKey) }
+        let isPaused = isOffered && UserDefaults.standard.bool(forKey: Self.learningPausedKey)
+        if isPaused != isLearningPaused {
+            isLearningPaused = isPaused
+        }
+    }
+
+    /// The key that stops learning (FunctionKeyLayout.Key.learning)
+    func toggleLearningPause() {
+        playSound(.function)
+        resetCompletion()
+        // The mode does not change during a composition (ConversionRequest.usesLearning)
+        commitAsIs()
+        UserDefaults.standard.set(!isLearningPaused, forKey: Self.learningPausedKey)
+        reloadLearningMode()
+        KeyboardLog.add(isLearningPaused ? "学習を一時的に止めた" : "学習を再開した")
+    }
+
     // MARK: - User dictionary
 
     /// Words registered in the app (reloaded each time the keyboard appears). Accessed only on `converterQueue`
@@ -491,6 +550,8 @@ final class KeyboardState: ObservableObject {
     private static var importedUserDictionary: [String]?
     /// The words among them to keep out of the candidates. Accessed only on `converterQueue`
     private static var suppressedWords = SuppressedWords()
+    /// The characters iOS cannot show. Accessed only on `converterQueue`
+    private static var missingGlyphs = MissingGlyphs()
 
     /// Set the words iOS gave (requestSupplementaryLexicon) and put them into the conversion engine with the app's words
     func setSystemLexicon(_ pairs: [(input: String, word: String)]) {
@@ -744,11 +805,31 @@ final class KeyboardState: ObservableObject {
 
     /// Whether the QWERTY number row is on screen. It stays while the numbers/symbols page is open,
     /// so that "123" does not change the keyboard's height (the four rows of that page grow to fill it)
-    var showsNumberRow: Bool { qwertyNumberRow && layout == .qwerty }
+    var showsNumberRow: Bool { qwertyNumberRow && layout == .qwerty && (!qwertyNumberRowWideOnly || isWide && !isShort) }
 
-    /// The keyboard's height with or without the syntax row and the QWERTY number row
+    /// Whether the keyboard is on a wide screen (KeyboardView.wideThreshold), and whether on a phone held sideways,
+    /// where there is little room above the keyboard
+    @Published private(set) var isWide = false
+    @Published private(set) var isShort = false
+
+    /// The room iOS gives the keyboard (on every layout of its view)
+    func setRoom(width: CGFloat, isShort: Bool) {
+        // Before the first layout
+        guard width > 0 else { return }
+        let isWide = width > KeyboardView.wideThreshold
+        guard isWide != self.isWide || isShort != self.isShort else { return }
+        let height = keyboardHeight
+        self.isWide = isWide
+        self.isShort = isShort
+        heightMayHaveChanged(from: height)
+    }
+
+    /// The keyboard's height with or without the syntax row and the QWERTY number row.
+    /// Held sideways, the keys are not made taller than standard
     var keyboardHeight: CGFloat {
-        KeyboardView.height(showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow)
+        KeyboardView.height(
+            showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow, keyScale: isShort ? min(keyHeightScale, 1) : keyHeightScale
+        )
     }
     /// Tells the keyboard's screen its new height (the controller sets its height constraint)
     var onHeightChange: ((CGFloat) -> Void)?
@@ -877,19 +958,42 @@ final class KeyboardState: ObservableObject {
         guard kind != fieldKind else { return }
         let previous = fieldKind
         fieldKind = kind
-        let saved = Layout(rawValue: UserDefaults.standard.string(forKey: Self.layoutKey) ?? "") ?? .flick
         switch kind {
         case .ascii:
-            setLayout(.qwerty, tab: .english)
+            setLayout(Self.allowed(.qwerty, by: layouts), tab: .english)
         case .number:
             setLayout(layout, tab: .number)
         case .any:
             // Back from an ASCII or digit field: return to the layout the user chose
             guard previous != nil else { return }
+            let saved = savedLayout
             setLayout(saved, tab: saved == .flick ? .kana : .english)
         }
         if kind == .any { startInJapanese() }
         KeyboardLog.add("入力欄に合わせて切り替え（\(layout == .flick ? "フリック" : "QWERTY")、\(tab)）")
+    }
+
+    /// The layout the user chose last, if it is still one of those to use
+    private var savedLayout: Layout {
+        Self.allowed(Layout(rawValue: UserDefaults.standard.string(forKey: Self.layoutKey) ?? "") ?? .flick, by: layouts)
+    }
+
+    /// The layout, or the only one to use
+    private static func allowed(_ layout: Layout, by layouts: KeyboardSettings.Layouts) -> Layout {
+        switch layouts {
+        case .both: layout
+        case .flick: .flick
+        case .qwerty: .qwerty
+        }
+    }
+
+    private func reloadLayouts() {
+        guard KeyboardSettings.layouts != layouts else { return }
+        layouts = KeyboardSettings.layouts
+        let allowed = Self.allowed(layout, by: layouts)
+        guard allowed != layout else { return }
+        commitAsIs()
+        setLayout(allowed, tab: allowed == .flick ? .kana : .english)
     }
 
     private func setLayout(_ layout: Layout, tab: Tab) {
@@ -907,14 +1011,16 @@ final class KeyboardState: ObservableObject {
     ///
     /// Where iOS shows no globe of its own below the keyboard (`needsGlobeKey`), this is also the way to the other
     /// keyboards (App Review 4.4.1): flick → QWERTY → the next keyboard, like iOS's kana → English → next.
-    /// Coming back, Kanaria starts in flick
+    /// Coming back, Kanaria starts in flick. With only one of the layouts in use, it always goes to the next keyboard
     func toggleLayout() {
         playSound(.function)
         resetCompletion()
         commitAsIs()
-        if needsGlobeKey, layout == .qwerty {
-            setLayout(.flick, tab: .kana)
-            UserDefaults.standard.set(Layout.flick.rawValue, forKey: Self.layoutKey)
+        if layouts != .both || needsGlobeKey && layout == .qwerty {
+            if layouts == .both {
+                setLayout(.flick, tab: .kana)
+                UserDefaults.standard.set(Layout.flick.rawValue, forKey: Self.layoutKey)
+            }
             if let advanceToNextInputModeOverride {
                 advanceToNextInputModeOverride()
             } else {
@@ -1142,11 +1248,20 @@ final class KeyboardState: ObservableObject {
 
     /// Cycle the previous character in the order "small → dakuten → handakuten"
     func modifyLastCharacter() {
+        replaceLastCharacter { KanaTable.nextVariant(of: $0) }
+    }
+
+    /// Put the dakuten ("゛") or the handakuten ("゜") on the previous character. Nothing happens if it cannot have it
+    func modifyLastCharacter(mark: String) {
+        replaceLastCharacter { KanaTable.variant(of: $0, mark: mark) }
+    }
+
+    private func replaceLastCharacter(with replacement: (Character) -> Character?) {
         playSound(.input)
         reconcileCompositionWithField()
         guard isComposing,
               let last = composing.textBeforeCursor.last,
-              let next = KanaTable.nextVariant(of: last)
+              let next = replacement(last), next != last
         else { return }
         composing.deleteBackward()
         composing.insert(String(next))
@@ -1392,8 +1507,7 @@ final class KeyboardState: ObservableObject {
         }
         commitMarkedText(as: candidate.text)
         notifyCommit(of: candidate.text, chosen: index)
-        // Conversions chosen in fields such as passwords and card numbers are not kept in learning (so they do not show up later as predictions)
-        let learns = !isSensitiveField
+        let learns = self.learns
         Self.converterQueue.sync {
             converter.commit(candidate, learns: learns)
         }
@@ -1542,7 +1656,7 @@ final class KeyboardState: ObservableObject {
         commitMarkedText(as: composing.text)
         notifyCommit(of: composing.text, chosen: nil)
         recentCommit = RecentCommit(text: composing.text)
-        let (reading, context, learns) = (composing.text, leftContext, !isSensitiveField)
+        let (reading, context, learns) = (composing.text, leftContext, learns)
         onConverterQueue { Self.sharedConverter?.commitAsTyped(reading, after: context, learns: learns) }
         finishComposition()
     }
@@ -1595,7 +1709,10 @@ final class KeyboardState: ObservableObject {
             context.removeLast(text.count)
         }
         leftContext = context
-        requestCandidates(for: ConversionRequest(reading: target, leftContext: context, allowsPrediction: isWhole, usesZenzai: usesZenzai))
+        requestCandidates(for: ConversionRequest(
+            reading: target, leftContext: context, allowsPrediction: isWhole, usesZenzai: usesZenzai,
+            usesLearning: currentLearningMode != .ignore
+        ))
     }
 
     // MARK: - Candidate requests
@@ -1634,7 +1751,7 @@ final class KeyboardState: ObservableObject {
             var results = converter.candidates(for: request)
             let engine = results.isEmpty ? nil : Self.runningEngine
             Self.conversionObserver?.didConvert(time: Date().timeIntervalSince(conversionStart), engine: Self.runningEngine.id)
-            results = Self.suppressedWords.removed(from: results)
+            results = ArrowOrder.arranged(Self.missingGlyphs.removed(from: Self.suppressedWords.removed(from: results)))
             if halfWidth {
                 results = HalfWidthKatakana.adding(to: results, reading: request.reading)
             }

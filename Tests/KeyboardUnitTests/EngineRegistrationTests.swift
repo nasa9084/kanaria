@@ -26,6 +26,10 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
     override func tearDown() async throws {
         state.commitAsIs()
         KeyboardSettings.setEngineOption(option, false)
+        KeyboardSettings.learningMode = .learn
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
+        KeyboardSettings.layouts = .both
+        KeyboardSettings.pausedLearningMode = .keep
         KeyboardSettings.conversionEngine = .azooKey
         ConversionEngines.available = [.syrinx, .azooKey, .mozc]
         EngineFactory.available = [.syrinx, .azooKey, .mozc]
@@ -65,6 +69,63 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         type("か")
         state.tapCandidate(0)
         XCTAssertEqual(engine.commits.map(\.learns), [false])
+    }
+
+    func testTellsTheEngineHowToLearn() {
+        for (mode, learns, usesLearning) in [
+            (KeyboardSettings.LearningMode.learn, true, true), (.keep, false, true), (.ignore, false, false),
+        ] {
+            KeyboardSettings.learningMode = mode
+            state.reloadSettings()
+            type("か")
+            XCTAssertEqual(engine.requests.last?.usesLearning, usesLearning, "\(mode)")
+            state.tapCandidate(0)
+            XCTAssertEqual(engine.commits.last?.learns, learns, "\(mode)")
+            type("き")
+            state.commitAsIs()
+            XCTAssertEqual(engine.typed.last?.hasSuffix("|き|\(learns)"), true, "\(mode)")
+        }
+    }
+
+    /// The key placed among the function keys
+    func testStopsLearningForAWhile() {
+        var functionKeys = FunctionKeyLayout()
+        functionKeys.replaceByLearning(.dismiss, on: .flick)
+        KeyboardSettings.functionKeyLayout = functionKeys
+        state.reloadSettings()
+        XCTAssertFalse(state.isLearningPaused)
+        type("か")
+        state.toggleLearningPause()
+        // What was being typed is committed before the change
+        XCTAssertEqual(engine.typed.last?.hasSuffix("|か|true"), true)
+        XCTAssertFalse(state.isComposing)
+        XCTAssertTrue(state.isLearningPaused)
+        type("か")
+        XCTAssertEqual(engine.requests.last?.usesLearning, true)
+        state.tapCandidate(0)
+        XCTAssertEqual(engine.commits.last?.learns, false)
+
+        KeyboardSettings.pausedLearningMode = .ignore
+        state.reloadSettings()
+        XCTAssertTrue(state.isLearningPaused, "次に出したときに、学習が再開している")
+        type("か")
+        XCTAssertEqual(engine.requests.last?.usesLearning, false)
+        state.toggleLearningPause()
+        type("か")
+        XCTAssertEqual(engine.requests.last?.usesLearning, true)
+
+        // Without the key there is no way to start again, so it does not stay stopped
+        state.toggleLearningPause()
+        KeyboardSettings.layouts = .qwerty
+        state.reloadSettings()
+        XCTAssertFalse(state.isLearningPaused, "使わない配列にだけキーがあるのに、止まったままになっている")
+        KeyboardSettings.layouts = .both
+        state.reloadSettings()
+        state.toggleLearningPause()
+        XCTAssertTrue(state.isLearningPaused)
+        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
+        state.reloadSettings()
+        XCTAssertFalse(state.isLearningPaused)
     }
 
     func testTellsTheEngineWhatWasCommittedAsTyped() {
