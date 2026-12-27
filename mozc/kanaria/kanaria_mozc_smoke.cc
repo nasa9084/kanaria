@@ -86,6 +86,41 @@ int main(int argc, char **argv) {
       }
       kanaria_mozc_free_candidates(after);
       kanaria_mozc_reset(mozc);
+      // Without the history the candidate is back where it was, and choosing another one is not learned.
+      // With the history again, what was learned before is still there
+      const auto place_of = [&](std::string_view text) {
+        KanariaMozcCandidates list = kanaria_mozc_candidates(mozc, reading);
+        int found = -1;
+        for (int i = 0; i < list.count && found < 0; ++i) {
+          if (text == list.items[i].value) {
+            found = i;
+          }
+        }
+        kanaria_mozc_free_candidates(list);
+        kanaria_mozc_reset(mozc);
+        return found;
+      };
+      kanaria_mozc_set_uses_history(mozc, false);
+      const int without = place_of(value);
+      std::string other;
+      KanariaMozcCandidates list = kanaria_mozc_candidates(mozc, reading);
+      for (int i = list.count - 1; i >= 0 && other.empty(); --i) {
+        if (list.items[i].key_length == 3 && value != list.items[i].value && std::string_view(list.items[i].value) != reading) {
+          other = list.items[i].value;
+          kanaria_mozc_commit(mozc, list.items[i].id);
+        }
+      }
+      kanaria_mozc_free_candidates(list);
+      kanaria_mozc_reset(mozc);
+      kanaria_mozc_set_uses_history(mozc, true);
+      const int with = place_of(value);
+      const int other_place = place_of(other);
+      std::printf("history off: %s is %d; on again: %d, and %s (chosen while off) is %d\n", value.c_str(), without, with,
+                  other.c_str(), other_place);
+      if (without != chosen || with != place || other.empty() || other_place <= with) {
+        std::fprintf(stderr, "history: turning it off and on did not work as expected\n");
+        ++failures;
+      }
     }
   }
   // The reading is taken as typed, not through the multi-tap toggle table, where a repeated character moves on to
