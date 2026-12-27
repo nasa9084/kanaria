@@ -255,6 +255,8 @@ final class KeyboardState: ObservableObject {
         }
     }
     private var composing = ComposingBuffer()
+    /// The text before the composing text, as given to the engine
+    private var leftContext = ""
 
     /// Hears what is committed and deleted (only in Kanaria Dev and tests)
     static var conversionObserver: (any ConversionObserver)?
@@ -280,9 +282,28 @@ final class KeyboardState: ObservableObject {
         contextBeforeComposition += text
     }
 
+    /// The last commit, until it is deleted
+    private var recentCommit: RecentCommit?
+
+    /// A deletion with nothing being composed. When all of the last commit is deleted right away, the engine forgets it
     private func notifyDelete(toLineStart: Bool) {
-        guard let observer = Self.conversionObserver, !isSensitiveField else { return }
-        observer.willDelete(toLineStart: toLineStart, textBefore: proxy?.documentContextBeforeInput ?? "")
+        guard recentCommit != nil || Self.conversionObserver != nil else { return }
+        let textBefore = proxy?.documentContextBeforeInput ?? ""
+        if recentCommit?.noteDeletion(toLineStart: toLineStart, textBefore: textBefore) == true, recentCommit?.isDeleted == true {
+            recentCommit = nil
+            onConverterQueue { Self.sharedConverter?.unlearnLastCommit() }
+        }
+        guard !isSensitiveField else { return }
+        Self.conversionObserver?.willDelete(toLineStart: toLineStart, textBefore: textBefore)
+    }
+
+    /// Nothing waits for this, so it does not block the keys (unit tests run it in place, to read the saved learning right after)
+    private func onConverterQueue(_ work: @escaping () -> Void) {
+        if Self.convertsInBackground {
+            Self.converterQueue.async(execute: work)
+        } else {
+            Self.converterQueue.sync(execute: work)
+        }
     }
 
     /// Where learning data is saved (the keyboard extension's own area; writable without Full Access)
@@ -1317,6 +1338,7 @@ final class KeyboardState: ObservableObject {
         Self.converterQueue.sync {
             converter.commit(candidate, learns: learns)
         }
+        recentCommit = RecentCommit(text: candidate.text)
         composing.removePrefix(candidate.coveredCount)
         if composing.isEmpty {
             finishComposition()
@@ -1457,6 +1479,9 @@ final class KeyboardState: ObservableObject {
         guard isComposing else { return }
         commitMarkedText(as: composing.text)
         notifyCommit(of: composing.text, chosen: nil)
+        recentCommit = RecentCommit(text: composing.text)
+        let (reading, context, learns) = (composing.text, leftContext, !isSensitiveField)
+        onConverterQueue { Self.sharedConverter?.commitAsTyped(reading, after: context, learns: learns) }
         finishComposition()
     }
 
@@ -1477,15 +1502,7 @@ final class KeyboardState: ObservableObject {
         selectedCandidate = nil
         composingText = ""
         targetText = ""
-        // Nothing waits for this, so it does not block the keys (unit tests run it in place, to read the saved learning right after)
-        let finish: () -> Void = {
-            Self.sharedConverter?.endComposition()
-        }
-        if Self.convertsInBackground {
-            Self.converterQueue.async(execute: finish)
-        } else {
-            Self.converterQueue.sync(execute: finish)
-        }
+        onConverterQueue { Self.sharedConverter?.endComposition() }
     }
 
     // MARK: - Display
@@ -1514,6 +1531,7 @@ final class KeyboardState: ObservableObject {
         if context.hasSuffix(text) {
             context.removeLast(text.count)
         }
+        leftContext = context
         requestCandidates(for: ConversionRequest(reading: target, leftContext: context, allowsPrediction: isWhole, usesZenzai: usesZenzai))
     }
 

@@ -9,6 +9,10 @@ public protocol ConversionEngine: AnyObject {
     /// A candidate that is not from the last request (or that the keyboard added) is not learned: the engine only
     /// brings its state up to date
     func commit(_ candidate: ConversionCandidate, learns: Bool)
+    /// The text was committed as it was typed, without choosing a candidate. `learns` is as in `commit`
+    func commitAsTyped(_ reading: String, after leftContext: String, learns: Bool)
+    /// The user deleted what was last committed right away. Forget what was learned from it, if anything
+    func unlearnLastCommit()
     /// The composition ended (committed or discarded). Also saves what was learned
     func endComposition()
     /// Save what was learned (when the keyboard closes or memory is released)
@@ -26,6 +30,10 @@ public protocol ConversionEngine: AnyObject {
 extension ConversionEngine {
     /// For an engine without settings of its own
     public func apply(_ settings: EngineSettings) {}
+
+    /// For an engine that learns only from the candidates chosen
+    public func commitAsTyped(_ reading: String, after leftContext: String, learns: Bool) {}
+    public func unlearnLastCommit() {}
 }
 
 /// What the keyboard asks an engine to convert

@@ -30,8 +30,6 @@ final class DevKeyboardViewController: KeyboardViewController {
 final class InputRecorder: ConversionObserver {
     static let maxCandidates = 10
     static let maxLeftLength = 200
-    /// Deleting later than this is editing, not a sign that the conversion was wrong
-    static let deletionWindow: TimeInterval = 60
 
     private let store: InputRecordStore
     private let isPaused: () -> Bool
@@ -41,7 +39,7 @@ final class InputRecorder: ConversionObserver {
 
     private var composition = (number: 0, id: "")
     /// The last commit, while it may still be deleted
-    private var last: (id: String, text: String, at: Date, deleted: Int)?
+    private var last: (id: String, commit: RecentCommit)?
 
     private static let build: String = {
         let info = Bundle.main.infoDictionary
@@ -83,24 +81,20 @@ final class InputRecorder: ConversionObserver {
         if commit.usesZenzai, commit.engine?.usesZenzai ?? true {
             record.model = ZenzaiModel.url?.deletingPathExtension().lastPathComponent
         }
-        if let previous, previous.deleted > 0, date.timeIntervalSince(previous.at) <= Self.deletionWindow {
+        if let previous, previous.commit.deleted > 0, date.timeIntervalSince(previous.commit.date) <= RecentCommit.deletionWindow {
             record.retypes = previous.id
         }
-        last = (record.commit, commit.text, date, 0)
+        last = (record.commit, RecentCommit(text: commit.text, date: date))
         write(record)
     }
 
     func willDelete(toLineStart: Bool, textBefore: String) {
-        guard var commit = last, !isPaused() else { return }
+        guard let (id, before) = last, !isPaused() else { return }
+        var commit = before
         let date = now()
-        let left = commit.text.count - commit.deleted
-        // Still deleting this commit's text? While the key repeats, iOS can be a few characters behind with the text
-        guard left > 0, date.timeIntervalSince(commit.at) <= Self.deletionWindow,
-              (left...commit.text.count).contains(where: { textBefore.hasSuffix(commit.text.prefix($0)) })
-        else { return }
-        commit.deleted = toLineStart ? commit.text.count : commit.deleted + 1
-        last = commit
-        var record = InputRecord(event: .delete, at: date, commit: commit.id, build: Self.build)
+        guard commit.noteDeletion(toLineStart: toLineStart, textBefore: textBefore, at: date) else { return }
+        last = (id, commit)
+        var record = InputRecord(event: .delete, at: date, commit: id, build: Self.build)
         record.deleted = commit.deleted
         write(record)
     }

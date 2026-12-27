@@ -165,4 +165,32 @@ final class SyrinxEngineTests: KeyboardStateTestCase {
         engine.resetLearning()
         XCTAssertFalse(FileManager.default.fileExists(atPath: SyrinxEngine.historyURL.path))
     }
+
+    /// ・ chosen once for 、 came first for good, though 、 was committed again and again
+    func testPutsBackWhatIsCommittedAsTyped() throws {
+        type("、")
+        XCTAssertEqual(state.candidates.first?.text, "、")
+        state.tapCandidate(try XCTUnwrap(state.candidates.firstIndex { $0.text == "・" }, "\(state.candidates.map(\.text))"))
+        type("、")
+        XCTAssertEqual(state.candidates.first?.text, "・")
+        state.commitAsIs()
+        type("、")
+        XCTAssertEqual(state.candidates.first?.text, "、")
+    }
+
+    /// Chosen by mistake and deleted right away
+    func testForgetsWhatWasDeletedRightAway() throws {
+        type("はし")
+        let first = try XCTUnwrap(state.candidates.first?.text)
+        state.tapCandidate(try XCTUnwrap(state.candidates.lastIndex { $0.text == "端" }))
+        state.delete()
+        XCTAssertEqual(proxy.committed, "")
+        type("はし")
+        XCTAssertEqual(state.candidates.first?.text, first)
+        state.commitAsIs()
+
+        engine.saveLearning()
+        let other = try XCTUnwrap(SyrinxEngine())
+        XCTAssertEqual(other.candidates(for: ConversionRequest(reading: "はし")).first?.text, first)
+    }
 }
