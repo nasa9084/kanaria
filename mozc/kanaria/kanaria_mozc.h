@@ -57,6 +57,9 @@ bool kanaria_mozc_set_toggle_table(KanariaMozc *mozc, bool toggle_table);
 // Replace the user dictionary. Lines of "reading<TAB>word<TAB>part of speech" (an empty string deletes it).
 // The part of speech is a name in Mozc's user_pos.def (名詞サ変, 動詞ラ行五段, ...); any other is taken as 品詞なし
 bool kanaria_mozc_set_user_dictionary(KanariaMozc *mozc, const char *tsv);
+// Whether what was learned is used for the candidates (true when created). While false, Mozc also learns nothing.
+// What it learned before is kept, and used again when turned back on
+bool kanaria_mozc_set_uses_history(KanariaMozc *mozc, bool uses_history);
 // Forget what was learned.
 bool kanaria_mozc_clear_history(KanariaMozc *mozc);
 

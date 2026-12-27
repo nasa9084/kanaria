@@ -42,7 +42,7 @@ struct UserDictionaryListView: View {
                     entries.remove(atOffsets: offsets)
                 }
             } footer: {
-                Text("よみを打つと、登録した単語が変換の候補に出ます。よみの途中まで打ったときにも、候補に出ることがあります。品詞で「抑制単語」を選ぶと、反対に、その単語を候補に出さないようにできます。\(UserDictionary.maxEntries)語まで登録できます。")
+                Text("品詞で「抑制単語」を選ぶと、その単語を候補に出さないようにできます。\(UserDictionary.maxEntries)語まで登録できます。")
             }
             systemSection
         }
@@ -106,7 +106,7 @@ struct UserDictionaryListView: View {
                 case 0:
                     Text("よみがひらがなの単語はありません。")
                 default:
-                    Text("設定アプリの「ユーザ辞書」の単語も、変換の候補に出ます（追加や編集は設定アプリでします）。ここに出るのは、最後にキーボードを表示したときのものです。")
+                    Text("設定アプリの「ユーザ辞書」の単語も、変換の候補に出ます。追加や編集は設定アプリでします。ここに出るのは、最後にキーボードを表示したときのものです。")
                 }
             }
         }
@@ -114,21 +114,19 @@ struct UserDictionaryListView: View {
 }
 
 extension PartOfSpeech {
-    /// The name shown in the app. 五段 and 一段 are both 動詞: the difference is asked only when the reading leaves it open
+    /// The name shown in the app
     var label: String {
         switch self {
         case .noun: "名詞"
         case .personName: "人名"
         case .placeName: "地名"
-        case .godanVerb, .ichidanVerb: "動詞"
+        case .godanVerb: "五段動詞"
+        case .ichidanVerb: "一段動詞"
         case .adjective: "形容詞"
         case .shortcut: "短縮よみ"
         case .suppressed: "抑制単語"
         }
     }
-
-    /// The choices on the screen (godanVerb stands for both verb classes)
-    static let choices = allCases.filter { $0 != .ichidanVerb }
 }
 
 /// The screen to enter a word and its reading
@@ -140,10 +138,7 @@ struct UserDictionaryEditor: View {
 
     @State private var word: String
     @State private var reading: String
-    /// One of PartOfSpeech.choices
-    @State private var choice: PartOfSpeech
-    /// 五段 or 一段 as chosen by the person. nil until then (guessed from the reading)
-    @State private var chosenVerbClass: PartOfSpeech?
+    @State private var partOfSpeech: PartOfSpeech
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Field?
@@ -159,25 +154,11 @@ struct UserDictionaryEditor: View {
         self.onSave = onSave
         _word = State(initialValue: entry?.word ?? "")
         _reading = State(initialValue: entry?.reading ?? "")
-        let partOfSpeech = entry?.partOfSpeech ?? .noun
-        _choice = State(initialValue: partOfSpeech.isVerb ? .godanVerb : partOfSpeech)
-        _chosenVerbClass = State(initialValue: partOfSpeech.isVerb ? partOfSpeech : nil)
+        _partOfSpeech = State(initialValue: entry?.partOfSpeech ?? .noun)
     }
 
     private var normalizedWord: String { UserDictionary.normalizedWord(word) }
     private var normalizedReading: String { UserDictionary.normalizedReading(reading) }
-
-    private var asksVerbClass: Bool {
-        choice.isVerb && PartOfSpeech.isVerbClassAmbiguous(reading: normalizedReading)
-            && PartOfSpeech.godanVerb.accepts(word: normalizedWord, reading: normalizedReading)
-    }
-
-    private var verbClass: PartOfSpeech {
-        let guess = PartOfSpeech.verbClass(reading: normalizedReading)
-        return PartOfSpeech.isVerbClassAmbiguous(reading: normalizedReading) ? chosenVerbClass ?? guess : guess
-    }
-
-    private var partOfSpeech: PartOfSpeech { choice.isVerb ? verbClass : choice }
 
     /// What registering the word as the chosen part of speech gives
     private var partOfSpeechNote: String {
@@ -189,10 +170,11 @@ struct UserDictionaryEditor: View {
         case .noun: return "迷ったら名詞のままで使えます。"
         case .personName: return "「さん」「様」などが続く名前です。"
         case .placeName: return "「駅」「市」などが続く地名です。"
-        case .godanVerb, .ichidanVerb: return "「ググる」のように、言い切りの形で入れます。「ググった」などの活用した形も候補に出ます。"
+        case .godanVerb: return "「ググる」「書く」のように、言い切りの形で入れます。「ググった」などの活用した形も候補に出ます。"
+        case .ichidanVerb: return "「見る」「食べる」のように、言い切りの形で入れます。「食べた」などの活用した形も候補に出ます。"
         case .adjective: return "「エモい」のように、「い」で終わる形で入れます。「エモかった」などの活用した形も候補に出ます。"
-        case .shortcut: return "よみをそのまま打ったときだけ候補に出ます。文の途中では使われません。"
-        case .suppressed: return "この単語を候補に出さないようにします。文の途中や予測変換にも出なくなります。「使う」「使った」のように活用する語は、消したい形をそれぞれ登録します。"
+        case .shortcut: return "よみをそのまま打ったときだけ候補に出ます。"
+        case .suppressed: return "この単語を候補に出さないようにします。「使う」「使った」のように活用する語は、消したい形をそれぞれ登録します。"
         }
     }
 
@@ -215,23 +197,14 @@ struct UserDictionaryEditor: View {
                 } header: {
                     DescribedSectionHeader(
                         title: "よみ",
-                        description: "ひらがなで入れます（カタカナはひらがなに直します。「ー」も使えます）。英字・数字・記号はよみに使えません。"
+                        description: "英字・数字・記号は使えません。"
                     )
                 }
                 Section {
-                    Picker("品詞", selection: $choice) {
-                        ForEach(PartOfSpeech.choices, id: \.self) { Text($0.label).tag($0) }
+                    Picker("品詞", selection: $partOfSpeech) {
+                        ForEach(PartOfSpeech.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                     .accessibilityIdentifier("user-dictionary-part-of-speech")
-                    if asksVerbClass {
-                        // 五段 and 一段 are told apart by the negative form
-                        Picker("「ない」を付けると", selection: Binding(get: { verbClass }, set: { chosenVerbClass = $0 })) {
-                            ForEach([PartOfSpeech.godanVerb, .ichidanVerb], id: \.self) { verbClass in
-                                Text(verbClass.examples(word: normalizedWord, reading: normalizedReading).first ?? "").tag(verbClass)
-                            }
-                        }
-                        .accessibilityIdentifier("user-dictionary-verb-class")
-                    }
                 } footer: {
                     Text(partOfSpeechNote)
                         .accessibilityIdentifier("user-dictionary-part-of-speech-note")
@@ -260,7 +233,7 @@ struct UserDictionaryEditor: View {
             .onAppear { focused = entry == nil ? .word : nil }
             .onChange(of: word) { error = nil }
             .onChange(of: reading) { error = nil }
-            .onChange(of: choice) { error = nil }
+            .onChange(of: partOfSpeech) { error = nil }
         }
     }
 

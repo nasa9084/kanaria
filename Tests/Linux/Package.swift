@@ -22,6 +22,7 @@ let package = Package(
                 "Dev/Shared",
                 "Capsulets/About/Changelog.swift",
                 "Capsulets/About/OpenSourceLicenses.swift",
+                "Capsulets/About/WhatsNew.swift",
                 "Capsulets/Common/AppName.swift",
                 "Capsulets/Common/BackupFile.swift",
                 "Capsulets/Common/DeviceModel.swift",
@@ -37,6 +38,7 @@ let package = Package(
                 "Shims.swift",
                 "Shared",
                 "Dev/Keyboard/ConversionTimes.swift",
+                "Keyboard/ArrowOrder.swift",
                 "Keyboard/CandidateTouch.swift",
                 "Keyboard/ExternalTextChange.swift",
                 "Keyboard/FlickDirection.swift",
@@ -44,6 +46,7 @@ let package = Package(
                 "Keyboard/HalfWidthKatakana.swift",
                 "Keyboard/KeyTouchLink.swift",
                 "Keyboard/OneTimeCodeSwitch.swift",
+                "Keyboard/RecentCommit.swift",
             ]
         ),
         // A test file added to either folder runs here too, unless it is listed as needing iOS (UIKit, StoreKit) or an engine
@@ -66,6 +69,7 @@ let package = Package(
             "KeyboardStateTests.swift",
             "LayoutAndCompletionTests.swift",
             "LearningTransferTests.swift",
+            "MissingGlyphsTests.swift",
             "MozcEngineTests.swift",
             "NextKeyboardTests.swift",
             "SuppressedWordsTests.swift",

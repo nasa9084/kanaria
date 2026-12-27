@@ -206,6 +206,96 @@ enum KeyboardSettings {
         set { storage.set(newValue, accentColorKey) }
     }
 
+    // MARK: - Height
+
+    private static let keyHeightPercentKey = "keyHeightPercent"
+
+    /// The height of the keys, in percent of the standard one. The candidates above them stay as they are
+    static let keyHeightPercentRange: ClosedRange<Double> = 90...120
+    static let keyHeightPercentStep: Double = 5
+    static let defaultKeyHeightPercent: Double = 100
+
+    /// A stored or imported height, if it is within the range
+    static func keyHeightPercent(from value: Double?) -> Double? {
+        value.flatMap { keyHeightPercentRange.contains($0) ? $0 : nil }
+    }
+
+    static var keyHeightPercent: Double {
+        get { keyHeightPercent(from: storage.defaults.double(forKey: storage.key(keyHeightPercentKey))) ?? defaultKeyHeightPercent }
+        set { storage.defaults.set(newValue, forKey: storage.key(keyHeightPercentKey)) }
+    }
+
+    // MARK: - Layouts
+
+    private static let layoutsKey = "layouts"
+
+    /// The layouts the globe key goes through
+    enum Layouts: String, CaseIterable, Identifiable {
+        case both, flick, qwerty
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .both: "フリックとQWERTY"
+            case .flick: "フリックだけ"
+            case .qwerty: "QWERTYだけ"
+            }
+        }
+    }
+
+    static var layouts: Layouts {
+        get { storage.string(layoutsKey).flatMap(Layouts.init(rawValue:)) ?? .both }
+        set { storage.set(newValue.rawValue, layoutsKey) }
+    }
+
+    // MARK: - Learning
+
+    private static let learningModeKey = "learningMode"
+    private static let pausedLearningModeKey = "pausedLearningMode"
+
+    /// What becomes of the candidates chosen. Each stops more than the one before it
+    enum LearningMode: String, CaseIterable, Identifiable {
+        case learn
+        /// What was learned so far is still used
+        case keep
+        /// What was learned so far stays stored, but the candidates are as if nothing had been learned
+        case ignore
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .learn: "学習する"
+            case .keep: "新しく覚えない"
+            case .ignore: "学習を反映しない"
+            }
+        }
+
+        /// The one of the two that stops more
+        func stricter(_ other: LearningMode) -> LearningMode {
+            self == .ignore || other == .ignore ? .ignore : (self == .keep || other == .keep ? .keep : .learn)
+        }
+    }
+
+    static var learningMode: LearningMode {
+        get { storage.string(learningModeKey).flatMap(LearningMode.init(rawValue:)) ?? .learn }
+        set { storage.set(newValue.rawValue, learningModeKey) }
+    }
+
+    /// The modes the key that stops learning can go to (FunctionKeyLayout.Key.learning)
+    static let pausedLearningModeChoices: [LearningMode] = [.keep, .ignore]
+
+    /// A stored or imported mode, if that key can go to it
+    static func pausedLearningMode(from value: String?) -> LearningMode? {
+        value.flatMap(LearningMode.init(rawValue:)).flatMap { pausedLearningModeChoices.contains($0) ? $0 : nil }
+    }
+
+    static var pausedLearningMode: LearningMode {
+        get { pausedLearningMode(from: storage.string(pausedLearningModeKey)) ?? .keep }
+        set { storage.set(newValue.rawValue, pausedLearningModeKey) }
+    }
+
     // MARK: - Key style
 
     private static let keyStyleKey = "keyStyle"
@@ -307,6 +397,14 @@ enum KeyboardSettings {
     static var qwertyNumberRow: Bool {
         get { storage.defaults.bool(forKey: storage.key(qwertyNumberRowKey)) }
         set { storage.defaults.set(newValue, forKey: storage.key(qwertyNumberRowKey)) }
+    }
+
+    private static let qwertyNumberRowWideOnlyKey = "qwertyNumberRowWideOnly"
+
+    /// Show that row only on wide screens (off unless turned on)
+    static var qwertyNumberRowWideOnly: Bool {
+        get { storage.defaults.bool(forKey: storage.key(qwertyNumberRowWideOnlyKey)) }
+        set { storage.defaults.set(newValue, forKey: storage.key(qwertyNumberRowWideOnlyKey)) }
     }
 
     private static let qwertyFlickDigitsKey = "qwertyFlickDigits"

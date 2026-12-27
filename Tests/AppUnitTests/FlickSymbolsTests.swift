@@ -32,6 +32,22 @@ final class FlickSymbolsTests: XCTestCase {
         XCTAssertEqual(Set(FlickSymbols.allPlaces.map(\.id)).count, FlickSymbols.allPlaces.count)
     }
 
+    func testPunctuationIsTheFirstTwoPlacesOfItsKey() {
+        var symbols = FlickSymbols()
+        XCTAssertEqual(symbols.punctuation, "、。")
+        for pair in FlickSymbols.punctuationPairs {
+            symbols.setPunctuation(pair)
+            XCTAssertEqual(symbols.punctuation, pair)
+            XCTAssertEqual(symbols.labels(KanaTable.punctuation, page: .kana), pair.map(String.init) + ["？", "！", ""])
+        }
+        symbols.setPunctuation("、。")
+        XCTAssertEqual(symbols, FlickSymbols())
+        // Changed one by one: shown as it is
+        symbols.set("・", at: .init(keyID: "kana/、", direction: 1), original: "。")
+        XCTAssertEqual(symbols.punctuation, "、・")
+        XCTAssertFalse(FlickSymbols.punctuationPairs.contains(symbols.punctuation))
+    }
+
     func testOnlySymbolPlacesOfKanaCanBeChanged() {
         for keyID in ["kana/や", "kana/、"] {
             let labels = (KanaTable.kanaRows.joined() + [KanaTable.punctuation]).first { "kana/\($0[0])" == keyID } ?? []

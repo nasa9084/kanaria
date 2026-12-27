@@ -14,8 +14,6 @@ struct SymbolLayoutSection: View {
                 LabeledContent("QWERTYの記号の並び", value: changeCount == 0 ? "標準" : "\(changeCount)個変更")
             }
             .accessibilityIdentifier("symbol-layout")
-        } footer: {
-            Text("「123」と「#+=」のページのキーの記号を選び直したり、入れ替えたりできます。フリックで出す記号も足せます。")
         }
     }
 }
@@ -110,7 +108,7 @@ struct SymbolLayoutView: View {
                 if isSwapping, let selected {
                     Text("「\(layout[selected].center)」と入れ替えるキーをタップしてください。もう一方のページのキーも選べます。")
                 } else {
-                    Text("キーをタップして選びます。右上の小さい文字はフリックで出る記号です。")
+                    Text("変えるキーをタップしてください。")
                 }
                 if !layout.missingSymbols.isEmpty {
                     Text("どのキーにもない標準の記号: \(layout.missingSymbols.joined(separator: " "))")
@@ -182,10 +180,7 @@ struct SymbolLayoutView: View {
                     .accessibilityIdentifier("symbol-reset-key")
             }
         } header: {
-            DescribedSectionHeader(
-                title: "「\(key.center)」のキー",
-                description: "タップか、フリックの向きを選んでから、入れる記号を選びます。入れ替えると、フリックの記号も一緒に移ります。"
-            )
+            DescribedSectionHeader(title: "「\(key.center)」のキー")
         }
     }
 

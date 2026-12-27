@@ -29,6 +29,14 @@ namespace {
 // ("、、" is "。", "かかく" is "きく"). 12KEYS_FLICKONLY uses the flick table, which keeps the reading as typed
 const char *LayoutName(bool toggle_table) { return toggle_table ? "12KEYS" : "12KEYS_FLICKONLY"; }
 
+mozc::config::Config MakeConfig(bool uses_history) {
+  mozc::config::Config config;
+  mozc::ios::IosEngine::FillMobileConfig(&config);
+  config.set_history_learning_level(uses_history ? mozc::config::Config::DEFAULT_HISTORY
+                                                 : mozc::config::Config::NO_HISTORY);
+  return config;
+}
+
 char *CopyString(const std::string &text) {
   char *copy = static_cast<char *>(std::malloc(text.size() + 1));
   std::memcpy(copy, text.data(), text.size());
@@ -49,9 +57,7 @@ KanariaMozc *kanaria_mozc_create(const char *data_path, const char *profile_dire
   mozc::SystemUtil::SetUserProfileDirectory(profile_directory);
   auto mozc = std::make_unique<KanariaMozc>();
   mozc->engine = std::make_unique<mozc::ios::IosEngine>(data_path);
-  mozc::config::Config config;
-  mozc::ios::IosEngine::FillMobileConfig(&config);
-  if (!mozc->engine->SetConfig(config, &mozc->command) ||
+  if (!mozc->engine->SetConfig(MakeConfig(true), &mozc->command) ||
       !mozc->engine->SetMobileRequest(LayoutName(false), &mozc->command) ||
       !mozc->engine->CreateSession(&mozc->command)) {
     return nullptr;
@@ -151,6 +157,18 @@ bool kanaria_mozc_set_user_dictionary(KanariaMozc *mozc, const char *tsv) {
     return false;
   }
   return mozc->engine->ImportUserDictionary(tsv, &mozc->command);
+}
+
+bool kanaria_mozc_set_uses_history(KanariaMozc *mozc, bool uses_history) {
+  if (mozc == nullptr) {
+    return false;
+  }
+  kanaria_mozc_reset(mozc);
+  // Mozc reads what it learned again from the files when the config changes. Save it first, or the latest would be lost,
+  // and wait until it is read, or the next candidates could come without it
+  return mozc->engine->SendInput(mozc::commands::Input::SYNC_DATA, &mozc->command) &&
+         mozc->engine->SetConfig(MakeConfig(uses_history), &mozc->command) &&
+         mozc->engine->SendInput(mozc::commands::Input::RELOAD_AND_WAIT, &mozc->command);
 }
 
 bool kanaria_mozc_clear_history(KanariaMozc *mozc) {

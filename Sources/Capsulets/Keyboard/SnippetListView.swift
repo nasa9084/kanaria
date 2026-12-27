@@ -62,8 +62,8 @@ struct SnippetListView: View {
         }
     }
 
-    private static let guide = "キーボードの地球儀キーを長押しするとリストが出ます。そのまま指をすべらせて、入れたい定型文の上で離すと入力されます。リストに出るのは上から\(snippetMenuRows)件です。"
-    private static let categoryGuide = "キーボードの地球儀キーを長押しするとリストが出ます。カテゴリに指を乗せると、中の定型文が横に開きます。そのまま指をすべらせて、入れたい定型文の上で離すと入力されます。最初のリストに出るのは、カテゴリとカテゴリなしの定型文を合わせて上から\(snippetMenuRows)行、カテゴリの中はそれぞれ上から\(snippetMenuRows)件です。"
+    private static let guide = "キーボードの地球儀キーを長押しして、そのまま指をすべらせて選びます。リストに出るのは上から\(snippetMenuRows)件です。"
+    private static let categoryGuide = "キーボードの地球儀キーを長押しして、そのまま指をすべらせて選びます。最初のリストに出るのは、カテゴリとカテゴリなしの定型文を合わせて上から\(snippetMenuRows)件、カテゴリの中も上から\(snippetMenuRows)件です。"
 
     private func rows(_ group: SnippetGroup) -> some View {
         ForEach(group.snippets) { snippet in

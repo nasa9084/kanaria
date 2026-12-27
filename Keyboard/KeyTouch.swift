@@ -596,7 +596,7 @@ extension KeyTouchCoordinator {
     }
 }
 
-/// A tap key that changes color only while pressed (function keys, space, ゛゜小, and so on)
+/// A tap key that changes color only while pressed (function keys, space, and so on)
 struct PressKey<Content: View>: View {
     let color: Color
     let pressedColor: Color

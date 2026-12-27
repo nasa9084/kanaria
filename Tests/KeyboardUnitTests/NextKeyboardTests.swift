@@ -17,6 +17,7 @@ final class NextKeyboardTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        KeyboardSettings.layouts = .both
         UserDefaults.standard.set("flick", forKey: "keyboard.layout")
     }
 
@@ -31,6 +32,35 @@ final class NextKeyboardTests: XCTestCase {
         XCTAssertEqual(state.layout, .flick)
         XCTAssertEqual(state.tab, .kana)
         XCTAssertEqual(UserDefaults.standard.string(forKey: "keyboard.layout"), "flick")
+    }
+
+    /// With one layout there is nothing to toggle, whether or not iOS shows its own globe
+    func testWithOneLayoutTheKeyAlwaysMovesToTheNextKeyboard() {
+        for (layouts, layout) in [(KeyboardSettings.Layouts.flick, KeyboardState.Layout.flick), (.qwerty, .qwerty)] {
+            KeyboardSettings.layouts = layouts
+            state.reloadSettings()
+            XCTAssertEqual(state.layout, layout)
+            XCTAssertEqual(state.tab, layout == .flick ? .kana : .english)
+            for needsGlobeKey in [true, false] {
+                state.needsGlobeKey = needsGlobeKey
+                advanced = 0
+                state.toggleLayout()
+                XCTAssertEqual(advanced, 1)
+                XCTAssertEqual(state.layout, layout)
+            }
+        }
+        // Even if the other one was used last
+        XCTAssertEqual(KeyboardState().layout, .qwerty)
+    }
+
+    func testOnlyFlickInAnASCIIField() {
+        KeyboardSettings.layouts = .flick
+        state.reloadSettings()
+        state.prepare(for: .URL)
+        XCTAssertEqual(state.layout, .flick)
+        XCTAssertEqual(state.tab, .english)
+        state.prepare(for: .default)
+        XCTAssertEqual(state.tab, .kana)
     }
 
     func testWithIOSGlobeTheKeyOnlyTogglesTheLayouts() {

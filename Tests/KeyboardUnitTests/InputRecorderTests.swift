@@ -101,7 +101,7 @@ final class InputRecorderTests: KeyboardStateTestCase {
         proxy.insertText("x")
         state.delete()
         XCTAssertEqual(records.count, 1)
-        now += InputRecorder.deletionWindow + 1
+        now += RecentCommit.deletionWindow + 1
         state.delete()
         XCTAssertEqual(records.count, 1)
     }

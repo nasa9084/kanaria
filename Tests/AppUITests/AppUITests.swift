@@ -175,18 +175,18 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollBackTo(outerStretch)
         outerStretch.tap()
         assertGone(outerWidth, "全幅なのに幅のスライダーが出ている")
-        // Nor is the explanation of the width. The explanation is under the section's title, above the pictures
-        let description = text(containing: "iPhone Duoの外側の画面のとき")
-        scrollBackTo(description)
-        assertExists(description, "外側の画面の説明が出ない")
-        XCTAssertLessThan(description.frame.maxY, outerStretch.frame.minY, "説明が設定より上にない")
-        XCTAssertFalse(description.label.contains("400pt"), "全幅なのに幅の説明が出ている: \(description.label)")
+        // Nor is the explanation of the width
+        let description = text(containing: "400pt")
+        scrollBackTo(text(containing: "外側の画面での位置と幅"))
+        XCTAssertFalse(description.exists, "全幅なのに幅の説明が出ている")
         scrollTo(outerRight)
         outerRight.tap()
         scrollTo(outerWidth)
         assertExists(outerWidth, "狭めたのに幅のスライダーが出ない")
+        // The explanation is under the section's title, above the pictures
         scrollBackTo(description)
-        XCTAssertTrue(description.label.contains("400pt"), "狭めたのに幅の説明が出ない: \(description.label)")
+        assertExists(description, "狭めたのに幅の説明が出ない")
+        XCTAssertLessThan(description.frame.maxY, outerStretch.frame.minY, "説明が設定より上にない")
 
         // Two rows of positions: flick and QWERTY (pictures of the keyboard on a wide screen)
         scrollTo(flickLeft)
@@ -231,7 +231,7 @@ final class KeyboardSettingsUITests: AppUITestCase {
         // They would come between the themes and the row of numbers. Look at every stop on the way
         let folding = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@", "outer-", "wide-alignment-")).firstMatch
-        for _ in 0..<8 where !(numberRow.exists && numberRow.isHittable) {
+        for _ in 0..<10 where !(numberRow.exists && numberRow.isHittable) {
             XCTAssertFalse(folding.exists, "折りたたみでない機種なのに、Duoの画面の設定が出ている")
             app.swipeUp(velocity: .slow)
         }
@@ -267,9 +267,10 @@ final class KeyboardSettingsUITests: AppUITestCase {
 
         launch("keyboard", environment: ["UNLOCKED": "1"])
         openThemes()
-        let usable = text(containing: "次にキーボードを出したとき")
+        let usable = text(containing: "まわりのグレー")
         scrollBackTo(usable)
-        assertExists(usable, "購入済みなのに、使えると書いていない")
+        assertExists(usable, "選んだ着せ替えの説明が出ない")
+        XCTAssertFalse(text(containing: "購入が必要です").exists, "購入済みなのに、購入が必要だと書いてある")
         XCTAssertFalse(element("purchase-springThemes").exists, "購入済みなのに購入のボタンが出ている")
         reopenThemes()
         let sakura = element("theme-sakura")
@@ -290,8 +291,11 @@ final class KeyboardSettingsUITests: AppUITestCase {
         scrollTo(link)
         link.tap()
         let custom = element("theme-custom")
-        scrollTo(custom)
         assertExists(custom, "作った着せ替えが保存されていない")
+        // The screen scrolls to the chosen theme by itself just after it opens. While it does, asking whether the row can be
+        // tapped can fail the test ("Activation point invalid"), so let it finish first
+        Thread.sleep(forTimeInterval: 2)
+        scrollTo(custom)
         XCTAssertTrue(custom.isSelected, "作った着せ替えが選ばれていない")
 
         // Back to the standard colors: only they have the accent color setting
@@ -736,18 +740,18 @@ final class UserDictionaryUITests: AppUITestCase {
         element("user-dictionary-add").tap()
         fill(word: "Moeる", reading: "もえる")
         element("user-dictionary-part-of-speech").tap()
-        let verb = app.buttons["動詞"]
-        assertExists(verb, "品詞の選択肢が出ない")
-        verb.tap()
+        let ichidan = app.buttons["一段動詞"]
+        assertExists(ichidan, "品詞の選択肢が出ない")
+        ichidan.tap()
         assertExists(text(containing: "Moeない"), "一段の活用の例が出ない")
-        element("user-dictionary-verb-class").tap()
-        let godan = app.buttons["Moeらない"]
+        element("user-dictionary-part-of-speech").tap()
+        let godan = app.buttons["五段動詞"]
         assertExists(godan, "五段を選べない")
         godan.tap()
         assertExists(text(containing: "Moeった"), "五段の活用の例に変わらない")
         element("user-dictionary-save").tap()
         assertExists(row(0), "追加した単語が出ない")
-        XCTAssertTrue(row(0).label.contains("動詞"), "品詞が出ない: \(row(0).label)")
+        XCTAssertTrue(row(0).label.contains("五段動詞"), "品詞が出ない: \(row(0).label)")
         // The choice is still there when editing
         row(0).tap()
         assertExists(text(containing: "Moeらない"), "選んだ活用が保存されていない")
@@ -968,6 +972,34 @@ final class AboutUITests: AppUITestCase {
         // The oldest version is at the bottom
         scrollTo(element("changelog-1.0"))
         assertExists(element("changelog-1.0"), "1.0の更新内容がない")
+    }
+}
+
+/// The introduction of the new features after an update
+final class WhatsNewUITests: AppUITestCase {
+    func testShownOnceAfterAnUpdate() {
+        launch("keyboard", environment: ["WHATS_NEW_SEEN": "1.4"])
+        assertExists(element("whats-new-title"), "更新のあとに新機能の紹介が出ない")
+        element("whats-new-changelog").tap()
+        assertExists(app.navigationBars["更新履歴"], "更新履歴の画面が出ない")
+        // On the foldable's outer screen the button is not in the navigation bar, but in a toolbar at the side
+        let back = app.buttons["BackButton"]
+        assertExists(back, "戻るボタンが出ない")
+        back.tap()
+        let button = element("whats-new-continue")
+        assertExists(button, "続けるボタンがない")
+        button.tap()
+        assertGone(element("whats-new-title"), "紹介が閉じない")
+
+        relaunch("keyboard")
+        assertExists(app.buttons["定型文"], "キーボードの画面が出ない")
+        XCTAssertFalse(element("whats-new-title").waitForExistence(timeout: 3), "一度閉じた紹介がまた出た")
+    }
+
+    func testNotShownToNewUsers() {
+        launch("keyboard")
+        assertExists(app.buttons["定型文"], "キーボードの画面が出ない")
+        XCTAssertFalse(element("whats-new-title").waitForExistence(timeout: 3), "初めて使う人に新機能の紹介が出た")
     }
 }
 

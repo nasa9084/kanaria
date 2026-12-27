@@ -94,6 +94,11 @@ enum AppTestSetup {
                 defaults.removeObject(forKey: key)
             }
             KeyboardLog.clear()
+            UserDefaults.standard.removeObject(forKey: WhatsNew.seenVersionKey)
+        }
+        // WHATS_NEW_SEEN: the version used before this one, to introduce the new features as after an update
+        if let version = environment["WHATS_NEW_SEEN"] {
+            WhatsNew.markSeen(current: version)
         }
         // SNIPPETS: snippets (separated by |)
         if let snippets = environment["SNIPPETS"] {

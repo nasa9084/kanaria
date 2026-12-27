@@ -14,6 +14,8 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
         // Typing again at each position, so allow longer than the default (180 seconds)
         executionTimeAllowance = 900
         app = XCUIApplication()
+        // The keyboard is added before the first launch, which looks like an update. Keep the new features' introduction away
+        app.launchArguments = ["-whatsNewSeenVersion", "99"]
         app.launch()
     }
 
@@ -676,12 +678,21 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         return false
     }
 
+    private func webField(_ label: String) -> XCUIElement {
+        app.webViews.textFields.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
     private var codeFields: [(name: String, field: XCUIElement)] {
         [
             ("アプリ", element("probe-code-app")),
             ("アプリ・数字", element("probe-code-number")),
-            ("Web", app.webViews.textFields.firstMatch),
+            ("Web", webField("probe-code-web")),
         ]
+    }
+
+    private var focusedField: String {
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        return field.exists ? "\(field.elementType.rawValue) \(field.identifier) \(field.label)" : "なし"
     }
 
     /// Tap a code field and log which keyboard comes, there and in the next ordinary field. Returns the one in the code field
@@ -694,19 +705,47 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         Thread.sleep(forTimeInterval: 6)
         let shown = shownKeyboard
         attachScreen("code-\(name)")
-        let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
-        print("E2E-CODE \(name) → \(shown)（入力中の欄: \(focused.exists ? "\(focused.elementType.rawValue) \(focused.identifier) \(focused.label)" : "なし")）")
+        print("E2E-CODE \(name) → \(shown)（入力中の欄: \(focusedField)）")
         textView.tap()
         Thread.sleep(forTimeInterval: 3)
         print("E2E-CODE 　そのあと、ふつうの欄 → \(shownKeyboard)")
         return shown
     }
 
+    /// The page turns the ID field into a code field, with Kanaria already on screen (OneTimeCodeProbeFields).
+    /// On iOS 27.2 (2026-12-26) Kanaria stays: textDidChange is not called, and even looking once a second, textContentType keeps
+    /// saying what it was for the ID field. The keyboard cannot know, so which keyboard is shown only goes to the log
+    func testLogsTheKeyboardAfterTheIDFieldBecomesACodeField() {
+        app.launchArguments += ["-KanariaOneTimeCodeFields"]
+        guard reopenWithKanaria() else { return }
+        let id = webField("probe-id-web")
+        XCTAssertTrue(id.waitForExistence(timeout: 30), "IDの欄がない")
+        id.tap()
+        guard element("flick-あ").waitForExistence(timeout: 20) else {
+            attachScreen("web-id")
+            XCTFail("WebのIDの欄でKanariaが出ない（\(shownKeyboard)）")
+            return
+        }
+        XCTAssertTrue(webField("probe-next-code-web").waitForExistence(timeout: 40), "コードの欄に変わらない")
+        Thread.sleep(forTimeInterval: 6)
+        let shown = shownKeyboard
+        attachScreen("code-after-id")
+        print("E2E-CODE WebのIDの欄がコードの欄に変わったあと → \(shown)（入力中の欄: \(focusedField)）")
+        XCTAssertNotEqual(shown, "なし", "コードの欄に移っていない")
+    }
+
+    /// Open the app with Kanaria as the current keyboard and no field chosen
+    private func reopenWithKanaria() -> Bool {
+        app.terminate()
+        app.launch()
+        guard showKanaria() else { return false }
+        app.terminate()
+        app.launch()
+        return showKeyboardScreen()
+    }
+
     func testLeavesTheFieldsForOneTimeCodes() {
         app.launchArguments += ["-KanariaOneTimeCodeFields"]
-        // Longer than the time in which coming back means "stay" (OneTimeCodeSwitch.returnWindow)
-        let pause: TimeInterval = 60
-
         // Right after the simulator started, before any switching by hand
         if openKanariaDirectly() {
             XCTAssertNotEqual(enter(codeFields[0].field, "起動してすぐ、ふつうの欄からアプリの欄へ"), "Kanaria")
@@ -715,13 +754,13 @@ final class KeyboardExtensionCodeFieldE2ETests: KeyboardExtensionE2ETestCase {
         }
         // As in most apps: the code field is the first one touched
         for (index, code) in codeFields.enumerated() {
-            guard showKanaria() else { continue }
-            app.terminate()
-            Thread.sleep(forTimeInterval: pause)
-            app.launch()
-            guard showKeyboardScreen() else { continue }
+            guard reopenWithKanaria() else { continue }
             let shown = enter(code.field, "アプリを開いて直接「\(code.name)」の欄へ")
             if index == 0 { XCTAssertNotEqual(shown, "Kanaria") }
+            // Kanaria came back right after leaving, and the field is chosen again.
+            // Only in the app's fields: with a keyboard up, the tap does not reach the field in the web page
+            guard code.name != "Web", showKanaria() else { continue }
+            XCTAssertNotEqual(enter(code.field, "Kanariaに戻ってすぐ、もう一度「\(code.name)」の欄へ"), "Kanaria")
         }
     }
 }

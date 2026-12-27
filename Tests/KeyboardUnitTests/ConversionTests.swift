@@ -365,6 +365,20 @@ final class KanaModifierTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.marked, "しよ")
     }
 
+    /// The flicks of the key: the mark comes on whatever the character has now
+    func testFlickedMarks() {
+        type("は")
+        state.modifyLastCharacter(mark: "゜")
+        XCTAssertEqual(proxy.marked, "ぱ")
+        state.modifyLastCharacter(mark: "゛")
+        XCTAssertEqual(proxy.marked, "ば")
+        state.modifyLastCharacter(mark: "゛")
+        XCTAssertEqual(proxy.marked, "ば")
+        type("か")
+        state.modifyLastCharacter(mark: "゜")
+        XCTAssertEqual(proxy.marked, "ばか")
+    }
+
     func testCharacterWithoutVariantIsUnchanged() {
         type("ん")
         state.modifyLastCharacter()

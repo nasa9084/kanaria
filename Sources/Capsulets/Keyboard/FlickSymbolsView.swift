@@ -5,20 +5,37 @@ struct FlickSymbolsSection: View {
     /// The number of changed flicks (reloaded when coming back from the screen)
     @Binding var changeCount: Int
     @Binding var showsHints: Bool
+    @State private var punctuation = KeyboardSettings.flickSymbols.punctuation
 
     var body: some View {
         Section {
+            Picker("句読点", selection: $punctuation) {
+                ForEach(FlickSymbols.punctuationPairs, id: \.self) { Text($0).tag($0) }
+                // Changed one by one in the screen below
+                if !FlickSymbols.punctuationPairs.contains(punctuation) {
+                    Text(punctuation).tag(punctuation)
+                }
+            }
+            .accessibilityIdentifier("punctuation")
             NavigationLink {
                 FlickSymbolsView()
-                    .onDisappear { changeCount = KeyboardSettings.flickSymbols.changes.count }
+                    .onDisappear {
+                        changeCount = KeyboardSettings.flickSymbols.changes.count
+                        punctuation = KeyboardSettings.flickSymbols.punctuation
+                    }
             } label: {
                 LabeledContent("フリックの記号", value: changeCount == 0 ? "標準" : "\(changeCount)個変更")
             }
             .accessibilityIdentifier("flick-symbols")
             Toggle("フリックの記号をキーに薄く出す", isOn: $showsHints)
                 .accessibilityIdentifier("flick-symbol-hints")
-        } footer: {
-            Text("かな・英字・数字のページの記号と、QWERTYの英字のキーを上下左右にフリックして出す文字を選べます。薄く出すと、「や」の「」のように、キーに書かれていない記号が右上に小さく見えます。")
+        }
+        .onChange(of: punctuation) { _, punctuation in
+            var symbols = KeyboardSettings.flickSymbols
+            guard punctuation != symbols.punctuation else { return }
+            symbols.setPunctuation(punctuation)
+            KeyboardSettings.flickSymbols = symbols
+            changeCount = symbols.changes.count
         }
         .onChange(of: showsHints) { _, isOn in
             KeyboardSettings.flickSymbolHints = isOn
@@ -43,7 +60,7 @@ struct FlickSymbolsView: View {
     private let showsComma = DeviceModel.mayFold(DeviceModel.identifier)
 
     /// The rows of the picture, as the labels of the keys without any change. A key with only a title cannot be changed
-    private static let kanaRows: [[[String]]] = KanaTable.kanaRows + [[["゛゜小"], KanaTable.wa, KanaTable.punctuation]]
+    private static let kanaRows: [[[String]]] = KanaTable.kanaRows + [[[KanaTable.modifier[0]], KanaTable.wa, KanaTable.punctuation]]
     private static let englishRows: [[[String]]] =
         KanaTable.englishRows + [[["⇧"], KanaTable.quotes, KanaTable.englishPunctuation]]
     private static let numberRows: [[[String]]] =
@@ -116,9 +133,7 @@ struct FlickSymbolsView: View {
             keyPicture
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
         } footer: {
-            Text(page != .qwerty
-                ? "変えるキーをタップして選びます。変えられるのは、記号が入っているキーだけです。かな・英字・数字は変えられません。"
-                : "変えるキーをタップして選びます。右上の小さい文字はフリックで出る文字です。左右は隣のキーに触れやすいので、間違えるときは「キーごとの感度」で鈍めにしてください。")
+            Text("変えるキーをタップしてください。")
         }
     }
 
@@ -228,10 +243,7 @@ struct FlickSymbolsView: View {
                     .accessibilityIdentifier("flick-symbol-reset-key")
             }
         } header: {
-            DescribedSectionHeader(
-                title: "「\(original[0])」のキー",
-                description: "タップか、フリックの向きを選んでから、入れる記号を選びます。"
-            )
+            DescribedSectionHeader(title: "「\(original[0])」のキー")
         }
     }
 }

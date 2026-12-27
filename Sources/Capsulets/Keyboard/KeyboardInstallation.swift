@@ -12,6 +12,11 @@ enum KeyboardInstallation {
         isAdded(keyboards: UserDefaults.standard.array(forKey: "AppleKeyboards") as? [String], extensionID: extensionBundleID)
     }
 
+    /// The keyboard is in the list for sure (false when the list cannot be read)
+    static var isListed: Bool {
+        (UserDefaults.standard.array(forKey: "AppleKeyboards") as? [String])?.contains(extensionBundleID) ?? false
+    }
+
     /// nil when the list cannot be read: treat it as added so the prompt does not nag
     static func isAdded(keyboards: [String]?, extensionID: String) -> Bool {
         guard let keyboards else { return true }

@@ -12,8 +12,6 @@ struct FunctionKeyLayoutSection: View {
                 LabeledContent("機能キーの場所", value: layout == FunctionKeyLayout() ? "標準" : "変更あり")
             }
             .accessibilityIdentifier("function-key-layout")
-        } footer: {
-            Text("矢印・空白・改行・削除・地球儀などのキーの場所を入れ替えられます。左手用に左右をまるごと入れ替えることもできます。")
         }
     }
 }
@@ -25,6 +23,7 @@ struct FunctionKeyLayoutView: View {
     /// The key tapped first, waiting for the one to swap it with
     @State private var selected: FunctionKeyLayout.Key?
     @State private var text = ""
+    @State private var pausedMode = KeyboardSettings.pausedLearningMode
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -54,10 +53,10 @@ struct FunctionKeyLayoutView: View {
                     if let selected {
                         Text("「\(selected.title)」と入れ替えるキーをタップしてください。もう一度同じキーをタップするとやめます。")
                     } else {
-                        Text("入れ替えたい2つのキーを、順にタップしてください。薄い色の文字のキーは動かせません。")
+                        Text("入れ替えたい2つのキーを、順にタップしてください。")
                     }
                     if board == .qwerty {
-                        Text("「123」と地球儀を入れ替えると、フリックと同じように地球儀が左下になります。横に広い画面では、改行は上の段の右端に出ます。")
+                        Text("横に広い画面では、改行は上の段の右端に出ます。")
                     }
                 }
             }
@@ -74,9 +73,11 @@ struct FunctionKeyLayoutView: View {
                     }
                     .accessibilityIdentifier("function-key-reset")
                 }
-            } footer: {
-                Text("左右の矢印は、向きに合わせて左と右のままにします。")
             }
+            learningKeySection
+        }
+        .onChange(of: pausedMode) { _, mode in
+            KeyboardSettings.pausedLearningMode = mode
         }
         .navigationTitle("機能キーの場所")
         .navigationBarTitleDisplayMode(.inline)
@@ -84,6 +85,35 @@ struct FunctionKeyLayoutView: View {
             KeyboardSettings.functionKeyLayout = layout
         }
         .onChange(of: board) { selected = nil }
+    }
+
+    /// Putting the key that stops learning on the keyboard. It takes the place of another key
+    private var learningKeySection: some View {
+        Section {
+            Picker("学習を止めるキー", selection: Binding(
+                get: { layout.replacedByLearning(on: board) },
+                set: {
+                    layout.replaceByLearning($0, on: board)
+                    selected = nil
+                }
+            )) {
+                Text("置かない").tag(FunctionKeyLayout.Key?.none)
+                ForEach(FunctionKeyLayout.Key.replaceable, id: \.self) { key in
+                    Text("「\(key.title)」の代わり").tag(FunctionKeyLayout.Key?.some(key))
+                }
+            }
+            .accessibilityIdentifier("learning-key")
+            if layout.replacedByLearning(on: board) != nil {
+                Picker("止めている間", selection: $pausedMode) {
+                    ForEach(KeyboardSettings.pausedLearningModeChoices) { Text($0.title).tag($0) }
+                }
+                .accessibilityIdentifier("learning-pause-mode")
+            }
+        } footer: {
+            if layout.replacedByLearning(on: board) != nil {
+                Text("もう一度押すまで、ほかのアプリでも止まったままになります。")
+            }
+        }
     }
 
     // MARK: - The picture of the keyboard
@@ -130,7 +160,7 @@ struct FunctionKeyLayoutView: View {
                 ForEach(layout[.qwerty], id: \.self) { key in
                     // About the widths on the keyboard. The space key takes the rest
                     keyButton(key)
-                        .frame(width: key == .space ? nil : key.isArrow || key == .dismiss ? unit : unit * 1.25)
+                        .frame(width: key == .space ? nil : key.isArrow || key == .dismiss || key == .learning ? unit : unit * 1.25)
                 }
             }
         }
@@ -182,6 +212,7 @@ struct FunctionKeyLayoutView: View {
         case .cursorRight: symbol("arrow.right")
         case .switchTab: caption(board == .flick ? "ABC" : "123")
         case .globe: symbol("globe")
+        case .learning: symbol("eye")
         case .delete: symbol("delete.left")
         case .space: caption(board == .flick ? "空白" : "space")
         case .enter:

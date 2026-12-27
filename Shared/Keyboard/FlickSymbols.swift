@@ -79,6 +79,23 @@ struct FlickSymbols: Equatable {
         }
     }
 
+    // MARK: - Punctuation
+
+    /// The pairs of punctuation offered as one choice: the tap of the 、 key, then its flick to the left
+    static let punctuationPairs = ["、。", "，．", "，。", ",."]
+
+    /// The characters on those two places now (not one of the pairs, if they were changed one by one)
+    var punctuation: String {
+        labels(KanaTable.punctuation, page: .kana).prefix(2).joined()
+    }
+
+    mutating func setPunctuation(_ pair: String) {
+        let keyID = FlickSensitivity.keyID(page: .kana, center: KanaTable.punctuation[0])
+        for (direction, symbol) in pair.enumerated().prefix(2) {
+            set(String(symbol), at: Place(keyID: keyID, direction: direction), original: KanaTable.punctuation[direction])
+        }
+    }
+
     // MARK: - Labels of the keys, [center, left, up, right, down]
 
     /// The key's labels with the changes put in

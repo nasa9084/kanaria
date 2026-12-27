@@ -27,6 +27,7 @@ struct KeyboardGuideView: View {
     @State private var outerWidth = KeyboardSettings.outerWidth
     @State private var qwertyOuterWidth = KeyboardSettings.qwertyOuterWidth
     @State private var qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+    @State private var qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
     @State private var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     @State private var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     @State private var functionKeyLayout = KeyboardSettings.functionKeyLayout
@@ -41,6 +42,8 @@ struct KeyboardGuideView: View {
     @State private var isImporting = false
     @State private var pendingImport: KeyboardBackup?
     @State private var backupMessage: String?
+    /// Changes when a file was read in, so that the sections with their own state show what is set now
+    @State private var importCount = 0
     /// To write the report again if the form showed a mistake in it
     @State private var lastOpenedReport: ConversionReport?
     // Clear conversion learning
@@ -106,6 +109,8 @@ struct KeyboardGuideView: View {
                         activeTheme = KeyboardSettings.activeTheme
                         accentColor = KeyboardSettings.accentColor
                     }
+                LayoutsAndHeightSection()
+                    .id(importCount)
                 if showsFoldingScreens {
                     OuterScreenSection(
                         alignment: $outerAlignment, width: $outerWidth,
@@ -120,9 +125,14 @@ struct KeyboardGuideView: View {
                 Section {
                     Toggle("QWERTYの上に数字の段を出す", isOn: $qwertyNumberRow)
                         .accessibilityIdentifier("qwerty-number-row")
+                    if showsFoldingScreens, qwertyNumberRow {
+                        Toggle("広い画面でだけ出す", isOn: $qwertyNumberRowWideOnly)
+                            .accessibilityIdentifier("qwerty-number-row-wide-only")
+                    }
                     QwertyOptionPicture(option: .numberRow, isOn: qwertyNumberRow, accentHex: shownAccent)
-                } footer: {
-                    Text("QWERTYのときだけ、キーボードが1段高くなります。")
+                }
+                .onChange(of: qwertyNumberRowWideOnly) { _, isOn in
+                    KeyboardSettings.qwertyNumberRowWideOnly = isOn
                 }
                 .onChange(of: qwertyNumberRow) { _, isOn in
                     KeyboardSettings.qwertyNumberRow = isOn
@@ -139,8 +149,6 @@ struct KeyboardGuideView: View {
                     Toggle("QWERTYの英字を上にフリックで大文字", isOn: $qwertyFlickUppercase)
                         .accessibilityIdentifier("qwerty-flick-uppercase")
                     QwertyOptionPicture(option: .flickUppercase, isOn: qwertyFlickUppercase, accentHex: shownAccent)
-                } footer: {
-                    Text("指が少し動いただけで大文字になるときは、フリックの感度でQWERTYのキーを鈍めにしてください。")
                 }
                 .onChange(of: qwertyFlickUppercase) { _, isOn in
                     KeyboardSettings.qwertyFlickUppercase = isOn
@@ -148,6 +156,7 @@ struct KeyboardGuideView: View {
                 FunctionKeyLayoutSection(layout: $functionKeyLayout)
                 SymbolLayoutSection(changeCount: $symbolChangeCount)
                 FlickSymbolsSection(changeCount: $flickSymbolChangeCount, showsHints: $flickSymbolHints)
+                    .id(importCount)
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 QuickTapSection(time: $quickTapTime)
                 Section {
@@ -174,10 +183,7 @@ struct KeyboardGuideView: View {
                             .accessibilityIdentifier("learning-reset-status")
                     }
                 } header: {
-                    DescribedSectionHeader(
-                        title: "変換",
-                        description: "単語の登録: よみを打つと、登録した単語が変換の候補に出ます。絵文字の別名: 「:」に続けて別名を打つと、絵文字が候補に出ます。変換の学習: キーボードは、どの候補を選んだかを覚えて、よく選ぶ候補を先に出します。消すと、最初の並びに戻ります。"
-                    )
+                    DescribedSectionHeader(title: "変換")
                 }
                 .confirmationDialog("変換の学習を消しますか？", isPresented: $isConfirmingLearningReset, titleVisibility: .visible) {
                     Button("学習を消す", role: .destructive) {
@@ -187,14 +193,14 @@ struct KeyboardGuideView: View {
                     .accessibilityIdentifier("learning-reset-confirm")
                     Button("キャンセル", role: .cancel) {}
                 } message: {
-                    Text("どの候補を選んだかの記録を消します。登録した単語、定型文、キーボードの設定は消えません。元に戻せません。消えるのは、次にキーボードを開いたときです。")
+                    Text("どの候補を選んだかの記録を消します。元に戻せません。登録した単語は消えません。")
                 }
+                LearningSection()
+                    .id(importCount)
                 ConversionEngineSection()
                 Section {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
-                } footer: {
-                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナを出します。先頭には出ません。")
                 }
                 .onChange(of: halfWidthKatakana) { _, isOn in
                     KeyboardSettings.halfWidthKatakana = isOn
@@ -211,7 +217,7 @@ struct KeyboardGuideView: View {
                 } header: {
                     DescribedSectionHeader(
                         title: "データの引き継ぎ",
-                        description: "定型文・登録した単語・絵文字の別名・キーボードの設定を 1 つのファイルにして、「ファイル」で選んだ場所に保存します。読み込むと、まだない定型文・単語・絵文字の別名が足され、設定はファイルのものに変わります。変換の学習は入りません。"
+                        description: "定型文、登録した単語、絵文字の別名、キーボードの設定が入ります。変換の学習は入りません。"
                     )
                 }
                 // Rarely used (for troubleshooting), so it sits at the bottom
@@ -261,6 +267,7 @@ struct KeyboardGuideView: View {
                 Text("まだない定型文 \(backup.newSnippetCount(existing: SnippetStore.load()))件、単語 \(backup.newWordCount(existing: UserDictionaryStore.load()))件、絵文字の別名 \(backup.newEmojiAliasCount(existing: EmojiAliasStore.load()))件を足し、キーボードの設定をファイルのものに変えます。")
             }
         }
+        .modifier(WhatsNewSheet())
     }
 
     private func exportData() {
@@ -307,6 +314,7 @@ struct KeyboardGuideView: View {
         outerWidth = KeyboardSettings.outerWidth
         qwertyOuterWidth = KeyboardSettings.qwertyOuterWidth
         qwertyNumberRow = KeyboardSettings.qwertyNumberRow
+        qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
         qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
         qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
         functionKeyLayout = KeyboardSettings.functionKeyLayout
@@ -318,6 +326,7 @@ struct KeyboardGuideView: View {
         flickDistance = KeyboardSettings.flickDistance
         flickOverrideCount = KeyboardSettings.flickDistanceOverrides.count
         quickTapTime = KeyboardSettings.quickTapTime
+        importCount += 1
         backupMessage = "読み込みました（定型文 \(added)件、単語 \(addedWords)件、絵文字の別名 \(addedAliases)件を追加）。"
     }
 }
@@ -334,8 +343,6 @@ private struct OneTimeCodeSection: View {
         Section {
             Toggle("認証コードの欄では標準のキーボードを使う", isOn: $isOn)
                 .accessibilityIdentifier("one-time-code-leave")
-        } footer: {
-            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、絵文字などになることもあります。そのときは、もう一度切り替えてください。Kanariaには自動で戻らないので、地球儀キーで戻してください。")
         }
         .onChange(of: isOn) { _, isOn in
             KeyboardSettings.leavesOneTimeCodeFields = isOn
@@ -394,16 +401,33 @@ struct OneTimeCodeProbeFields: View {
             .keyboardType(.numberPad)
             .accessibilityIdentifier("probe-code-number")
         WebProbe()
-            .frame(height: 44)
+            .frame(height: 90)
     }
 
+    /// A field for a code, and a field for an ID that turns into one for a code while it is being typed in, as login pages do
+    /// without loading another page. The page moves the focus itself, since a test's tap in it misses while a keyboard is up
     private struct WebProbe: UIViewRepresentable {
         func makeUIView(context: Context) -> WKWebView {
             let view = WKWebView()
             view.loadHTMLString(
                 """
                 <meta name="viewport" content="width=device-width, initial-scale=1">
-                <input aria-label="probe-code-web" autocomplete="one-time-code" style="font-size: 17px">
+                <style>input { font-size: 17px; width: 120px }</style>
+                <input aria-label="probe-code-web" autocomplete="one-time-code">
+                <p><input aria-label="probe-id-web" id="field" onfocus="setTimeout(next, 25000)"></p>
+                <script>
+                function next() {
+                  const id = document.getElementById("field")
+                  if (!id) return
+                  const code = document.createElement("input")
+                  code.setAttribute("aria-label", "probe-next-code-web")
+                  code.autocomplete = "one-time-code"
+                  code.inputMode = "numeric"
+                  id.after(code)
+                  code.focus()
+                  id.remove()
+                }
+                </script>
                 """,
                 baseURL: nil
             )
