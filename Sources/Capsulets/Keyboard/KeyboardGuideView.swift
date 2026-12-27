@@ -92,10 +92,19 @@ struct KeyboardGuideView: View {
                             .disabled(text.isEmpty)
                     }
                 }
+                // What the user registers to type later
                 Section {
                     NavigationLink("定型文") {
                         SnippetListView()
                     }
+                    NavigationLink("単語の登録") {
+                        UserDictionaryListView()
+                    }
+                    .accessibilityIdentifier("user-dictionary")
+                    NavigationLink("絵文字の別名") {
+                        EmojiAliasListView()
+                    }
+                    .accessibilityIdentifier("emoji-aliases")
                 }
                 Section {
                     KeyStylePicker(selection: $keyStyle, accentHex: shownAccent)
@@ -160,14 +169,6 @@ struct KeyboardGuideView: View {
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 QuickTapSection(time: $quickTapTime)
                 Section {
-                    NavigationLink("単語の登録") {
-                        UserDictionaryListView()
-                    }
-                    .accessibilityIdentifier("user-dictionary")
-                    NavigationLink("絵文字の別名") {
-                        EmojiAliasListView()
-                    }
-                    .accessibilityIdentifier("emoji-aliases")
                     NavigationLink("誤変換の報告") {
                         ConversionReportView(lastOpened: $lastOpenedReport)
                     }

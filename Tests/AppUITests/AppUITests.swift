@@ -920,7 +920,8 @@ final class UserDictionaryUITests: AppUITestCase {
         scrollTo(element("learning-reset"))
         assertExists(element("learning-reset"), "「変換の学習を消す」が出ない")
         assertExists(element("learning-reset-status"), "頼んだ印が書かれていない")
-        // Registered words are not erased
+        // Registered words are not erased. Their link is far above, and scrollTo only goes down, so start from the top again
+        relaunch("keyboard")
         openDictionary()
         assertExists(row(0), "学習を消したら単語まで消えた")
     }
