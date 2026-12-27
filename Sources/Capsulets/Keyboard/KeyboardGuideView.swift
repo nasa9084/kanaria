@@ -194,7 +194,7 @@ struct KeyboardGuideView: View {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
                 } footer: {
-                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナを出します。先頭には出ません。")
+                    Text("かなだけを打ったとき、全角カタカナの候補のすぐ後ろに半角カタカナを出します。")
                 }
                 .onChange(of: halfWidthKatakana) { _, isOn in
                     KeyboardSettings.halfWidthKatakana = isOn
@@ -334,8 +334,6 @@ private struct OneTimeCodeSection: View {
         Section {
             Toggle("認証コードの欄では標準のキーボードを使う", isOn: $isOn)
                 .accessibilityIdentifier("one-time-code-leave")
-        } footer: {
-            Text("SMSやメールで届いた認証コードは、iOS標準のキーボードの候補にだけ出ます。オンにすると、認証コードの欄を選んだときに次のキーボードへ切り替えます。どのキーボードになるかはiOSが決めるので、絵文字などになることもあります。そのときは、もう一度切り替えてください。ほかの欄でKanariaに戻らないときは、地球儀キーで戻してください。認証コードの欄でKanariaを使いたいときは、オフにしてください。")
         }
         .onChange(of: isOn) { _, isOn in
             KeyboardSettings.leavesOneTimeCodeFields = isOn
