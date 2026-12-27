@@ -975,6 +975,34 @@ final class AboutUITests: AppUITestCase {
     }
 }
 
+/// The introduction of the new features after an update
+final class WhatsNewUITests: AppUITestCase {
+    func testShownOnceAfterAnUpdate() {
+        launch("keyboard", environment: ["WHATS_NEW_SEEN": "1.4"])
+        assertExists(element("whats-new-title"), "更新のあとに新機能の紹介が出ない")
+        element("whats-new-changelog").tap()
+        assertExists(app.navigationBars["更新履歴"], "更新履歴の画面が出ない")
+        // On the foldable's outer screen the button is not in the navigation bar, but in a toolbar at the side
+        let back = app.buttons["BackButton"]
+        assertExists(back, "戻るボタンが出ない")
+        back.tap()
+        let button = element("whats-new-continue")
+        assertExists(button, "続けるボタンがない")
+        button.tap()
+        assertGone(element("whats-new-title"), "紹介が閉じない")
+
+        relaunch("keyboard")
+        assertExists(app.buttons["定型文"], "キーボードの画面が出ない")
+        XCTAssertFalse(element("whats-new-title").waitForExistence(timeout: 3), "一度閉じた紹介がまた出た")
+    }
+
+    func testNotShownToNewUsers() {
+        launch("keyboard")
+        assertExists(app.buttons["定型文"], "キーボードの画面が出ない")
+        XCTAssertFalse(element("whats-new-title").waitForExistence(timeout: 3), "初めて使う人に新機能の紹介が出た")
+    }
+}
+
 /// Reporting a wrong conversion. The form is not really opened (OPEN_URL)
 final class ConversionReportUITests: AppUITestCase {
     func testReportCanBeSentOnlyWhenFilledIn() {

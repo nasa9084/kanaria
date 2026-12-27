@@ -252,6 +252,7 @@ struct KeyboardGuideView: View {
                 Text("まだない定型文 \(backup.newSnippetCount(existing: SnippetStore.load()))件、単語 \(backup.newWordCount(existing: UserDictionaryStore.load()))件、絵文字の別名 \(backup.newEmojiAliasCount(existing: EmojiAliasStore.load()))件を足し、キーボードの設定をファイルのものに変えます。")
             }
         }
+        .modifier(WhatsNewSheet())
     }
 
     private func exportData() {

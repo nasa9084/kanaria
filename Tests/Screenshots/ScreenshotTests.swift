@@ -78,6 +78,7 @@ final class ScreenshotTests: XCTestCase {
         takeTipScreenshot()
         takeWideScreenSettingsScreenshot()
         takeAboutScreenshots()
+        takeWhatsNewScreenshot()
         session.clearTransactions()
     }
 
@@ -154,6 +155,18 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         snapshot("changelog-settings")
         app.terminate()
+    }
+
+    /// The introduction of the new features, as after an update from the first version. For checking
+    private func takeWhatsNewScreenshot() {
+        let arguments = app.launchArguments
+        app.launchArguments += ["-whatsNewSeenVersion", "1.0"]
+        app.launch()
+        XCTAssertTrue(element("whats-new-title").waitForExistence(timeout: 30), "新機能の紹介が出ない")
+        sleep(2)
+        snapshot("whatsnew-settings")
+        app.terminate()
+        app.launchArguments = arguments
     }
 
     /// Brings a purchase button onto the screen and checks that its price is the one in Kanaria.storekit
