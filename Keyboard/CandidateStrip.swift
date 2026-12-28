@@ -77,7 +77,7 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     /// Size of the candidates' text
     static let candidateSize: CGFloat = 18
     /// Space added above and below a candidate in a chosen font. A label cuts off what is drawn outside it, and some fonts
-    /// (LINE Seed, the round and Mincho ones) state a line too short for the tails of g and p
+    /// (LINE Seed and the Mincho one) state a line too short for the tails of g and p
     static let fontMargin: CGFloat = 4
 
     private let scrollView = UIScrollView()

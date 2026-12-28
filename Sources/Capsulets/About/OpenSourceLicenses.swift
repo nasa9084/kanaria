@@ -1468,11 +1468,11 @@ support library is itself covered by the above license.
             licenseText: "© LY Corporation\n" + openFontLicense
         ),
         OpenSourceComponent(
-            name: "BIZ UDGothic",
-            url: "https://github.com/googlefonts/morisawa-biz-ud-mincho",
+            name: "Zen Maru Gothic",
+            url: "https://github.com/googlefonts/zen-marugothic",
             purpose: "キーボードの文字（フォント）",
             licenseName: "SIL Open Font License 1.1",
-            licenseText: "Copyright 2022 The BIZ UDGothic Project Authors (https://github.com/googlefonts/morisawa-biz-ud-mincho)\n" + openFontLicense
+            licenseText: "Copyright 2021 The Zen Maru Gothic Project Authors (https://github.com/googlefonts/zen-marugothic)\n" + openFontLicense
         ),
         OpenSourceComponent(
             name: "DotGothic16",
