@@ -8,6 +8,10 @@ on:
     # Every workflow with a job on a Mac
     workflows: [Test, Screenshots, Upload to TestFlight (Kanaria), Mac, Mozc, Zenz]
     types: [completed]
+  # The runs given up on after 5 attempts: once an hour, until a day after they were made
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
   workflow_call:
 
 # Grant no permissions by default
@@ -16,7 +20,7 @@ permissions: {}
 jobs:
   retry:
     name: Retry
-    if: contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
+    if: github.event_name == 'workflow_run' && contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,3 +41,25 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: .github/scripts/retry-unstarted-jobs.sh
+
+  exhausted:
+    name: Retry what was given up on
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: nasa9084/kanaria
+          ref: main
+          persist-credentials: false
+
+      - name: Run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/retry-exhausted-runs.sh

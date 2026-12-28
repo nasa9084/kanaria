@@ -10,6 +10,11 @@ final class PurchaseTests: XCTestCase {
     private var session: SKTestSession!
 
     override func setUp() async throws {
+        try await startLocalStore()
+    }
+
+    /// A local App Store with nothing bought
+    private func startLocalStore() async throws {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Kanaria", withExtension: "storekit"))
         session = try SKTestSession(contentsOf: url)
         session.resetToDefaultState()
@@ -36,16 +41,29 @@ final class PurchaseTests: XCTestCase {
 
     /// How long what the test session does (buying, refunding) may take to reach the app's StoreKit. Usually a moment, but
     /// more than 5 seconds on a busy runner, where the local store itself took 12 to start. The waits end once it is there
-    private static let deliveryTimeout: TimeInterval = 30
+    private static let deliveryTimeout: TimeInterval = 15
+
+    /// Sometimes what the session did never reaches the app's StoreKit (not in 30 seconds either), so start over with a new
+    /// local store. If the app is what is wrong, every attempt fails
+    private func untilDelivered(_ attempt: () async throws -> Bool) async throws {
+        for number in 1...3 {
+            if try await attempt() { return }
+            guard number < 3 else { break }
+            print("ローカルのApp Storeの知らせが届かないので、\(number + 1)回目を始める")
+            try await startLocalStore()
+        }
+        XCTFail("3回とも、ローカルのApp Storeでの購入か返金が反映されない")
+    }
 
     /// Reads the purchases until the result shows: the first read can still give the state before it
-    private func refresh(_ store: PurchaseStore, until isDone: () -> Bool) async {
+    private func refresh(_ store: PurchaseStore, until isDone: () -> Bool) async -> Bool {
         let start = Date()
         while Date().timeIntervalSince(start) < Self.deliveryTimeout {
             await store.refresh()
-            if isDone() { return }
+            if isDone() { return true }
             try? await Task.sleep(for: .milliseconds(100))
         }
+        return false
     }
 
     override func tearDown() async throws {
@@ -54,46 +72,53 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testPurchaseUnlocksForTheKeyboard() async throws {
-        let store = PurchaseStore()
-        await store.refresh()
-        XCTAssertFalse(store.isUnlocked(.springThemes))
-        XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
+        try await untilDelivered {
+            let store = PurchaseStore()
+            await store.refresh()
+            XCTAssertFalse(store.isUnlocked(.springThemes))
+            XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
 
-        await store.loadProducts()
-        XCTAssertEqual(Set(store.loaded.keys), Set(PurchaseStore.products.keys).union(PurchaseStore.tipProductIDs))
-        // Bought while the store is running, and found through Transaction.updates (as with Ask to Buy or another device).
-        // Not store.purchase(): on the iOS 27.2 simulator Product.purchase() never returns, even with disableDialogs
-        // (the same as https://developer.apple.com/forums/thread/830493), so the button itself is checked by hand
-        _ = try await session.buyProduct(identifier: Self.productID)
-        let start = Date()
-        while !store.isUnlocked(.springThemes), Date().timeIntervalSince(start) < Self.deliveryTimeout {
-            try await Task.sleep(for: .milliseconds(100))
+            await store.loadProducts()
+            XCTAssertEqual(Set(store.loaded.keys), Set(PurchaseStore.products.keys).union(PurchaseStore.tipProductIDs))
+            // Bought while the store is running, and found through Transaction.updates (as with Ask to Buy or another device).
+            // Not store.purchase(): on the iOS 27.2 simulator Product.purchase() never returns, even with disableDialogs
+            // (the same as https://developer.apple.com/forums/thread/830493), so the button itself is checked by hand
+            _ = try await session.buyProduct(identifier: Self.productID)
+            let start = Date()
+            while !store.isUnlocked(.springThemes) {
+                if Date().timeIntervalSince(start) >= Self.deliveryTimeout { return false }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            // Only what was bought
+            XCTAssertEqual(PaidFeatures.unlocked, [.springThemes])
+            XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+            return true
         }
-        // Only what was bought
-        XCTAssertEqual(PaidFeatures.unlocked, [.springThemes])
-        XCTAssertTrue(store.isUnlocked(.springThemes))
-        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
     }
 
     /// Bought before (on another device, or before reinstalling): found at launch without buying again
     func testEarlierPurchaseIsFoundAtLaunch() async throws {
-        _ = try await session.buyProduct(identifier: Self.productID)
-        let store = PurchaseStore()
-        await refresh(store) { store.isUnlocked(.springThemes) }
-        XCTAssertTrue(store.isUnlocked(.springThemes))
-        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+        try await untilDelivered {
+            _ = try await session.buyProduct(identifier: Self.productID)
+            let store = PurchaseStore()
+            guard await refresh(store, until: { store.isUnlocked(.springThemes) }) else { return false }
+            XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+            return true
+        }
     }
 
     func testRefundLocksAgain() async throws {
-        let transaction = try await session.buyProduct(identifier: Self.productID)
-        let store = PurchaseStore()
-        await refresh(store) { store.isUnlocked(.springThemes) }
-        XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
+        try await untilDelivered {
+            let transaction = try await session.buyProduct(identifier: Self.productID)
+            let store = PurchaseStore()
+            guard await refresh(store, until: { store.isUnlocked(.springThemes) }) else { return false }
+            XCTAssertTrue(PaidFeatures.isUnlocked(.springThemes))
 
-        try session.refundTransaction(identifier: UInt(transaction.id))
-        await refresh(store) { !store.isUnlocked(.springThemes) }
-        XCTAssertFalse(store.isUnlocked(.springThemes))
-        XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
+            try session.refundTransaction(identifier: UInt(transaction.id))
+            guard await refresh(store, until: { !store.isUnlocked(.springThemes) }) else { return false }
+            XCTAssertFalse(PaidFeatures.isUnlocked(.springThemes))
+            return true
+        }
     }
 
     /// A tip can be sent again and again, and unlocks nothing

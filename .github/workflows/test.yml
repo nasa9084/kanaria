@@ -3,7 +3,8 @@ name: Test
 # When and which tests run (see docs/testing.md for details)
 # - PRs and pushes to main: the unit tests that need nothing of iOS (on Linux), then one job on a Mac: the Release build and its
 #   checks, all unit tests and a few of the UI tests (smoke). This is all you wait for.
-#   No Mac is used when nothing of the app changed (.github/scripts/app-changed.sh): GitHub is often short of them
+#   No Mac is used when nothing of the app changed, or when a push to main is exactly what its PR tested
+#   (.github/scripts/app-changed.sh): GitHub is often short of them
 #   Setting the repository variable UI_TESTS_ON_PUSH to false stops smoke too
 #   (Settings → Secrets and variables → Actions → Variables)
 # - Every night at 2:23 (Japan time): all tests. The suites are spread over 5 concurrent jobs, as many Macs as we can have at once (if one fails, the others still run to the end).
@@ -38,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # The last push that passed, to compare with
+      # The last push that passed, to compare with, and what the PRs tested
       actions: read
     timeout-minutes: 5
     outputs:
@@ -126,3 +127,21 @@ jobs:
         with:
           name: test-results-${{ strategy.job-index }}
           path: build/*.xcresult
+
+      # Named after what was tested, so that the push to main after merging can tell it was (app-changed.sh)
+      - name: Note what was tested
+        id: tested
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p build
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "$tree" > build/tested-tree.txt
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: tested-${{ steps.tested.outputs.tree }}
+          path: build/tested-tree.txt
+          overwrite: true
+          retention-days: 30

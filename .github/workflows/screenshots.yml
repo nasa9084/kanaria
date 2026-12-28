@@ -2,7 +2,8 @@ name: Screenshots
 
 # Takes the App Store screenshots (keyboard screens in the keyboard test host, made-up snippets); the images are in the
 # "screenshots-medium" and "screenshots-large" artifacts (App Store Connect requires the medium display set).
-# Runs by hand, and on PRs that change the screenshot setup itself
+# Runs by hand, and on PRs that change the screenshot setup itself. Not on changes to the test host or the demo data:
+# every new setting changes the test host, and each run takes two Macs for about 20 minutes. Run it by hand before a release
 on:
   workflow_dispatch:
     inputs:
@@ -13,8 +14,6 @@ on:
   pull_request:
     paths:
       - Tests/Screenshots/**
-      - Apps/KeyboardApp/DemoData.swift
-      - Tests/KeyboardTestHost/**
       - .github/scripts/take-screenshots.sh
       - .github/workflows/screenshots.yml
 
