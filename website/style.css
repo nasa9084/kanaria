@@ -51,6 +51,8 @@ footer { max-width: 44rem; margin: 3.5rem auto 0; padding-top: 1rem; border-top:
 .hero img { width: 96px; height: 96px; border-radius: 22px; flex: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
 .hero h1 { margin: 0; }
 .tagline { margin: 0.25rem 0 0; color: var(--muted); }
+.copy { font-size: clamp(2rem, 9vw, 3.6rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; margin: 2rem 0 0.5rem; }
+.copy-sub { font-size: 1.05rem; text-wrap: balance; margin: 0 0 1.5rem; }
 .status { font-weight: 600; }
 ol { padding-left: 1.4rem; }
 dt { font-weight: 600; margin-top: 1.1rem; }
