@@ -77,6 +77,9 @@ jobs:
       - name: Run the tests of Packages/Conversion
         run: swift test --package-path Packages/Conversion
 
+      - name: Run the tests of Packages/Romaji
+        run: swift test --package-path Packages/Romaji
+
       - name: Run the unit tests of the keyboard and the app
         if: ${{ !cancelled() }}
         run: swift test --package-path Tests/Linux

@@ -16,7 +16,7 @@ struct KanariaDevApp: App {
     var body: some Scene {
         WindowGroup {
             TabView {
-                KeyboardGuideView()
+                KeyboardGuideView(addedSection: AnyView(RomajiSection()))
                     // The screen reads the settings when it is made, so make it again after a copy has changed them
                     .id(model.settingsVersion)
                     .tabItem { Label("キーボード", systemImage: "keyboard") }

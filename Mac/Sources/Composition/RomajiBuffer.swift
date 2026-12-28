@@ -1,3 +1,5 @@
+import Romaji
+
 /// The text being typed: kana made from letters, with a cursor.
 struct RomajiBuffer: Equatable {
     /// What one or more keys made
@@ -11,7 +13,8 @@ struct RomajiBuffer: Equatable {
     /// How many elements are before the cursor
     private var cursorIndex = 0
     /// Letters at the cursor that do not make a kana yet
-    private(set) var pending = ""
+    var pending: String { romaji.pending }
+    private var romaji = RomajiInput()
     /// Letters stay letters, since a capital one was typed
     private(set) var isLatin = false
 
@@ -35,9 +38,8 @@ struct RomajiBuffer: Equatable {
             insertElement(Element(kana: String(character), typed: String(character)))
             return
         }
-        if character.isASCII, character.isLetter || RomajiTable.kana(for: pending + String(character)) != nil {
-            pending.append(character)
-            resolvePending()
+        if romaji.takes(character) {
+            insertPieces(romaji.type(character))
             return
         }
         finishPending()
@@ -53,35 +55,13 @@ struct RomajiBuffer: Equatable {
         cursorIndex += 1
     }
 
-    /// Turn as much of `pending` into kana as is certain
-    private mutating func resolvePending() {
-        while !pending.isEmpty {
-            if let kana = RomajiTable.kana(for: pending) {
-                insertElement(Element(kana: kana, typed: pending))
-                pending = ""
-                return
-            }
-            if RomajiTable.isPrefix(pending) { return }
-            let first = pending.removeFirst()
-            if first == "n" {
-                insertElement(Element(kana: "ん", typed: "n"))
-            } else if first == pending.first || (first == "t" && pending.first == "c"), first.isLetter {
-                // kitte, and matcha
-                insertElement(Element(kana: "っ", typed: String(first)))
-            } else {
-                insertElement(Element(kana: String(first), typed: String(first)))
-            }
-        }
+    private mutating func insertPieces(_ pieces: [RomajiInput.Piece]) {
+        for piece in pieces { insertElement(Element(kana: piece.kana, typed: piece.typed)) }
     }
 
     /// No more letters will follow
     mutating func finishPending() {
-        if pending == "n" {
-            insertElement(Element(kana: "ん", typed: "n"))
-        } else if !pending.isEmpty {
-            for letter in pending { insertElement(Element(kana: String(letter), typed: String(letter))) }
-        }
-        pending = ""
+        insertPieces(romaji.finish())
     }
 
     /// 3。14 is 3.14, and 1ー2 is 1-2. Called before a digit goes in
@@ -96,7 +76,7 @@ struct RomajiBuffer: Equatable {
 
     mutating func deleteBackward() {
         if !pending.isEmpty {
-            pending.removeLast()
+            romaji.deleteBackward()
         } else if cursorIndex > 0 {
             split(at: cursorIndex - 1)
             cursorIndex -= 1

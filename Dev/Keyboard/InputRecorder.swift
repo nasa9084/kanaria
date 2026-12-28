@@ -7,6 +7,7 @@ final class DevKeyboardViewController: KeyboardViewController {
 
     override func viewDidLoad() {
         KeyboardState.conversionObserver = Self.recorder
+        KeyboardState.makeLetterInput = RomajiLetterInput.makeIfOn
         super.viewDidLoad()
     }
 

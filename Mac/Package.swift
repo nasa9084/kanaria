@@ -5,11 +5,11 @@ import PackageDescription
 
 var targets: [Target] = [
     // What the keys do: romaji, the text being typed, converting phrase by phrase. Knows neither the Mac nor the engine
-    .target(name: "Composition"),
+    .target(name: "Composition", dependencies: [.product(name: "Romaji", package: "Romaji")]),
     .target(
         name: "SyrinxConversion",
         dependencies: ["Composition", .product(name: "Conversion", package: "Conversion"), .product(name: "Syrinx", package: "syrinx")]),
-    .testTarget(name: "CompositionTests", dependencies: ["Composition"]),
+    .testTarget(name: "CompositionTests", dependencies: ["Composition", .product(name: "Romaji", package: "Romaji")]),
     .testTarget(name: "SyrinxConversionTests", dependencies: ["SyrinxConversion"]),
 ]
 #if os(macOS)
@@ -28,6 +28,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     dependencies: [
         .package(path: "../Packages/Conversion"),
+        .package(path: "../Packages/Romaji"),
         // The dictionary (scripts/build-app.sh) must have the format this revision reads
         .package(url: "https://github.com/nasa9084/syrinx", revision: "ccb075d784fb6b61e3554546ec763942db609a6e"),
     ],

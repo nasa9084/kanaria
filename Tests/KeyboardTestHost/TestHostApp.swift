@@ -52,6 +52,9 @@ enum TestSettings {
         KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
         // QWERTY_FLICK_UPPERCASE=1: uppercase by flicking QWERTY letters up
         KeyboardSettings.qwertyFlickUppercase = environment["QWERTY_FLICK_UPPERCASE"] == "1"
+        // ROMAJI=1: Japanese on QWERTY, as in Kanaria Dev
+        RomajiSetting.isOn = environment["ROMAJI"] == "1"
+        KeyboardState.makeLetterInput = RomajiLetterInput.makeIfOn
         // SYMBOL_LAYOUT: the changed keys of the numbers/symbols pages (SymbolLayout.changes as JSON)
         let symbolChanges = environment["SYMBOL_LAYOUT"].flatMap {
             try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))

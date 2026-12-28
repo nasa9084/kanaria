@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// QWERTY layout keys. Switch between English and numbers/symbols (Japanese input is done with the flick layout)
+/// QWERTY layout keys. Switch between English and numbers/symbols, and Japanese if there is a LetterInput
 struct QwertyKeys: View {
     @ObservedObject var state: KeyboardState
     /// Width of the area where keys are laid out
@@ -37,10 +37,18 @@ struct QwertyKeys: View {
         ["z", "x", "c", "v", "b", "n", "m", ",", "."],
     ]
 
+    /// For Japanese, with "ー" and the punctuation in the places of "." and ","
+    private static let kanaLetters: [[String]] = [letters[0], letters[1].dropLast() + ["ー"], letters[2] + ["、"]]
+    private static let wideKanaLetters: [[String]] = [wideLetters[0], wideLetters[1] + ["ー"], wideLetters[2].dropLast(2) + ["、", "。"]]
+
     /// The digits of the number row
     private static let numberRowDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
-    private var letterRows: [[String]] { isWide || side != .whole ? Self.wideLetters : Self.letters }
+    private var letterRows: [[String]] {
+        let hasWideRows = isWide || side != .whole
+        if state.tab == .kana { return hasWideRows ? Self.wideKanaLetters : Self.kanaLetters }
+        return hasWideRows ? Self.wideLetters : Self.letters
+    }
 
     /// Whether to show the number row above the letters (turned on in the settings).
     /// The numbers/symbols page already has digits in its top row, so there the row is left out and the four rows grow to fill its space
@@ -240,7 +248,7 @@ struct QwertyKeys: View {
     }
 
     private var switchKey: some View {
-        FunctionKey(label: .text(state.tab == .number ? "ABC" : "123")) { state.switchTab() }
+        FunctionKey(label: .text(state.nextTab == .number ? "123" : state.nextTab.title)) { state.switchTab() }
             .frame(width: bottomSideWidth)
     }
 
@@ -264,15 +272,15 @@ struct QwertyKeys: View {
     private var spaceKey: some View {
         PressKey(
             color: metrics.normalColor, pressedColor: metrics.pressedColor,
-            identifier: nil, accessibilityLabel: "space",
+            identifier: nil, accessibilityLabel: state.isComposing ? "変換" : "space",
             action: { state.space() }
         ) {
-            Text("space").font(.system(size: 16))
+            Text(state.isComposing ? "変換" : "space").font(.system(size: 16))
         }
     }
 
     private var returnKey: some View {
-        FunctionKey(label: .symbol("return"), id: "return") { state.enter() }
+        FunctionKey(label: state.isComposing ? .text("確定") : .symbol("return"), isProminent: state.isComposing, id: "return") { state.enter() }
     }
 
     /// The character keys of a row: letters, or on the numbers/symbols page the symbols chosen in the settings
@@ -313,7 +321,18 @@ struct QwertyKeys: View {
                     key: key, symbols: state.flickSymbols, digits: state.qwertyFlickDigits,
                     uppercase: state.qwertyFlickUppercase, isShifted: state.shift != .off
                 )
-                if labels.dropFirst().allSatisfy(\.isEmpty) {
+                if key == "、" {
+                    // The same key as on the flick keyboard
+                    let punctuation = state.flickSymbols.labels(KanaTable.punctuation, page: .kana)
+                    FlickKey(
+                        labels: punctuation, title: FlickSymbols.punctuationTitle(punctuation), page: .kana,
+                        originalCenter: key, flick: state.flick
+                    ) { state.inputKana($0) }
+                    .frame(width: unit)
+                } else if key == "ー" || key == "。" {
+                    LetterKey(label: key, flick: state.flick) { state.inputKana(key) }
+                        .frame(width: unit)
+                } else if labels.dropFirst().allSatisfy(\.isEmpty) {
                     LetterKey(label: labels[0], flick: state.flick) { state.inputQwerty(Self.typedText(labels[0], key: key)) }
                         .frame(width: unit)
                 } else {

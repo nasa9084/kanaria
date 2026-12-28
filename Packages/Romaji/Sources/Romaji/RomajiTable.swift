@@ -1,12 +1,12 @@
 /// Which letters make which kana
-enum RomajiTable {
-    static func kana(for letters: String) -> String? { kana[letters] }
+public enum RomajiTable {
+    public static func kana(for letters: String) -> String? { kana[letters] }
 
     /// Whether more letters could still make a kana of these
-    static func isPrefix(_ letters: String) -> Bool { prefixes.contains(letters) }
+    public static func isPrefix(_ letters: String) -> Bool { prefixes.contains(letters) }
 
     /// Letters that make one kana, for text whose own letters are not known any more
-    static func letters(for kana: Character) -> String { letters[String(kana)] ?? String(kana) }
+    public static func letters(for kana: Character) -> String { letters[String(kana)] ?? String(kana) }
 
     private static let vowels = Array("aiueo")
 

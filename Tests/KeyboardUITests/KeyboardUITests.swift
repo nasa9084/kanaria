@@ -389,6 +389,21 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         launch(before: before, settings: ["LAYOUT": "qwerty"], waitFor: "key-q")
     }
 
+    func testRomaji() {
+        launch(settings: ["LAYOUT": "qwerty", "ROMAJI": "1"], waitFor: "key-q")
+        for key in ["r", "a"] { element("key-\(key)").tap() }
+        element("key-ー").tap()
+        for key in ["m", "e", "n"] { element("key-\(key)").tap() }
+        waitForMarked("らーめn")
+        element("flick-、").tap()
+        waitForMarked("らーめん、")
+        element("return").tap()
+        waitForCommitted("らーめん、|")
+        app.buttons["ABC"].firstMatch.tap()
+        element("key-a").tap()
+        waitForCommitted("らーめん、a|")
+    }
+
     func testGlobeTapTogglesLayout() {
         launch()
         element("globe").tap()
