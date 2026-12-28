@@ -14,6 +14,7 @@ final class PurchaseStore {
         "tech.web_apps.kanaria.theme.spring": [.springThemes],
         "tech.web_apps.kanaria.theme.winter": [.winterThemes],
         "tech.web_apps.kanaria.theme.custom": [.customThemes],
+        "tech.web_apps.kanaria.font.display": [.displayFonts],
     ]
 
     /// The product that sells only this feature

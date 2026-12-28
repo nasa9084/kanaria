@@ -123,6 +123,8 @@ struct KeyboardView: View {
         }
         .environment(\.keyboardAccent, themeColors.map { Color(hex: $0.accent) } ?? state.accent)
         .environment(\.keyMetrics, metrics)
+        .environment(\.keyFont, state.keyFont)
+        .environment(\.candidateFont, state.candidateFont)
         // What follows light and dark mode (secondary text, dividers) goes by the theme's background instead, if it has one
         .environment(\.colorScheme, contentColorScheme)
     }
@@ -390,6 +392,7 @@ struct CandidateBar: View {
             clipboardConfirmation: confirmation,
             accent: accent,
             textColor: metrics.backgroundTextColor,
+            font: state.candidateFont,
             onSelect: { state.tapBarItem($0) },
             onClipboard: { state.insertClipboard() },
             onConfirmClipboard: { state.confirmClipboard() },
@@ -601,6 +604,7 @@ struct FlickKey: View {
 
     @State private var touch = Touch()
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyFont) private var keyFont
 
     var body: some View {
         GeometryReader { geometry in
@@ -608,15 +612,15 @@ struct FlickKey: View {
                 if showsFlickHints {
                     VStack(spacing: 0) {
                         Text(labels[0])
-                            .font(.system(size: 22))
+                            .font(keyFont, size: 22)
                         Text(labels.dropFirst().filter { !$0.isEmpty }.joined(separator: " "))
-                            .font(.system(size: 10))
+                            .font(keyFont, size: 10)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
                 } else {
                     Text(title ?? labels[0])
-                        .font(.system(size: title == nil ? 22 : 17))
+                        .font(keyFont, size: title == nil ? 22 : 17)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
@@ -625,7 +629,7 @@ struct FlickKey: View {
             .overlay(alignment: .topTrailing) {
                 if let cornerHint {
                     Text(cornerHint)
-                        .font(.system(size: 10))
+                        .font(keyFont, size: 10)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(metrics.secondaryTextColor)
@@ -688,6 +692,7 @@ struct FlickBubble: View {
     @ObservedObject var model: FlickModel
     @Environment(\.keyboardAccent) private var accent
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyFont) private var keyFont
 
     var body: some View {
         GeometryReader { geometry in
@@ -701,7 +706,7 @@ struct FlickBubble: View {
                     .frame(width: shape.width, height: shape.height)
                     .position(x: shape.midX, y: shape.midY)
                 Text(preview.text)
-                    .font(.system(size: preview.text.count > 1 ? 20 : 28, weight: .medium))
+                    .font(keyFont, size: preview.text.count > 1 ? 20 : 28, weight: .medium)
                     .foregroundStyle(metrics.accentTextColor)
                     .position(x: cell.midX, y: cell.midY)
             }
@@ -763,6 +768,7 @@ struct FunctionKey: View {
     let action: () -> Void
     @Environment(\.keyboardAccent) private var accent
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyFont) private var keyFont
 
     var body: some View {
         PressKey(
@@ -775,7 +781,7 @@ struct FunctionKey: View {
         ) {
             switch label {
             case .text(let text):
-                Text(text).font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(text).font(keyFont, size: 15).lineLimit(1).minimumScaleFactor(0.6)
             case .symbol(let name):
                 Image(systemName: name).font(.system(size: 18))
             }

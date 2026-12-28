@@ -29,6 +29,9 @@ enum TestSettings {
         KeyboardSettings.accentColor = environment["ACCENT"] ?? KeyboardSettings.defaultAccentColor
         // KEY_STYLE: standard / flat / outline (how the keys look)
         KeyboardSettings.keyStyle = environment["KEY_STYLE"].flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) ?? .standard
+        // KEY_FONT: the ID of a font for the keys, as if bought. KEY_FONT_CANDIDATES=0: not for the candidates
+        KeyboardSettings.chosenKeyFont = environment["KEY_FONT"].flatMap(KeyFont.init(id:)) ?? .standard
+        KeyboardSettings.keyFontOnCandidates = environment["KEY_FONT_CANDIDATES"] != "0"
         // THEME: the ID of a theme that comes with the app, as if bought. THEME_PHOTO=1: with a made-up photo behind the keys
         applyTheme(environment)
         KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
@@ -104,7 +107,7 @@ enum TestSettings {
     }
 
     private static func applyTheme(_ environment: [String: String]) {
-        PaidFeatures.unlocked = environment["THEME"] == nil ? [] : Set(PaidFeature.allCases)
+        PaidFeatures.unlocked = environment["THEME"] == nil && environment["KEY_FONT"] == nil ? [] : Set(PaidFeature.allCases)
         KeyboardSettings.themeID = environment["THEME"]
         KeyboardSettings.customThemes = []
         guard environment["THEME_PHOTO"] == "1", var theme = KeyboardSettings.chosenTheme else { return }

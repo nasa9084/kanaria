@@ -2,7 +2,7 @@ import Foundation
 
 // Generated from the license files of the dependencies (AzooKeyKanaKanjiConverter 0.11.2 and what it brings in,
 // Mozc (mozc/MOZC_COMMIT) with protobuf and abseil, and Syrinx with its dictionary (LICENSE-dictionary.txt in its release))
-// and of the bundled font (LINE Seed JP, Resources/Fonts).
+// and of the bundled fonts (LINE Seed JP in Resources/Fonts, and the others in .github/scripts/fetch-fonts.sh).
 // When a dependency is added or updated, update this list and the texts.
 
 /// A third-party component and the text of its license, for the "オープンソースライセンス" screen
@@ -1463,10 +1463,63 @@ support library is itself covered by the above license.
         OpenSourceComponent(
             name: "LINE Seed JP",
             url: "https://github.com/line/seed",
-            purpose: "アプリの画面の文字（フォント）",
+            purpose: "アプリの画面とキーボードの文字（フォント）",
             licenseName: "SIL Open Font License 1.1",
-            licenseText: #"""
-© LY Corporation
+            licenseText: "© LY Corporation\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "BIZ UDGothic",
+            url: "https://github.com/googlefonts/morisawa-biz-ud-mincho",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2022 The BIZ UDGothic Project Authors (https://github.com/googlefonts/morisawa-biz-ud-mincho)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "DotGothic16",
+            url: "https://github.com/fontworks-fonts/DotGothic16",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "Dela Gothic One",
+            url: "https://github.com/syakuzen/DelaGothic",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "Yusei Magic",
+            url: "https://github.com/tanukifont/YuseiMagic",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2020 The Yusei Magic Project Authors (https://github.com/tanukifont/YuseiMagic)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "Hachi Maru Pop",
+            url: "https://github.com/noriokanisawa/HachiMaruPop",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2020 The Hachi Maru Pop Project Authors (https://github.com/noriokanisawa/HachiMaruPop)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "Reggae One",
+            url: "https://github.com/fontworks-fonts/Reggae",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2020 The Reggae Project Authors (https://github.com/fontworks-fonts/Reggae)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
+            name: "Stick",
+            url: "https://github.com/fontworks-fonts/Stick",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2020 The Stick Project Authors (https://github.com/fontworks-fonts/Stick)\n" + openFontLicense
+        ),
+    ]
+
+    /// What follows the copyright line in the license of every font
+    private static let openFontLicense = #"""
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -1560,6 +1613,4 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 """#
-        ),
-    ]
 }

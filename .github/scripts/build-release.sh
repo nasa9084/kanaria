@@ -73,6 +73,12 @@ check_app() {
   for file in LINESeedJP-Regular.ttf LINESeedJP-Bold.ttf LINESeedJP-OFL.txt; do
     [ -f "$P/$APP/$file" ] || { echo "::error::KeyboardApp.app に $file がない"; fail=1; }
   done
+  # The fonts to choose for the keyboard, each with its license text (KeyFont). The keyboard falls back to the system font
+  for name in BIZUDGothic DotGothic16 DelaGothicOne YuseiMagic HachiMaruPop ReggaeOne Stick; do
+    for file in "$name-Regular.ttf" "$name-OFL.txt"; do
+      [ -f "$P/$APP/$file" ] || { echo "::error::KeyboardApp.app に $file がない"; fail=1; }
+    done
+  done
   # Without them the keyboard falls back to azooKey
   for file in mozc.data mozc.syrinxdict; do
     [ -f "$P/$EXT/$file" ] || { echo "::error::KeyboardAppExtension.appex に $file がない"; fail=1; }

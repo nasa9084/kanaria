@@ -5,7 +5,7 @@
 import PackageDescription
 
 /// Everything in Shared but what draws with SwiftUI or encrypts with CryptoKit
-let sharedExcludes = ["Shared/Keyboard/KeyboardSettings+SwiftUI.swift", "Shared/Keyboard/MozcKeyFile.swift"]
+let sharedExcludes = ["Shared/Keyboard/KeyboardSettings+SwiftUI.swift", "Shared/Keyboard/KeyFont+UIKit.swift", "Shared/Keyboard/MozcKeyFile.swift"]
 
 let package = Package(
     name: "LinuxTests",
@@ -69,6 +69,7 @@ let package = Package(
             "FieldKindTests.swift",
             "HalfWidthKatakanaConversionTests.swift",
             "InputRecorderTests.swift",
+            "KeyFontLoadingTests.swift",
             "KeyTouchAdoptionTests.swift",
             "KeyboardLifecycleTests.swift",
             "KeyboardStateTests.swift",

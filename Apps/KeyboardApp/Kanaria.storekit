@@ -58,6 +58,21 @@
     {
       "displayPrice" : "300",
       "familyShareable" : false,
+      "internalID" : "4B414E07",
+      "localizations" : [
+        {
+          "description" : "キーの文字をドットや油性マジックなど6種類に変えられます",
+          "displayName" : "デザインフォント",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.display",
+      "referenceName" : "Display fonts",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "300",
+      "familyShareable" : false,
       "internalID" : "4B414E04",
       "localizations" : [
         {

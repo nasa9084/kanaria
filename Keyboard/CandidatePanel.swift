@@ -5,6 +5,7 @@ import SwiftUI
 struct CandidatePanel: View {
     @ObservedObject var state: KeyboardState
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.candidateFont) private var candidateFont
     @Environment(\.keyboardAccent) private var accent
     /// True while a finger is touching the close button
     @State private var isClosePressed = false
@@ -26,7 +27,7 @@ struct CandidatePanel: View {
                                 let isSelected = state.selectedCandidate == index
                                 HStack(spacing: 4) {
                                     Text(candidate.text)
-                                        .font(.system(size: 20))
+                                        .font(candidateFont, size: 20)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.6)
                                     if FullWidthMark.needsMark(candidate.text) {
@@ -65,12 +66,12 @@ struct CandidatePanel: View {
         HStack(spacing: 0) {
             let rest = String(state.composingText.dropFirst(state.targetText.count))
             (Text(state.targetText).foregroundStyle(metrics.accentTextColor) + Text(rest).foregroundStyle(metrics.backgroundTextColor))
-                .font(.system(size: 18))
+                .font(candidateFont, size: 18)
                 .lineLimit(1)
                 .background(alignment: .leading) {
                     // Only the range part gets a background
                     Text(state.targetText)
-                        .font(.system(size: 18))
+                        .font(candidateFont, size: 18)
                         .foregroundStyle(.clear)
                         .background(accent)
                 }

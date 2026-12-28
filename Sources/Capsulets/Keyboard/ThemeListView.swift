@@ -1,12 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// The row in the settings that opens the themes
+/// The rows in the settings that open the themes and the fonts
 struct ThemeSection: View {
     var body: some View {
         Section {
             NavigationLink("着せ替え") { ThemeListView() }
                 .accessibilityIdentifier("themes")
+            NavigationLink("キーボードのフォント") { KeyFontListView() }
+                .accessibilityIdentifier("key-fonts")
         }
     }
 }
@@ -264,6 +266,8 @@ struct ThemePreviewWithModes: View {
     /// Used with the standard colors (theme: nil)
     var accentHex = KeyboardSettings.accentColor
     @Binding var previewsDark: Bool?
+    var font = KeyboardSettings.activeKeyFont
+    var usesFontOnCandidates = KeyboardSettings.keyFontOnCandidates
     @Environment(\.colorScheme) private var colorScheme
     @State private var photo: UIImage?
 
@@ -271,7 +275,8 @@ struct ThemePreviewWithModes: View {
         VStack(spacing: 10) {
             ThemePreview(
                 theme: theme, isDark: previewsDark ?? (colorScheme == .dark), style: KeyboardSettings.keyStyle,
-                accentHex: accentHex, photo: photo
+                accentHex: accentHex, photo: photo,
+                font: font, candidateFont: usesFontOnCandidates ? font : .standard
             )
             Picker("見本の表示", selection: Binding(get: { previewsDark ?? (colorScheme == .dark) }, set: { previewsDark = $0 })) {
                 Text("ライト").tag(false)

@@ -7,7 +7,7 @@ options:
     iOS: "17.0"
 settings:
   base:
-    MARKETING_VERSION: "1.6"
+    MARKETING_VERSION: "1.7"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
     SWIFT_VERSION: "5.0"
@@ -51,8 +51,11 @@ targetTemplates:
     sources:
       - path: Apps/KeyboardApp/PrivacyInfo.xcprivacy
         buildPhase: resources
-      # LINE Seed JP (SIL OFL 1.1) for the app's screens, with its license text. Not in the keyboard extension
+      # LINE Seed JP (SIL OFL 1.1) for the app's screens, and to choose for the keyboard, with its license text
       - path: Resources/Fonts
+        buildPhase: resources
+      # The other fonts to choose for the keyboard (.github/scripts/fetch-fonts.sh). The keyboard reads them from the app
+      - path: Vendor/Fonts
         buildPhase: resources
       # What changed in each version, shown in the app
       - path: CHANGELOG.md
@@ -219,6 +222,10 @@ targets:
       - Dev/Keyboard
       - Dev/Shared
       - Tests/KeyboardTestHost
+      - path: Resources/Fonts
+        buildPhase: resources
+      - path: Vendor/Fonts
+        buildPhase: resources
       - path: Resources/Zenzai
         optional: true
         buildPhase: resources

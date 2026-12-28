@@ -51,6 +51,8 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.leavesOneTimeCodeFields = false
         KeyboardSettings.quickTapTime = QuickTap.defaultTime
         KeyboardSettings.keyStyle = .standard
+        KeyboardSettings.chosenKeyFont = .standard
+        KeyboardSettings.keyFontOnCandidates = true
         KeyboardSettings.symbolLayout = SymbolLayout()
         KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
         SnippetStore.save([])
@@ -101,6 +103,22 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.keyStyle = .standard
         read.apply()
         XCTAssertEqual(KeyboardSettings.keyStyle, .outline)
+    }
+
+    func testKeyFontIsCarriedOnlyWhenNotStandard() throws {
+        let unchanged = try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings
+        XCTAssertNil(unchanged.keyFont)
+        XCTAssertNil(unchanged.keyFontOnCandidates)
+        KeyboardSettings.chosenKeyFont = try XCTUnwrap(KeyFont(id: "mincho"))
+        KeyboardSettings.keyFontOnCandidates = false
+        var read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
+        tearDown()
+        read.apply()
+        XCTAssertEqual(KeyboardSettings.chosenKeyFont.id, "mincho")
+        XCTAssertFalse(KeyboardSettings.keyFontOnCandidates)
+        // One of a newer version
+        read.settings.keyFont = "unknown"
+        XCTAssertNil(try KeyboardBackup.decode(read.fileData()).settings.keyFont)
     }
 
     func testSymbolLayoutIsCarriedOnlyWhenChanged() throws {

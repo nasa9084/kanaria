@@ -9,6 +9,8 @@ struct ThemePreview: View {
     let style: KeyboardSettings.KeyStyle
     let accentHex: String
     var photo: UIImage?
+    var font = KeyFont.standard
+    var candidateFont = KeyFont.standard
 
     private static let rows = [
         ["閉じる", "あ", "か", "さ", "削除"], ["←", "た", "な", "は", "→"],
@@ -25,7 +27,7 @@ struct ThemePreview: View {
                 Text("きょうは")
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 15))
+            .font(candidateFont, size: 15)
             .foregroundStyle(Color(hex: backgroundText(colors)))
             .padding(.horizontal, 10)
             .frame(height: 30)
@@ -91,10 +93,10 @@ struct ThemePreview: View {
                     case "閉じる": Image(systemName: "keyboard.chevron.compact.down")
                     case "削除": Image(systemName: "delete.left")
                     case "": Image(systemName: "globe")
-                    default: Text(label)
+                    default: Text(label).font(font, size: isFunction ? 12 : 17)
                     }
                 }
-                .font(.system(size: isFunction ? 12 : 17))
+                .font(.system(size: 12))
                 .foregroundStyle(Color(hex: text))
             }
             .frame(height: 36)

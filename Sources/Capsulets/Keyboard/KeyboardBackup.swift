@@ -61,6 +61,9 @@ struct KeyboardBackup: Codable, Equatable {
         var leavesOneTimeCodeFields: Bool? = nil
         /// How the keys look, only when not standard (older files do not have it)
         var keyStyle: String? = nil
+        /// The font of the keys, only when not standard, and false when it is not for the candidates (older files do not have them)
+        var keyFont: String? = nil
+        var keyFontOnCandidates: Bool? = nil
         /// The changed keys of the QWERTY numbers/symbols pages (SymbolLayout.changes), only when any (older files do not have it)
         var symbolLayout: [String: [String]]? = nil
         /// The changed symbols of the flick keyboard and the QWERTY letter keys (FlickSymbols.changes), only when any (older files do not have it)
@@ -167,6 +170,8 @@ struct KeyboardBackup: Codable, Equatable {
                 halfWidthKatakana: KeyboardSettings.halfWidthKatakana ? nil : false,
                 leavesOneTimeCodeFields: KeyboardSettings.leavesOneTimeCodeFields ? true : nil,
                 keyStyle: KeyboardSettings.keyStyle == .standard ? nil : KeyboardSettings.keyStyle.rawValue,
+                keyFont: KeyboardSettings.chosenKeyFont == .standard ? nil : KeyboardSettings.chosenKeyFont.id,
+                keyFontOnCandidates: KeyboardSettings.keyFontOnCandidates ? nil : false,
                 symbolLayout: KeyboardSettings.symbolLayout.changes.isEmpty ? nil : KeyboardSettings.symbolLayout.changes,
                 flickSymbols: KeyboardSettings.flickSymbols.changes.isEmpty ? nil : KeyboardSettings.flickSymbols.changes,
                 flickSymbolHints: KeyboardSettings.flickSymbolHints ? true : nil,
@@ -235,6 +240,7 @@ struct KeyboardBackup: Codable, Equatable {
         if let style = backup.settings.keyStyle, KeyboardSettings.KeyStyle(rawValue: style) == nil {
             backup.settings.keyStyle = nil
         }
+        backup.settings.keyFont = backup.settings.keyFont.flatMap(KeyFont.init(id:))?.id
         if let distance = backup.settings.deleteFlickDistance,
            !FlickSensitivity.isValid(distance, for: FlickSensitivity.deleteKeyID) {
             backup.settings.deleteFlickDistance = nil
@@ -386,6 +392,12 @@ struct KeyboardBackup: Codable, Equatable {
         }
         if let style = settings.keyStyle.flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) {
             KeyboardSettings.keyStyle = style
+        }
+        if let font = settings.keyFont.flatMap(KeyFont.init(id:)) {
+            KeyboardSettings.chosenKeyFont = font
+        }
+        if let onCandidates = settings.keyFontOnCandidates {
+            KeyboardSettings.keyFontOnCandidates = onCandidates
         }
         if let changes = settings.symbolLayout {
             KeyboardSettings.symbolLayout = SymbolLayout(changes: changes)
