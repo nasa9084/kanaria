@@ -3,20 +3,20 @@ import SwiftUI
 import UIKit
 
 extension KeyFont {
-    /// The font in this size. The system font if it cannot be loaded
+    /// The font for text of this size (larger by `scale`). The system font if it cannot be loaded
     func uiFont(size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
         let isBold = weight.rawValue >= UIFont.Weight.semibold.rawValue
         guard let name = isBold ? boldPostScriptName ?? postScriptName : postScriptName,
-              KeyFontLoader.load(name, isBundled: isBundled), let font = UIFont(name: name, size: size)
+              KeyFontLoader.load(name, isBundled: isBundled), let font = UIFont(name: name, size: size * scale)
         else { return .systemFont(ofSize: size, weight: weight) }
         // A character the font does not have comes from the Japanese system font, not from one for another language
         let fallback = UIFontDescriptor(fontAttributes: [.name: "HiraginoSans-W3"])
-        return UIFont(descriptor: font.fontDescriptor.addingAttributes([.cascadeList: [fallback]]), size: size)
+        return UIFont(descriptor: font.fontDescriptor.addingAttributes([.cascadeList: [fallback]]), size: size * scale)
     }
 
-    /// How far to move text up, as part of the font's size, so that the characters come to the middle of their line.
+    /// How far to move text up, as part of the text's size, so that the characters come to the middle of their line.
     /// Many of the fonts leave more room above than below, and would sit low on the keys
-    var rise: CGFloat { KeyFontLoader.rise(of: self) }
+    var rise: CGFloat { KeyFontLoader.rise(of: self) * scale }
 }
 
 /// Makes the fonts in the app usable in this process. Only a font that is used is opened, and iOS reads it from the file as needed

@@ -12,6 +12,8 @@ struct KeyFont: Hashable, Identifiable {
     var boldPostScriptName: String?
     /// The fonts are in the app, not in the keyboard, under their PostScript names. False for the ones that come with iOS
     var isBundled = false
+    /// How much larger to draw it than the other fonts, for one whose characters are small for its size
+    var scale = 1.0
     /// What has to be bought to use it on the keyboard (nil: free)
     var feature: PaidFeature?
 
@@ -21,7 +23,7 @@ struct KeyFont: Hashable, Identifiable {
         standard,
         KeyFont(id: "lineSeed", title: "LINE Seed", postScriptName: "LINESeedJP-Regular", boldPostScriptName: "LINESeedJP-Bold", isBundled: true),
         KeyFont(id: "mincho", title: "明朝", postScriptName: "HiraMinProN-W3", boldPostScriptName: "HiraMinProN-W6"),
-        KeyFont(id: "yujiBoku", title: "手書き", postScriptName: "YujiBoku-Regular", isBundled: true),
+        KeyFont(id: "yujiBoku", title: "手書き", postScriptName: "YujiBoku-Regular", isBundled: true, scale: 1.15),
     ]
 
     /// Each sold on its own
@@ -38,13 +40,14 @@ struct KeyFont: Hashable, Identifiable {
 
     init(
         id: String, title: String, postScriptName: String? = nil, boldPostScriptName: String? = nil,
-        isBundled: Bool = false, feature: PaidFeature? = nil
+        isBundled: Bool = false, scale: Double = 1, feature: PaidFeature? = nil
     ) {
         self.id = id
         self.title = title
         self.postScriptName = postScriptName
         self.boldPostScriptName = boldPostScriptName
         self.isBundled = isBundled
+        self.scale = scale
         self.feature = feature
     }
 
