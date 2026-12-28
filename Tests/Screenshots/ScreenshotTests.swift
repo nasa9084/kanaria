@@ -47,6 +47,16 @@ final class ScreenshotTests: XCTestCase {
         takeWidthScreenshot(host: host, name: "outer-flick", ["LAYOUT": "flick", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "flick-あ")
         takeWidthScreenshot(host: host, name: "outer-qwerty", ["LAYOUT": "qwerty", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "key-q")
 
+        // Japanese on QWERTY (Kanaria Dev), on a phone and on both sides and the whole width of a wide screen
+        let romaji = ["LAYOUT": "qwerty", "ROMAJI": "1"]
+        takeWidthScreenshot(host: host, name: "romaji-qwerty", romaji, typing: ["k", "a", "n", "j", "i", "h", "e", "n", "k", "a", "n"], waitFor: "key-q")
+        for alignment in ["both", "stretch"] {
+            takeWidthScreenshot(
+                host: host, name: "romaji-\(alignment)-qwerty", romaji.merging(["WIDE_ALIGNMENT": alignment, "HOST_WIDTH": "790"]) { $1 },
+                typing: ["k", "a"], waitFor: "key-q"
+            )
+        }
+
         // The snippet list with an open category (for checking)
         takeSnippetMenuScreenshot(host: host)
 
@@ -333,11 +343,16 @@ final class ScreenshotTests: XCTestCase {
         takeWidthScreenshot(host: host, name: "both-\(layout)", ["LAYOUT": layout, "WIDE_ALIGNMENT": "both", "HOST_WIDTH": "790"], waitFor: key)
     }
 
-    private func takeWidthScreenshot(host: XCUIApplication, name: String, _ settings: [String: String], waitFor key: String) {
+    private func takeWidthScreenshot(host: XCUIApplication, name: String, _ settings: [String: String], typing letters: [String] = [], waitFor key: String) {
         host.launchEnvironment = settings.merging(["SCREENSHOT": "1"]) { $1 }
         host.launch()
         XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "\(name) のキーボードが出ない")
-        element(key, in: host).tap()
+        if letters.isEmpty {
+            element(key, in: host).tap()
+        }
+        for letter in letters {
+            element("key-\(letter)", in: host).tap()
+        }
         sleep(2)
         snapshot(name)
         host.terminate()

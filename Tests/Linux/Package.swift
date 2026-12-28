@@ -9,7 +9,7 @@ let sharedExcludes = ["Shared/Keyboard/KeyboardSettings+SwiftUI.swift", "Shared/
 
 let package = Package(
     name: "LinuxTests",
-    dependencies: [.package(path: "../../Packages/Conversion")],
+    dependencies: [.package(path: "../../Packages/Conversion"), .package(path: "../../Packages/Romaji")],
     targets: [
         .target(
             name: "AppTestHost",
@@ -32,11 +32,13 @@ let package = Package(
         ),
         .target(
             name: "KeyboardTestHost",
-            dependencies: ["Conversion"],
+            dependencies: ["Conversion", "Romaji"],
             exclude: sharedExcludes,
             sources: [
                 "Shims.swift",
                 "Shared",
+                "Dev/Keyboard/RomajiLetterInput.swift",
+                "Dev/Shared/RomajiSetting.swift",
                 "Dev/Keyboard/ConversionTimes.swift",
                 "Keyboard/CandidateTouch.swift",
                 "Keyboard/ExternalTextChange.swift",
@@ -44,6 +46,7 @@ let package = Package(
                 "Keyboard/FullWidthMark.swift",
                 "Keyboard/HalfWidthKatakana.swift",
                 "Keyboard/KeyTouchLink.swift",
+                "Keyboard/LetterInput.swift",
                 "Keyboard/OneTimeCodeSwitch.swift",
                 "Keyboard/RecentCommit.swift",
             ]
@@ -70,6 +73,7 @@ let package = Package(
             "LearningTransferTests.swift",
             "MozcEngineTests.swift",
             "NextKeyboardTests.swift",
+            "RomajiKeyboardTests.swift",
             "SuppressedWordsTests.swift",
             "SyntaxKeyTests.swift",
             "SyrinxEngineTests.swift",

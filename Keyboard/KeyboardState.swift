@@ -53,6 +53,8 @@ final class KeyboardState: ObservableObject {
             tab = .english
         }
         snippetMenu.keyboardHeight = keyboardHeight
+        letterInput = Self.makeLetterInput?()
+        startInJapanese()
     }
 
     deinit {
@@ -258,6 +260,40 @@ final class KeyboardState: ObservableObject {
     /// The text before the composing text, as given to the engine
     private var leftContext = ""
 
+    /// Makes what turns the letters of QWERTY into Japanese; without it, QWERTY has no Japanese (only in Kanaria Dev and tests)
+    static var makeLetterInput: (() -> (any LetterInput)?)?
+    private var letterInput: (any LetterInput)?
+
+    /// Read the app's setting again (not in the middle of typing)
+    private func reloadLetterInput() {
+        guard !isComposing else { return }
+        let hadLetterInput = letterInput != nil
+        letterInput = Self.makeLetterInput?()
+        guard hadLetterInput != (letterInput != nil), layout == .qwerty, tab == .kana || tab == .english && fieldKind != .ascii else { return }
+        setLayout(layout, tab: startingTab(of: layout))
+    }
+
+    /// On QWERTY, go from the English it starts with to Japanese, if it has that
+    private func startInJapanese() {
+        guard layout == .qwerty, tab == .english, letterInput != nil else { return }
+        setLayout(layout, tab: .kana)
+    }
+
+    /// Japanese, if the layout has it
+    private func startingTab(of layout: Layout) -> Tab {
+        layout == .flick || letterInput != nil ? .kana : .english
+    }
+
+    /// A letter to make Japanese of
+    private func inputLetter(_ letter: Character) {
+        playSound(.input)
+        resetCompletion()
+        reconcileCompositionWithField()
+        noteCompositionStart()
+        letterInput?.insert(letter, into: &composing)
+        refresh()
+    }
+
     /// Hears what is committed and deleted (only in Kanaria Dev and tests)
     static var conversionObserver: (any ConversionObserver)?
     /// For the observer: the number of the composition, and the text before it. The text is read before anything is
@@ -400,6 +436,7 @@ final class KeyboardState: ObservableObject {
         if qwertyWidth != qwertyOuterWidth {
             qwertyOuterWidth = qwertyWidth
         }
+        reloadLetterInput()
         emojiAliases = EmojiAliasStore.load()
         let dictionary = UserDictionaryStore.load()
         let engine = KeyboardSettings.conversionEngine
@@ -592,6 +629,7 @@ final class KeyboardState: ObservableObject {
         resetCompletion()
         reconcileCompositionWithField()
         noteCompositionStart()
+        letterInput?.finish(in: &composing)
         composing.insert(text)
         refresh()
     }
@@ -786,12 +824,12 @@ final class KeyboardState: ObservableObject {
     }
 
     /// The next tab when the switch key is pressed.
-    /// Flick goes Japanese → English → Numbers → Japanese; QWERTY has no Japanese, so it is English ⇄ Numbers
+    /// Japanese → English → Numbers → Japanese, or English ⇄ Numbers on QWERTY without Japanese
     var nextTab: Tab {
         switch tab {
         case .kana: .english
         case .english: .number
-        case .number: layout == .flick ? .kana : .english
+        case .number: startingTab(of: layout)
         }
     }
 
@@ -850,6 +888,7 @@ final class KeyboardState: ObservableObject {
             guard previous != nil else { return }
             setLayout(saved, tab: saved == .flick ? .kana : .english)
         }
+        if kind == .any { startInJapanese() }
         KeyboardLog.add("入力欄に合わせて切り替え（\(layout == .flick ? "フリック" : "QWERTY")、\(tab)）")
     }
 
@@ -885,8 +924,7 @@ final class KeyboardState: ObservableObject {
         }
         let height = keyboardHeight
         layout = layout == .flick ? .qwerty : .flick
-        // QWERTY starts with English, flick starts with Japanese
-        tab = layout == .flick ? .kana : .english
+        tab = startingTab(of: layout)
         shift = .off
         symbolPage = 0
         UserDefaults.standard.set(layout.rawValue, forKey: Self.layoutKey)
@@ -917,9 +955,16 @@ final class KeyboardState: ObservableObject {
 
     // MARK: - QWERTY
 
-    /// QWERTY letter keys. Enter the typed character as is
+    /// QWERTY letter keys. Enter the typed character as is, or make Japanese of it
     func inputQwerty(_ key: String) {
         let text = shift == .off ? key : key.uppercased()
+        if tab == .kana, letterInput != nil, text.count == 1, let letter = text.first, letter.isASCII, letter.isLetter {
+            inputLetter(letter)
+            if shift == .once {
+                shift = .off
+            }
+            return
+        }
         let word = englishWord
         // If punctuation is typed right after a space inserted by completion, remove the space (do not produce "word .")
         if didInsertSpaceAfterCompletion, ".,?!:;".contains(key), textBeforeCursorEnds(with: " ") {
@@ -1136,7 +1181,11 @@ final class KeyboardState: ObservableObject {
             }
             return
         }
-        composing.deleteBackward()
+        if letterInput != nil {
+            letterInput?.deleteBackward(in: &composing)
+        } else {
+            composing.deleteBackward()
+        }
         if composing.isEmpty {
             showMarkedText("")
             proxy?.unmarkText()
@@ -1214,6 +1263,9 @@ final class KeyboardState: ObservableObject {
         playSound(.function)
         resetCompletion()
         if isComposing {
+            if letterInput?.finish(in: &composing) == true {
+                refresh()
+            }
             // Show the candidates for the current text before opening the list. Arriving while the list is open
             // would select the first one already, and selecting the next would then skip it
             waitForCandidates()
@@ -1278,6 +1330,9 @@ final class KeyboardState: ObservableObject {
             proxy?.adjustTextPosition(byCharacterOffset: offset)
             return
         }
+        if letterInput?.finish(in: &composing) == true {
+            refresh()
+        }
         let moved = composing.moveCursor(by: offset)
         if composing.isAtStart {
             // Do not shrink until the range becomes empty
@@ -1330,6 +1385,10 @@ final class KeyboardState: ObservableObject {
                 KeyboardLog.add(.candidateBar, "候補のタップを無視（入力が変わって、その候補がなくなった）")
                 return
             }
+        }
+        if candidate.coveredCount >= composing.cursor {
+            // The "n" at the end was read as "ん"
+            letterInput?.finish(in: &composing)
         }
         commitMarkedText(as: candidate.text)
         notifyCommit(of: candidate.text, chosen: index)
@@ -1408,6 +1467,8 @@ final class KeyboardState: ObservableObject {
         guard let position = ComposingCursor.tappedPosition(
             in: composing.text, before: before, after: after, current: current
         ) else { return }
+        // As long as before ("n" becomes "ん"), so the position stays right
+        letterInput?.finish(in: &composing)
         guard composing.moveCursor(by: position - current) != 0 else { return }
         KeyboardLog.add("入力中の文字の中をタップされたので、カーソルを合わせた（\(current)文字目 → \(position)文字目）")
         refresh()
@@ -1477,6 +1538,7 @@ final class KeyboardState: ObservableObject {
     /// Commit as hiragana without converting
     func commitAsIs() {
         guard isComposing else { return }
+        letterInput?.finish(in: &composing)
         commitMarkedText(as: composing.text)
         notifyCommit(of: composing.text, chosen: nil)
         recentCommit = RecentCommit(text: composing.text)
@@ -1496,6 +1558,7 @@ final class KeyboardState: ObservableObject {
     private func finishComposition() {
         cancelCandidateRequests()
         composing = ComposingBuffer()
+        letterInput?.reset()
         candidates = []
         isComposing = false
         isCandidatePanelOpen = false
@@ -1547,6 +1610,18 @@ final class KeyboardState: ObservableObject {
     /// Ask the conversion engine for candidates. The keys stay responsive while it works: the result is shown when it
     /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
     private func requestCandidates(for request: ConversionRequest) {
+        var request = request
+        if let (reading, allowsPrediction) = letterInput?.reading(of: composing) {
+            guard !reading.isEmpty else {
+                // Only the first letters of a kana: nothing to convert yet
+                cancelCandidateRequests()
+                candidates = []
+                candidatesEngine = nil
+                return
+            }
+            request.reading = reading
+            request.allowsPrediction = request.allowsPrediction && allowsPrediction
+        }
         requestedGeneration += 1
         let generation = requestedGeneration
         candidateRequests.request(generation)

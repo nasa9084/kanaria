@@ -1,3 +1,4 @@
+import Romaji
 import Testing
 
 @testable import Composition

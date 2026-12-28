@@ -32,6 +32,9 @@ packages:
   # What the keyboard and the conversion engines share, whichever engine is used (also the user dictionary's words, for the app)
   Conversion:
     path: Packages/Conversion
+  # Letters into kana, shared with the Mac (Mac/). On the iPhone only in Kanaria Dev for now
+  Romaji:
+    path: Packages/Romaji
   # Zenzai for the engines without their own (Mozc): zenz with a llama.cpp apart from azooKey's (zenz/)
   Zenz:
     path: Packages/Zenz
@@ -189,6 +192,8 @@ targets:
     sources:
       - Dev/Keyboard
       - Dev/Shared
+    dependencies:
+      - package: Romaji
     info:
       path: Apps/KanariaDevExtension/Info.plist
       properties:
@@ -226,6 +231,7 @@ targets:
         product: KanaKanjiConverterModuleWithDefaultDictionary
       - package: Conversion
       - package: Zenz
+      - package: Romaji
       - package: Syrinx
       - framework: Vendor/Mozc/KanariaMozc.xcframework
         embed: false

@@ -31,11 +31,12 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
   - エンジンを足すときは、`ConversionEngines.swift`に設定画面へ出す内容（`EngineDescriptor`）、`Keyboard/EngineFactory.swift`に作り方（`EngineFactory`）を足す。`KeyboardState`と設定画面は変えなくてよい
   - はじめの変換エンジンは、1.5以降に使い始めた人はSyrinx、それより前から使っていて選んだことがない人はazooKey。見分け方は`Shared/Keyboard/DefaultEngine.swift`
   - Syrinxを更新するときは、`project.yml`の`revision`と`.github/scripts/fetch-syrinx-dictionary.sh`の辞書をそろえて変える（辞書の形式の版が合わないと読めず、azooKeyで動く）
+- `Packages/Romaji/` — ローマ字からかなへの変換。Mac版と、Kanaria DevのQWERTYで使う
 - `Packages/Zenz/` — `zenz/`をSwiftから使うパッケージ。変換エンジンには依存しない
 - `Shared/` — アプリと拡張機能で共有するコード（`AppGroup.swift`、`Shared/Keyboard/` の設定・定型文・ユーザー辞書・ログ）
 - `Sources/Capsulets/Keyboard/` — アプリの画面、`Sources/Capsulets/Common/` — 書き出し・読み込みのファイル、`Sources/Capsulets/Purchase/` — アプリ内課金。フォルダ名は分ける前（Capsulets）のまま
 - `Dev/`・`Apps/KanariaDev/` — 開発版の別アプリ「Kanaria Dev」だけに入るコード（`docs/kanaria-dev.md`）
-- `Mac/` — Mac版（IME、`Mac/README.md`）。`Packages/Conversion`のほかは、iOS版とコードを共有しない
+- `Mac/` — Mac版（IME、`Mac/README.md`）。`Packages/Conversion`と`Packages/Romaji`のほかは、iOS版とコードを共有しない
 - `Tests/` — テスト（`docs/testing.md`）
 - `docs/keyboard-guide.md` — 使い方の文（画面から外したものを含む）、`docs/keyboard-notes.md` — キーボードの覚え書き、`docs/distribution.md` — 自分でビルドして TestFlight・App Store に出す手順
 - `CHANGELOG.md` — バージョンごとの更新内容。アプリの「更新履歴」の画面にそのまま出る（書き方は `docs/distribution.md`）

@@ -51,7 +51,11 @@ struct KeyboardGuideView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var learningResetStatus = LearningReset.status(requested: LearningReset.requestedAt, done: LearningReset.doneAt)
 
-    init(deviceModel: String = DeviceModel.identifier) {
+    /// Settings only Kanaria Dev has
+    private let addedSection: AnyView?
+
+    init(deviceModel: String = DeviceModel.identifier, addedSection: AnyView? = nil) {
+        self.addedSection = addedSection
         showsFoldingScreens = DeviceModel.mayFold(deviceModel)
     }
 
@@ -141,6 +145,7 @@ struct KeyboardGuideView: View {
                 .onChange(of: qwertyFlickUppercase) { _, isOn in
                     KeyboardSettings.qwertyFlickUppercase = isOn
                 }
+                addedSection
                 FunctionKeyLayoutSection(layout: $functionKeyLayout)
                 SymbolLayoutSection(changeCount: $symbolChangeCount)
                 FlickSymbolsSection(changeCount: $flickSymbolChangeCount, showsHints: $flickSymbolHints)
