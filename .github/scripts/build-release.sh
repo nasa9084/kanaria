@@ -74,7 +74,7 @@ check_app() {
     [ -f "$P/$APP/$file" ] || { echo "::error::KeyboardApp.app に $file がない"; fail=1; }
   done
   # The fonts to choose for the keyboard, each with its license text (KeyFont). The keyboard falls back to the system font
-  for name in DotGothic16-Regular DelaGothicOne-Regular YuseiMagic-Regular HachiMaruPop-Regular ReggaeOne-Regular Stick-Regular; do
+  for name in YujiBoku-Regular DotGothic16-Regular DelaGothicOne-Regular YuseiMagic-Regular HachiMaruPop-Regular ReggaeOne-Regular Stick-Regular; do
     for file in "$name.ttf" "${name%-*}-OFL.txt"; do
       [ -f "$P/$APP/$file" ] || { echo "::error::KeyboardApp.app に $file がない"; fail=1; }
     done

@@ -1468,6 +1468,13 @@ support library is itself covered by the above license.
             licenseText: "© LY Corporation\n" + openFontLicense
         ),
         OpenSourceComponent(
+            name: "Yuji Boku",
+            url: "https://github.com/Kinutafontfactory/Yuji",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)\n" + openFontLicense
+        ),
+        OpenSourceComponent(
             name: "DotGothic16",
             url: "https://github.com/fontworks-fonts/DotGothic16",
             purpose: "キーボードの文字（フォント）",

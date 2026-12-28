@@ -17,6 +17,8 @@ fetch() { # path in google/fonts, file name here, SHA-256
   mv "$file.download" "$file"
 }
 
+fetch yujiboku/YujiBoku-Regular.ttf YujiBoku-Regular.ttf 94fda16384f3bdac24376a000c57e99abfa314961bd89ef27badfb7410322003
+fetch yujiboku/OFL.txt YujiBoku-OFL.txt ef7c85c72ae94381c8bc4832ae4e6fbabdeafa2bb8a31313cd75dce95a690256
 fetch dotgothic16/DotGothic16-Regular.ttf DotGothic16-Regular.ttf 3ad9af88726d42b40f7f365f0dcac785af73cf20ea6f1d5b44e57cc21150b8f1
 fetch dotgothic16/OFL.txt DotGothic16-OFL.txt b6630c61ea078cacd7fabe37d14ffe557a0b45b06683374a9aa9e24262993e33
 fetch delagothicone/DelaGothicOne-Regular.ttf DelaGothicOne-Regular.ttf 4ff87a0965f1b0505e5a2c58424bc6ad3cff27e56a82f21c2fc9d6b0e3857ee2

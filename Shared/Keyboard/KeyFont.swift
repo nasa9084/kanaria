@@ -21,6 +21,7 @@ struct KeyFont: Hashable, Identifiable {
         standard,
         KeyFont(id: "lineSeed", title: "LINE Seed", postScriptName: "LINESeedJP-Regular", boldPostScriptName: "LINESeedJP-Bold", isBundled: true),
         KeyFont(id: "mincho", title: "明朝", postScriptName: "HiraMinProN-W3", boldPostScriptName: "HiraMinProN-W6"),
+        KeyFont(id: "yujiBoku", title: "手書き", postScriptName: "YujiBoku-Regular", isBundled: true),
     ]
 
     /// Each sold on its own
