@@ -59,6 +59,8 @@ let package = Package(
             "CandidateStripPixelTests.swift",
             "CompletionInProgressTests.swift",
             "ConversionEngineTests.swift",
+            "ConversionExampleTests.swift",
+            "ConversionExamples.swift",
             "ConversionTests.swift",
             "DeleteAndClipboardTests.swift",
             "EmojiAliasInputTests.swift",
