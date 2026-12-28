@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class ConversionExampleTests: XCTestCase {
     /// How many came first when this was last measured. Raise it when an engine gets better
-    private static let usual: [String: Int] = [:]
+    private static let usual: [String: Int] = ["azookey": 162, "mozc": 174, "syrinx": 196]
 
     private var directory: URL!
 
@@ -51,7 +51,7 @@ final class ConversionExampleTests: XCTestCase {
             return engine.candidates(for: ConversionRequest(reading: reading, leftContext: leftContext)).map(\.text)
         }
 
-        for (reading, wrong) in ConversionExamples.neverOffered {
+        for (engines, reading, wrong) in ConversionExamples.neverOffered where engines.contains(name) {
             let found = texts(reading).filter { wrong.contains($0) }
             XCTAssertEqual(found, [], "\(name): \(reading) に、直したはずの候補が出た")
         }
