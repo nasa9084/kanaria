@@ -294,7 +294,13 @@ run_ui_group() {
 }
 
 status=0
-if [ ${#unit[@]} -gt 0 ]; then run_group unit-tests "${unit[@]}" || status=1; fi
+if [ ${#unit[@]} -gt 0 ]; then
+  run_group unit-tests "${unit[@]}" || status=1
+  # How many of the example sentences each engine gets right (ConversionExampleTests). The misses are in the log
+  { grep -ohE "CONVERSION-EXAMPLES .*" build/unit-tests.log || true; } | while IFS= read -r line; do
+    summary "- 変換の例文、${line#CONVERSION-EXAMPLES }"
+  done
+fi
 # Run each UI test suite in its own xcodebuild (so a simulator problem in one suite does not carry over to the next)
 for suite in ${ui[@]+"${ui[@]}"}; do
   # Terminate the app from the previous suite

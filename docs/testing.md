@@ -122,6 +122,8 @@ gh workflow run test.yml --ref <ブランチ> -f suites="unit keyboard-ui"
   - キーには `accessibilityIdentifier` が付いている（`flick-<中央の文字>`、`key-<文字>`、`delete`、`globe`、`candidate-<番号>` など）
   - 起動時の状態は環境変数で渡す（`KeyboardUITestCase.launch` の `before` / `settings`、`AppUITestCase.launch`）
   - 決まった時間待つのではなく、表示が変わるのを待つ（`waitForCommitted` など）
+- 変換の不具合を直したら、`ConversionExamples.swift` の「出てはいけない候補」か「1番目に出る語」に足す。すべてのエンジンで毎回確かめる。
+  ふだんの文の例文（約200件）は、1番目が正解だった件数をジョブのサマリーに出すだけで、下がっても失敗にはしない。例文は公開されるので、実際に打った文は入れない
 - 新しいテストのクラスは、既存のスイートに自動で入る（`unit` はターゲットごと、UI はターゲットごと）。PR で毎回動かしたいものだけ `*SmokeUITests` に入れる。smoke は数を増やさない
 - 新しいファイルは `project.yml` のフォルダに置けば、そのターゲットに入る
 - 製品のコードにテスト用のしかけを足すときは、`KeyboardState.proxyOverride` のように、テストが設定しない限り何も変わらない形にする
