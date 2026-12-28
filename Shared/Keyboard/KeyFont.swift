@@ -20,8 +20,6 @@ struct KeyFont: Hashable, Identifiable {
     static let free = [
         standard,
         KeyFont(id: "lineSeed", title: "LINE Seed", postScriptName: "LINESeedJP-Regular", boldPostScriptName: "LINESeedJP-Bold", isBundled: true),
-        // Heavy, because at the size of the keys a regular rounded one cannot be told from the standard font
-        KeyFont(id: "maruGothic", title: "丸ゴシック", postScriptName: "ZenMaruGothic-Black", isBundled: true),
         KeyFont(id: "mincho", title: "明朝", postScriptName: "HiraMinProN-W3", boldPostScriptName: "HiraMinProN-W6"),
     ]
 

@@ -95,7 +95,7 @@ final class ScreenshotTests: XCTestCase {
 
     /// The keyboards in each font of the keys, and the screen to choose it, also used for its review in App Store Connect
     private func takeKeyFontScreenshots(host: XCUIApplication) {
-        for id in ["lineSeed", "maruGothic", "mincho", "dot", "dela", "marker", "hachimaru", "reggae", "stick"] {
+        for id in ["lineSeed", "mincho", "dot", "dela", "marker", "hachimaru", "reggae", "stick"] {
             takeKeyboardScreenshots(host: host, style: "standard", font: id)
         }
         // With another look of the keys and with themes
