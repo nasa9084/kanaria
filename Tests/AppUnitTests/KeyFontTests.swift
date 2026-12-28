@@ -28,8 +28,16 @@ final class KeyFontTests: XCTestCase {
         let font = try XCTUnwrap(KeyFont(id: "dot"))
         KeyboardSettings.chosenKeyFont = font
         XCTAssertEqual(KeyboardSettings.activeKeyFont, .standard)
-        PaidFeatures.unlocked = [.displayFonts]
+        PaidFeatures.unlocked = [.stickFont]
+        XCTAssertEqual(KeyboardSettings.activeKeyFont, .standard)
+        PaidFeatures.unlocked = [.dotFont]
         XCTAssertEqual(KeyboardSettings.activeKeyFont, font)
+    }
+
+    /// Buying one must not unlock another
+    func testEveryDisplayFontIsBoughtOnItsOwn() {
+        XCTAssertEqual(Set(KeyFont.display.compactMap(\.feature)).count, KeyFont.display.count)
+        XCTAssertTrue(KeyFont.free.allSatisfy { $0.feature == nil })
     }
 
     func testCandidatesCanKeepTheSystemFont() throws {

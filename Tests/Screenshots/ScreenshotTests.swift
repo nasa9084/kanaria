@@ -117,7 +117,7 @@ final class ScreenshotTests: XCTestCase {
         snapshot("fonts-settings")
         for _ in 0..<4 where !font.isHittable { app.swipeUp(velocity: .slow) }
         font.tap()
-        showPrice("purchase-displayFonts", "300")
+        showPrice("purchase-dotFont", "100")
         snapshot("displayfonts-settings")
         app.terminate()
     }

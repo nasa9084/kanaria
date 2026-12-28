@@ -9,7 +9,14 @@ struct KeyFontListView: View {
     /// Light or dark in the picture (nil: as the device is now)
     @State private var previewsDark: Bool?
 
-    private var isUnlocked: Bool { font.feature.map { purchases.isUnlocked($0) } ?? true }
+    private func isLocked(_ font: KeyFont) -> Bool { font.feature.map { !purchases.isUnlocked($0) } ?? false }
+
+    /// The price of a font that is not bought yet
+    private func price(of font: KeyFont) -> String? {
+        guard isLocked(font), let id = font.feature.flatMap(PurchaseStore.productID(for:)) else { return nil }
+        return purchases.loaded[id]?.displayPrice
+    }
+
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
@@ -21,26 +28,21 @@ struct KeyFontListView: View {
                 Toggle("変換候補と定型文にも使う", isOn: $usesFontOnCandidates)
                     .accessibilityIdentifier("key-font-candidates")
             } footer: {
-                if !isUnlocked { Text("キーボードで使うには購入が必要です。") }
+                if isLocked(font) { Text("キーボードで使うには購入が必要です。") }
             }
             Section {
                 grid(KeyFont.free)
             }
             Section {
                 grid(KeyFont.display)
-                PurchaseButton(feature: .displayFonts, name: "デザインフォント")
-            } header: {
-                DescribedSectionHeader {
-                    HStack {
-                        Text("デザインフォント")
-                        Spacer()
-                        if purchases.isUnlocked(.displayFonts) { Text("購入済み") }
-                    }
-                } description: {
-                    EmptyView()
+                // For the chosen one. Its message after buying goes with it
+                if let feature = font.feature {
+                    PurchaseButton(feature: feature, name: "「\(font.title)」").id(feature)
                 }
+            } header: {
+                DescribedSectionHeader(title: "デザインフォント")
             }
-            if !purchases.isUnlocked(.displayFonts) {
+            if KeyFont.display.contains(where: isLocked) {
                 RestorePurchasesSection()
             }
         }
@@ -83,6 +85,11 @@ struct KeyFontListView: View {
                 Text(option.title)
                     .font(.lineSeed(.caption))
                     .foregroundStyle(isSelected ? .primary : .secondary)
+                if let price = price(of: option) {
+                    Text(price)
+                        .font(.lineSeed(.caption2))
+                        .foregroundStyle(.secondary)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -95,6 +102,6 @@ struct KeyFontListView: View {
 
     /// Saves the choice if it can be used. If not, the keyboard keeps the font it has (and gets this one once it is bought)
     private func saveChoice() {
-        if isUnlocked { KeyboardSettings.chosenKeyFont = font }
+        if !isLocked(font) { KeyboardSettings.chosenKeyFont = font }
     }
 }

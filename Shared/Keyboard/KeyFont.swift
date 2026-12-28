@@ -25,14 +25,14 @@ struct KeyFont: Hashable, Identifiable {
         KeyFont(id: "mincho", title: "明朝", postScriptName: "HiraMinProN-W3", boldPostScriptName: "HiraMinProN-W6"),
     ]
 
-    /// Sold together
+    /// Each sold on its own
     static let display = [
-        KeyFont(id: "dot", title: "ドット", postScriptName: "DotGothic16-Regular", isBundled: true, feature: .displayFonts),
-        KeyFont(id: "dela", title: "極太", postScriptName: "DelaGothicOne-Regular", isBundled: true, feature: .displayFonts),
-        KeyFont(id: "marker", title: "油性マジック", postScriptName: "YuseiMagic-Regular", isBundled: true, feature: .displayFonts),
-        KeyFont(id: "hachimaru", title: "はちまるポップ", postScriptName: "HachiMaruPop-Regular", isBundled: true, feature: .displayFonts),
-        KeyFont(id: "reggae", title: "レゲエ", postScriptName: "ReggaeOne-Regular", isBundled: true, feature: .displayFonts),
-        KeyFont(id: "stick", title: "ステッキ", postScriptName: "Stick-Regular", isBundled: true, feature: .displayFonts),
+        KeyFont(id: "dot", title: "ドット", postScriptName: "DotGothic16-Regular", isBundled: true, feature: .dotFont),
+        KeyFont(id: "dela", title: "極太", postScriptName: "DelaGothicOne-Regular", isBundled: true, feature: .delaFont),
+        KeyFont(id: "marker", title: "油性マジック", postScriptName: "YuseiMagic-Regular", isBundled: true, feature: .markerFont),
+        KeyFont(id: "hachimaru", title: "はちまるポップ", postScriptName: "HachiMaruPop-Regular", isBundled: true, feature: .hachimaruFont),
+        KeyFont(id: "reggae", title: "レゲエ", postScriptName: "ReggaeOne-Regular", isBundled: true, feature: .reggaeFont),
+        KeyFont(id: "stick", title: "ステッキ", postScriptName: "Stick-Regular", isBundled: true, feature: .stickFont),
     ]
 
     static let all = free + display
