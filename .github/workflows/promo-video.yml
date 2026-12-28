@@ -1,0 +1,56 @@
+name: Promo video
+
+# Records the simulator while Tests/Screenshots/PromoVideoTests.swift operates the keyboard, as material for a short video
+on:
+  pull_request:
+    paths:
+      - Tests/Screenshots/PromoVideoTests.swift
+      - .github/workflows/promo-video.yml
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Xcode and generate the project
+        run: .github/scripts/setup-xcode.sh
+
+      - name: Record
+        run: |
+          set -uo pipefail
+          mkdir -p build/out
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name | test("^iPhone.* Pro$"))] | last | .udid')
+          echo "Simulator: $UDID"
+          args=(-project Kanaria.xcodeproj -scheme Screenshots -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/DerivedData)
+          xcodebuild build-for-testing "${args[@]}" 2>&1 | grep -E "error:|TEST BUILD" || true
+          .github/scripts/turn-off-simulator-services.sh "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          for app in KeyboardApp KeyboardTestHost; do
+            xcrun simctl install "$UDID" "build/DerivedData/Build/Products/Debug-iphonesimulator/$app.app"
+          done
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force build/out/raw.mp4 2> build/out/record.log &
+          recorder=$!
+          for _ in $(seq 60); do grep -q "Recording started" build/out/record.log && break; sleep 0.5; done
+          python3 -c 'import time; print("started", time.time())' | tee build/out/started.txt
+          xcodebuild test-without-building "${args[@]}" -only-testing:ScreenshotUITests/PromoVideoTests -collect-test-diagnostics never > build/out/test.log 2>&1
+          result=$?
+          kill -INT "$recorder"; wait "$recorder"
+          grep -E "PROMO|error|Test Case" build/out/test.log | head -100
+          exit "$result"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: promo-video
+          path: build/out
