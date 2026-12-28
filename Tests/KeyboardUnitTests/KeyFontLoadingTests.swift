@@ -37,6 +37,18 @@ final class KeyFontLoadingTests: XCTestCase {
         }
     }
 
+    /// A label cuts off what is drawn outside it, so the tails of the letters must be within the candidate's label
+    func testCandidateLabelHoldsTheTailsOfLetters() {
+        for font in KeyFont.all where font != .standard {
+            let uiFont = font.uiFont(size: CandidateStripView.candidateSize)
+            var characters = Array("gjpqy".utf16)
+            var glyphs = [CGGlyph](repeating: 0, count: characters.count)
+            CTFontGetGlyphsForCharacters(uiFont as CTFont, &characters, &glyphs, characters.count)
+            let bounds = CTFontGetBoundingRectsForGlyphs(uiFont as CTFont, .horizontal, &glyphs, nil, characters.count)
+            XCTAssertGreaterThan(bounds.minY, uiFont.descender - CandidateStripView.fontMargin, font.title)
+        }
+    }
+
     /// The memory iOS counts against the keyboard (phys_footprint), for drawing the keys and many candidates.
     /// The keyboard may use only so much, so a font must not take more than a few MB. The numbers are in the test's log
     func testMemoryOfDrawing() throws {

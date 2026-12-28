@@ -74,6 +74,12 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     /// so to be safe it is slightly denser than the level reported to work (0.01)
     static let touchableBackground = UIColor(white: 0.5, alpha: 0.02)
 
+    /// Size of the candidates' text
+    static let candidateSize: CGFloat = 18
+    /// Space added above and below a candidate in a chosen font. A label cuts off what is drawn outside it, and some fonts
+    /// (LINE Seed, the round and Mincho ones) state a line too short for the tails of g and p
+    static let fontMargin: CGFloat = 4
+
     private let scrollView = UIScrollView()
     private let content = CandidateStripContent()
     private var items: [String] = []
@@ -179,6 +185,8 @@ final class CandidateStripContent: UIView {
         let highlight = CALayer()
         /// How far the text is moved up to be in the middle of the strip (KeyFont.rise)
         private(set) var rise: CGFloat = 0
+        /// Space to add above and below the text (CandidateStripView.fontMargin)
+        private(set) var margin: CGFloat = 0
         var frame: CGRect = .zero
         /// In the candidates' color (the clipboard button and the question are in the fainter system color)
         private(set) var usesTextColor = false
@@ -228,8 +236,9 @@ final class CandidateStripContent: UIView {
                 label.accessibilityIdentifier = "candidate-clipboard"
                 mark = nil
             } else {
-                label.font = font.uiFont(size: 18)
-                rise = font.rise * 18
+                label.font = font.uiFont(size: CandidateStripView.candidateSize)
+                rise = font.rise * CandidateStripView.candidateSize
+                margin = font == .standard ? 0 : CandidateStripView.fontMargin
                 usesTextColor = true
                 icon = nil
                 label.accessibilityIdentifier = "candidate-\(index)"
@@ -349,7 +358,9 @@ final class CandidateStripContent: UIView {
         }
         var x = Self.edgePadding
         for cell in cells {
-            let labelSize = pixelCeil(cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height)))
+            var labelSize = pixelCeil(cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height)))
+            // The label puts its text in the middle, so the text itself stays where it was
+            labelSize.height += cell.margin * 2
             let iconSize = pixelCeil(cell.icon.map { $0.sizeThatFits(CGSize(width: height, height: height)) } ?? .zero)
             let gap: CGFloat = cell.icon == nil ? 0 : 6
             let markSize = cell.markSize
