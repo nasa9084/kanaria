@@ -1,0 +1,37 @@
+name: Mac wait report
+
+# How often GitHub had no Mac for our jobs in the last week, and how long they waited. In the summary of the run
+on:
+  schedule:
+    # Mondays, 9:17 in Japan
+    - cron: "17 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 何日分を数えるか
+        required: false
+        default: "7"
+
+# Grant no permissions by default
+permissions: {}
+
+jobs:
+  report:
+    name: Report
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DAYS: ${{ inputs.days }}
+        run: .github/scripts/mac-wait-report.py | tee -a "$GITHUB_STEP_SUMMARY"

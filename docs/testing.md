@@ -67,6 +67,8 @@ PR と main への push では、`test.yml` のMacのジョブが、テストの
 | `keyboard-ui`（85 件） | 約 14〜25 分 |
 | `app-ui`（31 件） | 約 5〜7 分 |
 
+- main への push の中身が、PR のテストで通ったものと同じなら、Macのジョブを動かさない（最新の main を取り込んだ PR をマージしたとき）。
+  PR のジョブは、通ったあとに `tested-<ツリーのハッシュ>` という成果物を残し、`.github/scripts/app-changed.sh` がそれを探す
 - アプリにもテストにも関わらない変更（`docs/`、`website/`、`Mac/` など）では、Macのジョブを動かさない（`.github/scripts/app-changed.sh`）。
   知らない種類のファイルは、アプリに関わるものとして扱う。main への push では、最後に通った push からの差で決める
 - 時間は Actions の実行の Summary（Run の所要時間）にも出る
@@ -99,6 +101,8 @@ PR と main への push では、`test.yml` のMacのジョブが、テストの
 - 毎晩の実行が失敗すると、Actions に失敗した実行として残る
 - GitHub の Mac が足りないと、ジョブは始まらないまま取り消される（`The job was not acquired by Runner of type hosted`）。
   Macを使うワークフローでは、`retry.yml` がそのジョブを動かし直す（合わせて 5 回まで）。TestFlightへの送信も対象で、始まっていないジョブだけなので、同じビルド番号で二重に送ることはない。
+  5 回とも始まらなかった実行は、1 時間に 1 回、作られてから 24 時間後まで動かし直す（`retry-exhausted-runs.sh`。Kanaria のリポジトリだけ）。
+  割り当ての失敗率と、始まるまでの時間は、毎週月曜の `mac-wait.yml` がジョブのサマリーに出す。
   同じブランチに新しい実行があるときと、PRがマージされたか先に進んだときは、動かし直さない。Wherebook・Typepush・Datepeek のリポジトリも、この `retry.yml` を呼び出している
 - リポジトリの変数 `UI_TESTS_ON_PUSH` を `false` にすると、PR と push では `smoke` も止まり `unit` だけになる
 - 失敗したときは、実行の Artifacts の `test-results` に `.xcresult` が入っている
