@@ -1,0 +1,47 @@
+# Temporary: compares llama.cpp and ZenzInfer on an Apple CPU. Not for main
+name: tmp-zenz-bench
+on:
+  push:
+    branches: [claude/project-thread-n3xh2j]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          sysctl -n machdep.cpu.brand_string hw.ncpu; sysctl hw.optional.arm.FEAT_DotProd
+          W=$RUNNER_TEMP/w; mkdir -p $W; S=$PWD
+          cd $W
+          curl -fsSL https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz | tar xJ
+          export PATH=$W/zig-aarch64-macos-0.17.1:$PATH
+          git clone -q https://github.com/nuskey8/ZenzInfer zi && git -C zi checkout -q 0eb01cc
+          git init -q llama; git -C llama fetch -q --depth 1 https://github.com/azooKey/llama.cpp.git $(cat $S/zenz/LLAMA_COMMIT); git -C llama checkout -q FETCH_HEAD
+          h=https://huggingface.co/Miwa-Keita
+          curl -fsSL $h/zenz-v3.2-small-gguf/resolve/main/ggml-model-Q5_K_M.gguf -o v32-small.gguf
+          curl -fsSL $h/zenz-v3.2-xsmall-gguf/resolve/main/ggml-model-Q5_K_M.gguf -o v32-xsmall.gguf
+          curl -fsSL $h/zenz-v3.5-xsmall-gguf/resolve/main/ggml-model-Q8_0.gguf -o v35-xsmall.gguf
+          H=$S/zenz/kanaria/headers; B=$S/tmp-zenz-bench
+          # bench.cc reads /proc; report the physical footprint instead
+          python3 - "$B/bench.cc" <<'P'
+          import re,sys
+          s=open(sys.argv[1]).read()
+          s=re.sub(r'static double kb\(.*\n','#include <mach/mach.h>\nstatic double kb(const char*){task_vm_info_data_t i;mach_msg_type_number_t n=TASK_VM_INFO_COUNT;task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&i,&n);return i.phys_footprint/1048576.0;}\n',s,count=1)
+          open('bench.cc','w').write(s)
+          P
+          for v in nodot:apple-a12 dot:apple-a13; do n=${v%%:*}; c=${v##*:}
+            cmake -S $S/zenz/kanaria -B ll-$n -DCMAKE_BUILD_TYPE=Release -DLLAMA_DIR=$W/llama -DGGML_CCACHE=OFF -DCMAKE_C_FLAGS=-mcpu=$c -DCMAKE_CXX_FLAGS=-mcpu=$c >/dev/null
+            cmake --build ll-$n --target kanaria_zenz --parallel 2>&1 | tail -1
+            clang++ -O2 -std=c++17 -I$H bench.cc ll-$n/libkanaria_zenz.a $(find ll-$n/llama -name '*.a') $(find ll-$n/llama -name '*.a') -framework Accelerate -framework Foundation -o bench-ll-$n
+            echo "$n sdot: $(otool -tvV bench-ll-$n | grep -cw sdot)"
+          done
+          (cd zi; zig build static -Doptimize=ReleaseFast -Dtarget=aarch64-macos.13.0 -p $W/z-dot
+           zig build static -Doptimize=ReleaseFast -Dtarget=aarch64-macos.13.0 -Dcpu=apple_a7 -p $W/z-nodot)
+          for n in nodot dot; do clang++ -O2 -std=c++17 -I$H -Izi/include bench.cc $B/shim.cc z-$n/lib/libzenzinfer.a -o bench-zi-$n; echo "$n sdot: $(otool -tvV bench-zi-$n | grep -cw sdot)"; done
+          set +x
+          for r in 1 2 3; do for m in v32-small v32-xsmall v35-xsmall; do for b in ll-nodot ll-dot zi-nodot zi-dot; do
+            case $m-$b in v35*-ll-*) continue;; esac
+            echo "RESULT $r $b $(./bench-$b $m.gguf 2)"; done; done; done
