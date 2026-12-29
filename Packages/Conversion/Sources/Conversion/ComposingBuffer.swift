@@ -14,8 +14,9 @@ public struct ComposingBuffer: Equatable, Sendable {
     public var isEmpty: Bool { text.isEmpty }
     public var isAtStart: Bool { cursor == 0 }
     public var isAtEnd: Bool { cursor == text.count }
-    /// The part to convert: from the start to the cursor
     public var textBeforeCursor: String { String(text.prefix(cursor)) }
+    /// The part to convert: from the start to the cursor. All of it when nothing is before the cursor (the characters there were deleted)
+    public var textToConvert: String { isAtStart ? text : textBeforeCursor }
 
     /// Inserts at the cursor, which ends up after what was inserted
     public mutating func insert(_ string: String) {

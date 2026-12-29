@@ -1,4 +1,4 @@
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 import XCTest
@@ -111,7 +111,7 @@ final class ThemeTests: XCTestCase {
         XCTAssertNil(theme.sanitized)
     }
 
-    #if canImport(UIKit)
+    #if os(iOS)
     func testPhotosAreShrunkAndUnusedOnesRemoved() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

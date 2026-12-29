@@ -162,6 +162,8 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         XCTAssertFalse(try XCTUnwrap(engine.settings)[option])
     }
 
+    // Needs the words of azooKey
+    #if os(iOS)
     /// One that cannot start, and one this app does not have
     func testFallsBackToAzooKey() {
         EngineFactory.available = [.syrinx, .azooKey, .mozc, EngineFactory(descriptor: descriptor) { _ in nil }]
@@ -170,6 +172,7 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         ConversionEngines.available = [.syrinx, .azooKey, .mozc]
         XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
     }
+    #endif
 }
 
 /// Offers the first two characters in brackets

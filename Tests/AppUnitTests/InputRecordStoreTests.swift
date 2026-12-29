@@ -68,7 +68,7 @@ final class InputRecordStoreTests: XCTestCase {
         XCTAssertEqual(store.size, 0)
     }
 
-    #if canImport(SwiftUI)
+    #if os(iOS)
     func testChosenPeriodIncludesTheLastMinute() {
         let minute = Calendar.current.dateInterval(of: .minute, for: start)!.start
         let range = InputRecordView.range(.custom, from: minute + 30, to: minute + 30)

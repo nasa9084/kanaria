@@ -23,7 +23,7 @@ allowed='Shared/AppGroup\.swift
 Shared/Keyboard/(KeyboardSetting|KeyboardSettings|DefaultEngine|SnippetStore|UserDictionary|EmojiAliases|KeyboardLog|LearningReset|LearningTransfer|PaidFeatures)\.swift
 Sources/Capsulets/Keyboard/KeyboardInstallation\.swift
 Sources/Capsulets/About/(WhatsNew|WhatsNewView)\.swift
-Keyboard/(KeyboardState|EmojiPicker)\.swift
+Keyboard/(KeyboardState|EmojiModel)\.swift
 Dev/App/DataCopy\.swift
 Dev/Shared/InputRecord\.swift'
 others=$(grep -rlE --include='*.swift' 'UserDefaults|AppGroup\.defaults|KanariaStorage|@AppStorage' Apps Dev Keyboard Shared Sources | grep -vxE "$allowed" || true)

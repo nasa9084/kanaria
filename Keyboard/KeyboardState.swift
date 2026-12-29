@@ -1182,7 +1182,7 @@ final class KeyboardState: ObservableObject {
             return
         }
         let word = englishWord
-        let range = NSRange(location: 0, length: (word as NSString).length)
+        let range = NSRange(location: 0, length: word.utf16.count)
         var results = textChecker.completions(forPartialWordRange: range, in: word, language: "en_US") ?? []
         let misspelled = textChecker.rangeOfMisspelledWord(
             in: word, range: range, startingAt: 0, wrap: false, language: "en_US"
@@ -1417,7 +1417,7 @@ final class KeyboardState: ObservableObject {
     private func showSelectedCandidate() {
         guard let index = selectedCandidate, candidates.indices.contains(index) else { return }
         let text: String = candidates[index].text + composing.text.dropFirst(candidates[index].coveredCount)
-        proxy?.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0))
+        proxy?.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
     }
 
     /// While composing it is "commit", otherwise a newline
@@ -1688,16 +1688,16 @@ final class KeyboardState: ObservableObject {
     /// Only the part from the start to the cursor is converted. Moving the cursor with the arrow keys changes to the candidates for that range
     private func refresh() {
         isComposing = true
-        let target = composing.textBeforeCursor
         let text = composing.text
+        let target = composing.textToConvert
         // Show the range to convert as selected (when the range is the whole text, just put the cursor at the end)
-        let targetLength = (target as NSString).length
+        let targetLength = target.utf16.count
         let isWhole = composing.isAtEnd
         proxy?.setMarkedText(
             text,
             selectedRange: isWhole
-                ? NSRange(location: (text as NSString).length, length: 0)
-                : NSRange(location: 0, length: targetLength)
+                ? NSRange(location: text.utf16.count, length: 0)
+                : NSRange(location: 0, length: composing.isAtStart ? 0 : targetLength)
         )
         composingText = text
         targetText = target
@@ -1710,7 +1710,7 @@ final class KeyboardState: ObservableObject {
         }
         leftContext = context
         requestCandidates(for: ConversionRequest(
-            reading: target, leftContext: context, allowsPrediction: isWhole, zenzaiModel: zenzaiModel?.url,
+            reading: target, leftContext: context, allowsPrediction: isWhole || composing.isAtStart, zenzaiModel: zenzaiModel?.url,
             usesLearning: currentLearningMode != .ignore
         ))
     }
@@ -1728,7 +1728,7 @@ final class KeyboardState: ObservableObject {
     /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
     private func requestCandidates(for request: ConversionRequest) {
         var request = request
-        if let (reading, allowsPrediction) = letterInput?.reading(of: composing) {
+        if !composing.isAtStart, let (reading, allowsPrediction) = letterInput?.reading(of: composing) {
             guard !reading.isEmpty else {
                 // Only the first letters of a kana: nothing to convert yet
                 cancelCandidateRequests()
@@ -1803,7 +1803,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func showMarkedText(_ text: String) {
-        proxy?.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0))
+        proxy?.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
     }
 }
 
