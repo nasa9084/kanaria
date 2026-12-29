@@ -150,6 +150,8 @@ final class DataTransferUITests: AppUITestCase {
             app.swipeUp()
         }
         assertExists(header, "「データの引き継ぎ」の欄が出ない")
+        // Rows below the bottom of the screen do not exist yet
+        liftFromBottom(header)
         assertExists(app.buttons["データを書き出す"], "書き出しがない")
         assertExists(app.buttons["データを読み込む"], "読み込みがない")
     }
@@ -164,6 +166,8 @@ final class DataTransferUITests: AppUITestCase {
         XCTAssertEqual(halfWidth.value as? String, "0", "半角カタカナをオフにできない")
         let export = app.buttons["データを書き出す"]
         scrollTo(export)
+        // The result comes below the buttons, and a row below the bottom of the screen does not exist yet
+        liftFromBottom(export)
         export.tap()
         tapInFiles(["保存", "Save", "移動", "Move"], "ファイルの保存先を選ぶ画面")
         // Only when an earlier run on the same simulator left its file there
@@ -176,6 +180,7 @@ final class DataTransferUITests: AppUITestCase {
         XCTAssertEqual(halfWidth.value as? String, "1", "前の設定が残っている")
         let load = app.buttons["データを読み込む"]
         scrollTo(load)
+        liftFromBottom(load)
         load.tap()
         let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "kanaria-keyboard-")).firstMatch
         if !file.waitForExistence(timeout: 30) {
