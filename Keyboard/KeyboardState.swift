@@ -1553,7 +1553,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func probeMove(_ when: String) {
-        #if DEBUG
+        #if DEBUG && canImport(ObjectiveC)
         let object = proxy as? NSObject
         let id = object.flatMap { $0.responds(to: NSSelectorFromString("documentIdentifier")) ? $0.value(forKey: "documentIdentifier") as? UUID : nil }
         func length(_ text: String?) -> String { text.map { String($0.count) } ?? "nil" }
