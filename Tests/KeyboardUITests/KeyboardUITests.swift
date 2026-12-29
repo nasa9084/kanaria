@@ -413,7 +413,12 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
     }
 
     func testRomaji() {
-        launch(settings: ["LAYOUT": "qwerty", "ROMAJI": "1"], waitFor: "key-q")
+        launch(settings: ["ROMAJI": "1"])
+        // Flick → English → romaji
+        element("globe").tap()
+        waitForExistence("flick-.")
+        element("globe").tap()
+        waitForExistence("key-ー")
         for key in ["r", "a"] { element("key-\(key)").tap() }
         element("key-ー").tap()
         for key in ["m", "e", "n"] { element("key-\(key)").tap() }
@@ -422,7 +427,10 @@ final class KeyboardQwertyUITests: KeyboardUITestCase {
         waitForMarked("らーめん、")
         element("return").tap()
         waitForCommitted("らーめん、|")
-        app.buttons["ABC"].firstMatch.tap()
+        element("globe").tap()
+        waitForExistence("flick-あ")
+        element("globe").tap()
+        waitForExistence("flick-.")
         element("key-a").tap()
         waitForCommitted("らーめん、a|")
     }

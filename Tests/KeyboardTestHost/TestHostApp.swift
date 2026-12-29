@@ -20,7 +20,7 @@ struct KeyboardTestHostApp: App {
 enum TestSettings {
     static func apply(_ environment: [String: String]) {
         let defaults = UserDefaults.standard
-        // LAYOUT: flick / qwerty (there is a mechanism that remembers the last layout used, so decide it every time)
+        // LAYOUT: flick / qwerty / romaji (with ROMAJI=1) (there is a mechanism that remembers the last layout used, so decide it every time)
         defaults.set(environment["LAYOUT"] ?? "flick", forKey: "keyboard.layout")
         // RECENT_EMOJI: recently used emoji (separated by |). Empty if absent
         let recents = environment["RECENT_EMOJI"].map { $0.split(separator: "|").map(String.init) } ?? []
@@ -33,7 +33,9 @@ enum TestSettings {
         defaults.removeObject(forKey: "keyboard.learningPaused")
         // ROMAJI=1: Japanese on QWERTY, as in Kanaria Dev
         RomajiSetting.isOn = environment["ROMAJI"] == "1"
+        RomajiSetting.boardOrder = KeyboardBoard.allCases
         KeyboardState.makeLetterInput = RomajiLetterInput.makeIfOn
+        KeyboardState.boardOrder = { RomajiSetting.boardOrder }
         // FLICK_DISTANCE_KEYS: per-key flick distances ("kana/あ=32|kana/か=8")
         KeyboardSettings.flickDistanceOverrides = Dictionary(
             (environment["FLICK_DISTANCE_KEYS"] ?? "").split(separator: "|").compactMap { pair in

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// QWERTY layout keys. Switch between English and numbers/symbols, and Japanese if there is a LetterInput
+/// QWERTY layout keys. Switch between letters (English, or romaji on the board for that) and numbers/symbols
 struct QwertyKeys: View {
     @ObservedObject var state: KeyboardState
     /// Width of the area where keys are laid out
@@ -271,12 +271,14 @@ struct QwertyKeys: View {
     }
 
     private var spaceKey: some View {
-        PressKey(
+        // Also tells the QWERTY for Japanese from the one for English
+        let title = state.isComposing ? "変換" : state.board == .romaji ? "空白" : "space"
+        return PressKey(
             color: metrics.normalColor, pressedColor: metrics.pressedColor,
-            identifier: nil, accessibilityLabel: state.isComposing ? "変換" : "space",
+            identifier: nil, accessibilityLabel: title,
             action: { state.space() }
         ) {
-            Text(state.isComposing ? "変換" : "space").font(.system(size: 16))
+            Text(title).font(.system(size: 16))
         }
     }
 

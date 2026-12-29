@@ -56,11 +56,12 @@
 
 設定の「QWERTYで日本語をローマ字入力」をオンにすると、QWERTYで日本語を打てる（はじめはオフ）。Kanariaには入れていない。
 
-- 左下のキーで「あいう」「ABC」「123」を順に切り替える。「ー」は2段目の右端、「、。？！」は「m」の右のキー（広い画面では「、」と「。」が別のキー）
-- ローマ字からかなへの変換は、Mac版と共有する`Packages/Romaji`。`KeyboardState`は`LetterInput`（`Keyboard/LetterInput.swift`）に打った英字を渡すだけで、開発版だけが`RomajiLetterInput`（`Dev/Keyboard/`）を入れる
+- 地球儀キーで、フリック→QWERTY（英語）→QWERTY（ローマ字）の順に切り替える（`KeyboardBoard`）。順番は設定で並べ替えられる。左下のキーは、その配列の文字と「123」の切り替え
+- 「ー」は2段目の右端、「、。？！」は「m」の右のキー（広い画面では「、」と「。」が別のキー）
+- ローマ字からかなへの変換は、Mac版と共有する`Packages/Romaji`。`KeyboardState`は`LetterInput`（`Keyboard/LetterInput.swift`）に打った英字を渡すだけで、開発版だけが`RomajiLetterInput`（`Dev/Keyboard/`）と順番の設定を入れる
 - かなになっていない英字は、入力中の文字にそのまま入れる。変換エンジンには、最後の「n」を「ん」と読んで渡し、ほかの英字は渡さない
 - 大文字を打つと、確定するまで英字のまま入る
-- Kanariaにも入れるときは、`RomajiLetterInput`と設定を`Dev/`から出す。やめるときは、足したPRをリバートする
+- Kanariaにも入れるときは、`RomajiLetterInput`と設定を`Dev/`から出す。やめるときは、足したPR（#224、#226と、切り替えを地球儀キーにしたPR）を新しい順にリバートする
 
 ## Syrinxの候補を調べる
 
