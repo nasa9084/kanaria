@@ -25,36 +25,52 @@ func assertReadError<T>(
     }
 }
 
+/// The settings in a file by name, for the tests
+extension KeyboardBackup.Settings {
+    init(accentColor: String?, wideAlignment: String?, deleteFlickDistance: Double?) {
+        self.init(values: [:])
+        self.accentColor = accentColor
+        self.wideAlignment = wideAlignment
+        self[Self.legacyDeleteDistanceKey] = deleteFlickDistance
+    }
+
+    private subscript<T: Codable>(key: String) -> T? {
+        get { values[key]?.decoded(T.self) }
+        set { values[key] = newValue.flatMap { SettingValue(encoding: $0) } }
+    }
+
+    var accentColor: String? { get { self["accentColor"] } set { self["accentColor"] = newValue } }
+    var wideAlignment: String? { get { self["wideAlignment"] } set { self["wideAlignment"] = newValue } }
+    var qwertyWideAlignment: String? { get { self["qwertyWideAlignment"] } set { self["qwertyWideAlignment"] = newValue } }
+    var outerAlignment: String? { get { self["outerAlignment"] } set { self["outerAlignment"] = newValue } }
+    var qwertyOuterAlignment: String? { get { self["qwertyOuterAlignment"] } set { self["qwertyOuterAlignment"] = newValue } }
+    var layouts: String? { get { self["layouts"] } set { self["layouts"] = newValue } }
+    var learningMode: String? { get { self["learningMode"] } set { self["learningMode"] = newValue } }
+    var pausedLearningMode: String? { get { self["pausedLearningMode"] } set { self["pausedLearningMode"] = newValue } }
+    var keyStyle: String? { get { self["keyStyle"] } set { self["keyStyle"] = newValue } }
+    var outerWidth: Double? { get { self["outerWidth"] } set { self["outerWidth"] = newValue } }
+    var qwertyOuterWidth: Double? { get { self["qwertyOuterWidth"] } set { self["qwertyOuterWidth"] = newValue } }
+    var wideWidth: Double? { get { self["wideWidth"] } set { self["wideWidth"] = newValue } }
+    var qwertyWideWidth: Double? { get { self["qwertyWideWidth"] } set { self["qwertyWideWidth"] = newValue } }
+    var sideGap: Double? { get { self["sideGap"] } set { self["sideGap"] = newValue } }
+    var qwertySideGap: Double? { get { self["qwertySideGap"] } set { self["qwertySideGap"] = newValue } }
+    var keyHeightPercent: Double? { get { self["keyHeightPercent"] } set { self["keyHeightPercent"] = newValue } }
+    var flickDistance: Double? { get { self["flickDistance"] } set { self["flickDistance"] = newValue } }
+    var quickTapTime: Double? { get { self["quickTapTime"] } set { self["quickTapTime"] = newValue } }
+    var qwertyNumberRowWideOnly: Bool? { get { self["qwertyNumberRowWideOnly"] } set { self["qwertyNumberRowWideOnly"] = newValue } }
+    var qwertyFlickUppercase: Bool? { get { self["qwertyFlickUppercase"] } set { self["qwertyFlickUppercase"] = newValue } }
+    var halfWidthKatakana: Bool? { get { self["halfWidthKatakana"] } set { self["halfWidthKatakana"] = newValue } }
+    var leavesOneTimeCodeFields: Bool? { get { self["leavesOneTimeCodeFields"] } set { self["leavesOneTimeCodeFields"] = newValue } }
+    var flickSymbolHints: Bool? { get { self["flickSymbolHints"] } set { self["flickSymbolHints"] = newValue } }
+    var symbolLayout: [String: [String]]? { get { self["symbolLayout"] } set { self["symbolLayout"] = newValue } }
+    var functionKeyLayout: [String: [String]]? { get { self["functionKeyLayout"] } set { self["functionKeyLayout"] = newValue } }
+    var flickSymbols: [String: String]? { get { self["flickSymbols"] } set { self["flickSymbols"] = newValue } }
+    var flickDistanceOverrides: [String: Double]? { get { self["flickDistanceOverrides"] } set { self["flickDistanceOverrides"] = newValue } }
+}
+
 final class KeyboardBackupTests: XCTestCase {
     override func tearDown() {
-        KeyboardSettings.accentColor = KeyboardSettings.defaultAccentColor
-        KeyboardSettings.wideAlignment = .center
-        KeyboardSettings.qwertyWideAlignmentIfSet = nil
-        KeyboardSettings.wideWidth = KeyboardSettings.defaultWideWidth
-        KeyboardSettings.qwertyWideWidthIfSet = nil
-        KeyboardSettings.sideGap = KeyboardSettings.defaultSideGap
-        KeyboardSettings.qwertySideGapIfSet = nil
-        KeyboardSettings.outerAlignment = .stretch
-        KeyboardSettings.qwertyOuterAlignmentIfSet = nil
-        KeyboardSettings.outerWidth = KeyboardSettings.defaultOuterWidth
-        KeyboardSettings.qwertyOuterWidthIfSet = nil
-        KeyboardSettings.deleteFlickDistance = KeyboardSettings.defaultDeleteFlickDistance
-        KeyboardSettings.flickDistance = FlickSensitivity.defaultDistance
-        KeyboardSettings.flickDistanceOverrides = [:]
-        KeyboardSettings.qwertyFlickUppercase = false
-        KeyboardSettings.qwertyNumberRowWideOnly = false
-        KeyboardSettings.keyHeightPercent = KeyboardSettings.defaultKeyHeightPercent
-        KeyboardSettings.layouts = .both
-        KeyboardSettings.learningMode = .learn
-        KeyboardSettings.pausedLearningMode = .keep
-        KeyboardSettings.halfWidthKatakana = true
-        KeyboardSettings.leavesOneTimeCodeFields = false
-        KeyboardSettings.quickTapTime = QuickTap.defaultTime
-        KeyboardSettings.keyStyle = .standard
-        KeyboardSettings.chosenKeyFont = .standard
-        KeyboardSettings.keyFontOnCandidates = true
-        KeyboardSettings.symbolLayout = SymbolLayout()
-        KeyboardSettings.functionKeyLayout = FunctionKeyLayout()
+        KeyboardSettings.all.forEach { $0.reset() }
         SnippetStore.save([])
         UserDictionaryStore.save([])
     }
@@ -103,22 +119,6 @@ final class KeyboardBackupTests: XCTestCase {
         KeyboardSettings.keyStyle = .standard
         read.apply()
         XCTAssertEqual(KeyboardSettings.keyStyle, .outline)
-    }
-
-    func testKeyFontIsCarriedOnlyWhenNotStandard() throws {
-        let unchanged = try KeyboardBackup.decode(KeyboardBackup.current().fileData()).settings
-        XCTAssertNil(unchanged.keyFont)
-        XCTAssertNil(unchanged.keyFontOnCandidates)
-        KeyboardSettings.chosenKeyFont = try XCTUnwrap(KeyFont(id: "mincho"))
-        KeyboardSettings.keyFontOnCandidates = false
-        var read = try KeyboardBackup.decode(KeyboardBackup.current().fileData())
-        tearDown()
-        read.apply()
-        XCTAssertEqual(KeyboardSettings.chosenKeyFont.id, "mincho")
-        XCTAssertFalse(KeyboardSettings.keyFontOnCandidates)
-        // One of a newer version
-        read.settings.keyFont = "unknown"
-        XCTAssertNil(try KeyboardBackup.decode(read.fileData()).settings.keyFont)
     }
 
     func testSymbolLayoutIsCarriedOnlyWhenChanged() throws {

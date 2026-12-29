@@ -97,7 +97,7 @@ final class KeyboardKanaUITests: KeyboardUITestCase {
     /// The key that stops learning, put in the place of the left arrow in the settings
     func testLearningKey() {
         launch(settings: [
-            "FUNCTION_KEYS": #"{"flick":["dismiss","learning","switch","globe","delete","right","space","enter"]}"#
+            "FUNCTION_KEY_LAYOUT": #"{"flick":["dismiss","learning","switch","globe","delete","right","space","enter"]}"#
         ])
         let key = element("learning-pause"), mark = element("learning-paused")
         XCTAssertTrue(key.waitForExistence(timeout: 5), "学習を止めるキーが出ない")
@@ -654,7 +654,7 @@ final class KeyboardFunctionKeyUITests: KeyboardUITestCase {
         + ##""qwerty": ["enter", "left", "right", "space", "dismiss", "globe", "switch"]}"##
 
     func testMirroredFlickTypesAndDeletes() {
-        launch(settings: ["FUNCTION_KEYS": Self.mirrored])
+        launch(settings: ["FUNCTION_KEY_LAYOUT": Self.mirrored])
         XCTAssertLessThan(element("delete").frame.maxX, element("flick-あ").frame.minX)
         XCTAssertGreaterThan(element("globe").frame.minX, element("flick-さ").frame.maxX)
         tapKey("あ")
@@ -670,7 +670,7 @@ final class KeyboardFunctionKeyUITests: KeyboardUITestCase {
 
     /// The snippet list opens to the left of a globe key on the right
     func testSnippetsOpenLeftOfTheGlobeOnTheRight() {
-        launch(settings: ["FUNCTION_KEYS": Self.mirrored, "SNIPPETS": "おはよう|ありがとう"])
+        launch(settings: ["FUNCTION_KEY_LAYOUT": Self.mirrored, "SNIPPETS": "おはよう|ありがとう"])
         let start = element("globe").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(
             forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: -160, dy: -38)),
@@ -680,7 +680,7 @@ final class KeyboardFunctionKeyUITests: KeyboardUITestCase {
     }
 
     func testMirroredQwerty() {
-        launch(settings: ["FUNCTION_KEYS": Self.mirrored, "LAYOUT": "qwerty"], waitFor: "key-q")
+        launch(settings: ["FUNCTION_KEY_LAYOUT": Self.mirrored, "LAYOUT": "qwerty"], waitFor: "key-q")
         XCTAssertLessThan(element("return").frame.maxX, element("cursor-left").frame.minX)
         XCTAssertLessThan(element("cursor-left").frame.maxX, element("cursor-right").frame.minX + 1)
         element("key-a").tap()

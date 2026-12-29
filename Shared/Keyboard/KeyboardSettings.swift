@@ -1,17 +1,29 @@
 import Conversion
 import Foundation
-import Foundation
 
-/// Keyboard settings (changed in the app and read by the keyboard extension; App Group UserDefaults)
+/// Keyboard settings (changed in the app and read by the keyboard extension; App Group UserDefaults).
+/// To add one, declare it with @KeyboardSetting and put it in `all`
 enum KeyboardSettings {
     private static let storage = KanariaStorage(prefix: "keyboard")
-    /// Where the delete key's line-delete distance was kept before it became a per-key flick setting (read once to move it)
-    private static let legacyDeleteFlickDistanceKey = "deleteFlickDistance"
     static let defaultDeleteFlickDistance = FlickSensitivity.deleteDefaultDistance
 
-    // MARK: - Colors
+    /// Every setting. The data file, the test host and the tests of all settings go through this list.
+    /// The user's own themes come before the chosen theme, which may be one of them
+    static var all: [any AnyKeyboardSetting] {
+        let settings: [any AnyKeyboardSetting] = [
+            $accentColor, $keyStyle, $chosenKeyFont, $keyFontOnCandidates, $customThemes, $themeID, $keyHeightPercent,
+            $wideAlignment, $qwertyWideAlignmentIfSet, $wideWidth, $qwertyWideWidthIfSet, $sideGap, $qwertySideGapIfSet,
+            $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
+            $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
+            $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
+            $flickDistance, $flickDistanceOverrides, $quickTapTime,
+            $chosenEngine, $zenzaiEnabled, $zenzaiModel,
+            $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields,
+        ]
+        return settings + ConversionEngines.available.flatMap(\.options).map { engineOption($0) as any AnyKeyboardSetting }
+    }
 
-    private static let accentColorKey = "accentColor"
+    // MARK: - Colors
 
     /// The choices of colors used for flick display, candidate selection, and the confirm key. Values are hex RGB
     static let accentColorChoices: [(title: String, hex: String)] = [
@@ -26,11 +38,18 @@ enum KeyboardSettings {
     ]
     static let defaultAccentColor = "3478F6"
 
-    // MARK: - Position and width on wide screens
+    /// Any color can be stored, but only one of the choices is taken from a file
+    @KeyboardSetting(
+        "accentColor", standard: defaultAccentColor, isAlwaysInFile: true,
+        load: { $0.storage.string($0.name) },
+        store: { $1.storage.set($0, $1.name) },
+        toFile: { .string($0) },
+        fromFile: { value in value.string.flatMap { hex in accentColorChoices.contains { $0.hex == hex } ? hex : nil } },
+        samples: { accentColorChoices.map(\.hex) }
+    )
+    static var accentColor: String
 
-    /// The flick keyboard's position (the key name is from before QWERTY had its own setting)
-    private static let wideAlignmentKey = "wideAlignment"
-    private static let qwertyWideAlignmentKey = "qwertyWideAlignment"
+    // MARK: - Position and width on wide screens
 
     /// Where to place the keyboard when the screen is wide, such as the inner screen of the iPhone Duo
     enum WideAlignment: String, CaseIterable {
@@ -59,28 +78,19 @@ enum KeyboardSettings {
         }
     }
 
-    /// The flick keyboard's position on wide screens
-    static var wideAlignment: WideAlignment {
-        get { storage.string(wideAlignmentKey).flatMap(WideAlignment.init(rawValue:)) ?? .center }
-        set { storage.set(newValue.rawValue, wideAlignmentKey) }
-    }
+    /// The flick keyboard's position on wide screens (the key name is from before QWERTY had its own setting)
+    @KeyboardSetting("wideAlignment", standard: .center, choices: WideAlignment.allCases, isAlwaysInFile: true)
+    static var wideAlignment: WideAlignment
 
     /// The QWERTY keyboard's position, if chosen. Until then it follows the flick keyboard's
-    static var qwertyWideAlignmentIfSet: WideAlignment? {
-        get { storage.string(qwertyWideAlignmentKey).flatMap(WideAlignment.init(rawValue:)) }
-        set { storage.set(newValue?.rawValue, qwertyWideAlignmentKey) }
-    }
+    @KeyboardSetting("qwertyWideAlignment", choices: WideAlignment.allCases)
+    static var qwertyWideAlignmentIfSet: WideAlignment?
 
     /// The QWERTY keyboard's position on wide screens
     static var qwertyWideAlignment: WideAlignment {
         get { qwertyWideAlignmentIfSet ?? wideAlignment }
         set { qwertyWideAlignmentIfSet = newValue }
     }
-
-    private static let wideWidthKey = "wideWidth"
-    private static let qwertyWideWidthKey = "qwertyWideWidth"
-    private static let sideGapKey = "sideGap"
-    private static let qwertySideGapKey = "qwertySideGap"
 
     /// The widths the keyboard can be narrowed to on wide screens (the inner screen of the iPhone Duo gives it about 790pt)
     static let wideWidthRange: ClosedRange<Double> = 340...700
@@ -94,22 +104,13 @@ enum KeyboardSettings {
     /// Leaves each side 320pt on the inner screen of the iPhone Duo, about the reach of a thumb from the edge
     static let defaultSideGap: Double = 150
 
-    /// A stored or imported width for wide screens, if it is within the range
-    static func wideWidth(from value: Double?) -> Double? {
-        value.flatMap { wideWidthRange.contains($0) ? $0 : nil }
-    }
-
     /// The flick keyboard's width on wide screens when narrowed
-    static var wideWidth: Double {
-        get { wideWidth(from: storage.defaults.double(forKey: storage.key(wideWidthKey))) ?? defaultWideWidth }
-        set { storage.defaults.set(newValue, forKey: storage.key(wideWidthKey)) }
-    }
+    @KeyboardSetting("wideWidth", standard: defaultWideWidth, range: wideWidthRange)
+    static var wideWidth: Double
 
     /// The QWERTY keyboard's width there, if chosen. Until then it follows the flick keyboard's
-    static var qwertyWideWidthIfSet: Double? {
-        get { wideWidth(from: storage.defaults.double(forKey: storage.key(qwertyWideWidthKey))) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyWideWidthKey)) }
-    }
+    @KeyboardSetting("qwertyWideWidth", range: wideWidthRange)
+    static var qwertyWideWidthIfSet: Double?
 
     /// The QWERTY keyboard's width on wide screens when narrowed
     static var qwertyWideWidth: Double {
@@ -117,22 +118,13 @@ enum KeyboardSettings {
         set { qwertyWideWidthIfSet = newValue }
     }
 
-    /// A stored or imported space between the two sides, if it is within the range
-    static func sideGap(from value: Double?) -> Double? {
-        value.flatMap { sideGapRange.contains($0) ? $0 : nil }
-    }
-
     /// The space between the two sides of the flick keyboard
-    static var sideGap: Double {
-        get { sideGap(from: storage.defaults.double(forKey: storage.key(sideGapKey))) ?? defaultSideGap }
-        set { storage.defaults.set(newValue, forKey: storage.key(sideGapKey)) }
-    }
+    @KeyboardSetting("sideGap", standard: defaultSideGap, range: sideGapRange)
+    static var sideGap: Double
 
     /// The space between the two sides of the QWERTY keyboard, if chosen. Until then it follows the flick keyboard's
-    static var qwertySideGapIfSet: Double? {
-        get { sideGap(from: storage.defaults.double(forKey: storage.key(qwertySideGapKey))) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertySideGapKey)) }
-    }
+    @KeyboardSetting("qwertySideGap", range: sideGapRange)
+    static var qwertySideGapIfSet: Double?
 
     /// The space between the two sides of the QWERTY keyboard
     static var qwertySideGap: Double {
@@ -142,11 +134,6 @@ enum KeyboardSettings {
 
     // MARK: - Position and width on the outer screen of the iPhone Duo
 
-    private static let outerAlignmentKey = "outerAlignment"
-    private static let qwertyOuterAlignmentKey = "qwertyOuterAlignment"
-    private static let outerWidthKey = "outerWidth"
-    private static let qwertyOuterWidthKey = "qwertyOuterWidth"
-
     /// The positions offered on the outer screen. "Both sides" is not among them: each side would be only about 220pt wide
     static let outerAlignmentChoices: [WideAlignment] = [.stretch, .leading, .center, .trailing]
     /// The widths the keyboard can be narrowed to (440: as wide as the largest iPhone other than the Duo)
@@ -155,22 +142,13 @@ enum KeyboardSettings {
     /// About as wide as an iPhone 18 Pro (402pt)
     static let defaultOuterWidth: Double = 400
 
-    /// A stored or imported position, if it is one offered on the outer screen
-    static func outerAlignment(from value: String?) -> WideAlignment? {
-        value.flatMap(WideAlignment.init(rawValue:)).flatMap { outerAlignmentChoices.contains($0) ? $0 : nil }
-    }
-
     /// The flick keyboard's position on the outer screen
-    static var outerAlignment: WideAlignment {
-        get { outerAlignment(from: storage.string(outerAlignmentKey)) ?? .stretch }
-        set { storage.set(newValue.rawValue, outerAlignmentKey) }
-    }
+    @KeyboardSetting("outerAlignment", standard: .stretch, choices: outerAlignmentChoices)
+    static var outerAlignment: WideAlignment
 
     /// The QWERTY keyboard's position on the outer screen, if chosen. Until then it follows the flick keyboard's
-    static var qwertyOuterAlignmentIfSet: WideAlignment? {
-        get { outerAlignment(from: storage.string(qwertyOuterAlignmentKey)) }
-        set { storage.set(newValue?.rawValue, qwertyOuterAlignmentKey) }
-    }
+    @KeyboardSetting("qwertyOuterAlignment", choices: outerAlignmentChoices)
+    static var qwertyOuterAlignmentIfSet: WideAlignment?
 
     /// The QWERTY keyboard's position on the outer screen
     static var qwertyOuterAlignment: WideAlignment {
@@ -178,22 +156,13 @@ enum KeyboardSettings {
         set { qwertyOuterAlignmentIfSet = newValue }
     }
 
-    /// A stored or imported width, if it is within the range
-    static func outerWidth(from value: Double?) -> Double? {
-        value.flatMap { outerWidthRange.contains($0) ? $0 : nil }
-    }
-
     /// The flick keyboard's width on the outer screen when narrowed
-    static var outerWidth: Double {
-        get { outerWidth(from: storage.defaults.double(forKey: storage.key(outerWidthKey))) ?? defaultOuterWidth }
-        set { storage.defaults.set(newValue, forKey: storage.key(outerWidthKey)) }
-    }
+    @KeyboardSetting("outerWidth", standard: defaultOuterWidth, range: outerWidthRange)
+    static var outerWidth: Double
 
     /// The QWERTY keyboard's width there, if chosen. Until then it follows the flick keyboard's
-    static var qwertyOuterWidthIfSet: Double? {
-        get { outerWidth(from: storage.defaults.double(forKey: storage.key(qwertyOuterWidthKey))) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyOuterWidthKey)) }
-    }
+    @KeyboardSetting("qwertyOuterWidth", range: outerWidthRange)
+    static var qwertyOuterWidthIfSet: Double?
 
     /// The QWERTY keyboard's width on the outer screen when narrowed
     static var qwertyOuterWidth: Double {
@@ -201,33 +170,17 @@ enum KeyboardSettings {
         set { qwertyOuterWidthIfSet = newValue }
     }
 
-    static var accentColor: String {
-        get { storage.string(accentColorKey) ?? defaultAccentColor }
-        set { storage.set(newValue, accentColorKey) }
-    }
-
     // MARK: - Height
-
-    private static let keyHeightPercentKey = "keyHeightPercent"
 
     /// The height of the keys, in percent of the standard one. The candidates above them stay as they are
     static let keyHeightPercentRange: ClosedRange<Double> = 90...120
     static let keyHeightPercentStep: Double = 5
     static let defaultKeyHeightPercent: Double = 100
 
-    /// A stored or imported height, if it is within the range
-    static func keyHeightPercent(from value: Double?) -> Double? {
-        value.flatMap { keyHeightPercentRange.contains($0) ? $0 : nil }
-    }
-
-    static var keyHeightPercent: Double {
-        get { keyHeightPercent(from: storage.defaults.double(forKey: storage.key(keyHeightPercentKey))) ?? defaultKeyHeightPercent }
-        set { storage.defaults.set(newValue, forKey: storage.key(keyHeightPercentKey)) }
-    }
+    @KeyboardSetting("keyHeightPercent", standard: defaultKeyHeightPercent, range: keyHeightPercentRange)
+    static var keyHeightPercent: Double
 
     // MARK: - Layouts
-
-    private static let layoutsKey = "layouts"
 
     /// The layouts the globe key goes through
     enum Layouts: String, CaseIterable, Identifiable {
@@ -244,15 +197,10 @@ enum KeyboardSettings {
         }
     }
 
-    static var layouts: Layouts {
-        get { storage.string(layoutsKey).flatMap(Layouts.init(rawValue:)) ?? .both }
-        set { storage.set(newValue.rawValue, layoutsKey) }
-    }
+    @KeyboardSetting("layouts", standard: .both, choices: Layouts.allCases)
+    static var layouts: Layouts
 
     // MARK: - Learning
-
-    private static let learningModeKey = "learningMode"
-    private static let pausedLearningModeKey = "pausedLearningMode"
 
     /// What becomes of the candidates chosen. Each stops more than the one before it
     enum LearningMode: String, CaseIterable, Identifiable {
@@ -278,27 +226,16 @@ enum KeyboardSettings {
         }
     }
 
-    static var learningMode: LearningMode {
-        get { storage.string(learningModeKey).flatMap(LearningMode.init(rawValue:)) ?? .learn }
-        set { storage.set(newValue.rawValue, learningModeKey) }
-    }
+    @KeyboardSetting("learningMode", standard: .learn, choices: LearningMode.allCases)
+    static var learningMode: LearningMode
 
     /// The modes the key that stops learning can go to (FunctionKeyLayout.Key.learning)
     static let pausedLearningModeChoices: [LearningMode] = [.keep, .ignore]
 
-    /// A stored or imported mode, if that key can go to it
-    static func pausedLearningMode(from value: String?) -> LearningMode? {
-        value.flatMap(LearningMode.init(rawValue:)).flatMap { pausedLearningModeChoices.contains($0) ? $0 : nil }
-    }
-
-    static var pausedLearningMode: LearningMode {
-        get { pausedLearningMode(from: storage.string(pausedLearningModeKey)) ?? .keep }
-        set { storage.set(newValue.rawValue, pausedLearningModeKey) }
-    }
+    @KeyboardSetting("pausedLearningMode", standard: .keep, choices: pausedLearningModeChoices)
+    static var pausedLearningMode: LearningMode
 
     // MARK: - Key style
-
-    private static let keyStyleKey = "keyStyle"
 
     /// How the keys look. The keyboard's height is the same in every style.
     /// A value no longer offered (such as the old "tile") reads as standard
@@ -321,41 +258,45 @@ enum KeyboardSettings {
         }
     }
 
-    static var keyStyle: KeyStyle {
-        get { storage.string(keyStyleKey).flatMap(KeyStyle.init(rawValue:)) ?? .standard }
-        set { storage.set(newValue.rawValue, keyStyleKey) }
-    }
+    @KeyboardSetting("keyStyle", standard: .standard, choices: KeyStyle.allCases)
+    static var keyStyle: KeyStyle
 
-    private static let zenzaiEnabledKey = "zenzaiEnabled"
+    // MARK: - Conversion
 
     /// Use Zenzai (neural kana-kanji conversion; experimental, off unless turned on)
-    static var zenzaiEnabled: Bool {
-        get { storage.defaults.bool(forKey: storage.key(zenzaiEnabledKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(zenzaiEnabledKey)) }
-    }
-
-    private static let zenzaiModelKey = "zenzaiModel"
+    @KeyboardSetting("zenzaiEnabled")
+    static var zenzaiEnabled: Bool
 
     /// The model Zenzai uses. One this app does not have can be stored (settings from another version): the small one then
-    static var zenzaiModel: ZenzaiModel {
-        get { storage.string(zenzaiModelKey).flatMap(ZenzaiModel.init) ?? .small }
-        set { storage.defaults.set(newValue.rawValue, forKey: storage.key(zenzaiModelKey)) }
-    }
+    @KeyboardSetting("zenzaiModel", standard: .small, choices: ZenzaiModel.allCases)
+    static var zenzaiModel: ZenzaiModel
 
-    private static let conversionEngineKey = "conversionEngine"
+    /// The engine chosen in the settings, or the one the app or the keyboard decided on (DefaultEngine) and stored as if chosen.
+    /// One this app does not have can be stored (settings from a newer version), but is not taken from a file
+    @KeyboardSetting(
+        "conversionEngine", standard: nil,
+        load: { place in place.storage.string(place.name).map { EngineID(rawValue: $0) } },
+        store: { $1.storage.set($0?.rawValue, $1.name) },
+        toFile: { id in id.map { .string($0.rawValue) } },
+        fromFile: { value in
+            ConversionEngines.available.map(\.id).first { $0.rawValue == value.string }.map { .some($0) }
+        },
+        samples: { ConversionEngines.available.map(\.id) }
+    )
+    static var chosenEngine: EngineID?
 
     /// Which engine converts. Takes effect the next time the keyboard appears.
     /// Unless one was chosen, it is what the keyboard decided on (DefaultEngine).
-    /// An engine this app does not have can be stored (settings from a newer version): azooKey then
+    /// azooKey for one this app does not have
     static var conversionEngine: EngineID {
         get {
-            let id = storage.string(conversionEngineKey) ?? UserDefaults.standard.string(forKey: DefaultEngine.decidedKey) ?? ""
-            return ConversionEngines.descriptor(EngineID(rawValue: id)).id
+            let id = chosenEngine ?? EngineID(rawValue: UserDefaults.standard.string(forKey: DefaultEngine.decidedKey) ?? "")
+            return ConversionEngines.descriptor(id).id
         }
-        set { storage.defaults.set(newValue.rawValue, forKey: storage.key(conversionEngineKey)) }
+        set { chosenEngine = newValue }
     }
 
-    static var hasChosenEngine: Bool { storage.string(conversionEngineKey) != nil }
+    static var hasChosenEngine: Bool { chosenEngine != nil }
 
     /// Whether anything of the keyboard is stored: a setting, a snippet, a registered word
     static var hasAny: Bool {
@@ -366,167 +307,110 @@ enum KeyboardSettings {
     static func engineSettings(for engine: EngineDescriptor) -> EngineSettings {
         var settings = EngineSettings()
         for option in engine.options {
-            settings[option] = storage.defaults.bool(forKey: storage.key(option.id))
+            settings[option] = engineOption(option).wrappedValue
         }
         return settings
     }
 
     static func setEngineOption(_ option: EngineOption, _ isOn: Bool) {
-        storage.defaults.set(isOn, forKey: storage.key(option.id))
+        engineOption(option).wrappedValue = isOn
     }
 
-    private static let halfWidthKatakanaKey = "halfWidthKatakana"
+    private static func engineOption(_ option: EngineOption) -> KeyboardSetting<Bool> { KeyboardSetting(option.id) }
 
     /// Offer half-width katakana among the conversion candidates, after the full-width katakana (on unless turned off)
-    static var halfWidthKatakana: Bool {
-        get { storage.defaults.object(forKey: storage.key(halfWidthKatakanaKey)) as? Bool ?? true }
-        set { storage.defaults.set(newValue, forKey: storage.key(halfWidthKatakanaKey)) }
-    }
-
-    private static let leavesOneTimeCodeFieldsKey = "leavesOneTimeCodeFields"
+    @KeyboardSetting("halfWidthKatakana", standard: true)
+    static var halfWidthKatakana: Bool
 
     /// Move to the next keyboard in fields for one-time codes, where iOS's own keyboard offers the code (off unless turned on)
-    static var leavesOneTimeCodeFields: Bool {
-        get { storage.defaults.bool(forKey: storage.key(leavesOneTimeCodeFieldsKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(leavesOneTimeCodeFieldsKey)) }
-    }
-
-    private static let qwertyNumberRowKey = "qwertyNumberRow"
+    @KeyboardSetting("leavesOneTimeCodeFields")
+    static var leavesOneTimeCodeFields: Bool
 
     /// Show a row of digits (1–0) above the QWERTY letters. The keyboard grows by one row (off unless turned on)
-    static var qwertyNumberRow: Bool {
-        get { storage.defaults.bool(forKey: storage.key(qwertyNumberRowKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyNumberRowKey)) }
-    }
-
-    private static let qwertyNumberRowWideOnlyKey = "qwertyNumberRowWideOnly"
+    @KeyboardSetting("qwertyNumberRow")
+    static var qwertyNumberRow: Bool
 
     /// Show that row only on wide screens (off unless turned on)
-    static var qwertyNumberRowWideOnly: Bool {
-        get { storage.defaults.bool(forKey: storage.key(qwertyNumberRowWideOnlyKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyNumberRowWideOnlyKey)) }
-    }
-
-    private static let qwertyFlickDigitsKey = "qwertyFlickDigits"
+    @KeyboardSetting("qwertyNumberRowWideOnly")
+    static var qwertyNumberRowWideOnly: Bool
 
     /// Flick down on the QWERTY top letter row to enter digits (off unless turned on)
-    static var qwertyFlickDigits: Bool {
-        get { storage.defaults.bool(forKey: storage.key(qwertyFlickDigitsKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickDigitsKey)) }
-    }
-
-    private static let qwertyFlickUppercaseKey = "qwertyFlickUppercase"
+    @KeyboardSetting("qwertyFlickDigits")
+    static var qwertyFlickDigits: Bool
 
     /// Flick up on a QWERTY letter key to enter its uppercase letter (off unless turned on, like the digits)
-    static var qwertyFlickUppercase: Bool {
-        get { storage.defaults.bool(forKey: storage.key(qwertyFlickUppercaseKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(qwertyFlickUppercaseKey)) }
-    }
-
-    private static let symbolLayoutKey = "symbolLayout"
+    @KeyboardSetting("qwertyFlickUppercase")
+    static var qwertyFlickUppercase: Bool
 
     /// The symbols on the keys of the QWERTY numbers/symbols pages (only the changed keys are stored)
-    static var symbolLayout: SymbolLayout {
-        get { SymbolLayout(changes: storage.decode([String: [String]].self, symbolLayoutKey) ?? [:]) }
-        set {
-            if newValue.changes.isEmpty {
-                storage.defaults.removeObject(forKey: storage.key(symbolLayoutKey))
-            } else {
-                storage.encode(newValue.changes, symbolLayoutKey)
-            }
-        }
-    }
-
-    private static let flickSymbolsKey = "flickSymbols"
+    @KeyboardSetting(
+        "symbolLayout", standard: SymbolLayout(),
+        saved: { $0.changes.isEmpty ? nil : $0.changes }, value: { SymbolLayout(changes: $0) }
+    )
+    static var symbolLayout: SymbolLayout
 
     /// The symbols on the flicks of the kana and QWERTY letter keys (only the changed places are stored)
-    static var flickSymbols: FlickSymbols {
-        get { FlickSymbols(changes: storage.decode([String: String].self, flickSymbolsKey) ?? [:]) }
-        set {
-            if newValue.changes.isEmpty {
-                storage.defaults.removeObject(forKey: storage.key(flickSymbolsKey))
-            } else {
-                storage.encode(newValue.changes, flickSymbolsKey)
-            }
-        }
-    }
-
-    private static let flickSymbolHintsKey = "flickSymbolHints"
+    @KeyboardSetting(
+        "flickSymbols", standard: FlickSymbols(),
+        saved: { $0.changes.isEmpty ? nil : $0.changes }, value: { FlickSymbols(changes: $0) }
+    )
+    static var flickSymbols: FlickSymbols
 
     /// Show the symbols entered by flicking small on the kana and QWERTY letter keys (off unless turned on)
-    static var flickSymbolHints: Bool {
-        get { storage.defaults.bool(forKey: storage.key(flickSymbolHintsKey)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(flickSymbolHintsKey)) }
-    }
-
-    private static let functionKeyLayoutKey = "functionKeyLayout"
+    @KeyboardSetting("flickSymbolHints")
+    static var flickSymbolHints: Bool
 
     /// Where the function keys are (only the keyboards with moved keys are stored)
-    static var functionKeyLayout: FunctionKeyLayout {
-        get { FunctionKeyLayout(changes: storage.decode([String: [String]].self, functionKeyLayoutKey) ?? [:]) }
-        set {
-            if newValue.changes.isEmpty {
-                storage.defaults.removeObject(forKey: storage.key(functionKeyLayoutKey))
-            } else {
-                storage.encode(newValue.changes, functionKeyLayoutKey)
-            }
-        }
-    }
+    @KeyboardSetting(
+        "functionKeyLayout", standard: FunctionKeyLayout(),
+        saved: { $0.changes.isEmpty ? nil : $0.changes }, value: { FunctionKeyLayout(changes: $0) }
+    )
+    static var functionKeyLayout: FunctionKeyLayout
 
     // MARK: - Flick sensitivity (character keys)
 
-    private static let flickDistanceKey = "flickDistance"
-    private static let flickDistanceOverridesKey = "flickDistanceOverrides"
-
     /// The distance (pt) beyond which moving the finger on a character key counts as a flick, for keys without their own setting
-    static var flickDistance: Double {
-        get {
-            let value = storage.defaults.double(forKey: storage.key(flickDistanceKey))
-            return FlickSensitivity.isValid(value) ? value : FlickSensitivity.defaultDistance
-        }
-        set {
-            storage.defaults.set(FlickSensitivity.clamped(newValue), forKey: storage.key(flickDistanceKey))
-        }
-    }
-
-    private static let quickTapTimeKey = "quickTapTime"
+    @KeyboardSetting("flickDistance", standard: FlickSensitivity.defaultDistance, range: FlickSensitivity.range, step: FlickSensitivity.step)
+    static var flickDistance: Double
 
     /// The time (ms) within which letting go of a character key counts as a tap even if the finger moved a little past the
     /// flick distance (QuickTap). 0 is off
-    static var quickTapTime: Double {
-        get {
-            let value = storage.defaults.double(forKey: storage.key(quickTapTimeKey))
-            return QuickTap.isValid(value) ? value : QuickTap.defaultTime
-        }
-        set {
-            storage.defaults.set(QuickTap.clamped(newValue), forKey: storage.key(quickTapTimeKey))
-        }
-    }
+    @KeyboardSetting("quickTapTime", standard: QuickTap.defaultTime, range: QuickTap.range, step: QuickTap.step)
+    static var quickTapTime: Double
 
     /// Per-key distances, by key ID (FlickSensitivity.keyID). Keys not in it use flickDistance
-    static var flickDistanceOverrides: [String: Double] {
-        get {
-            let stored = storage.defaults.dictionary(forKey: storage.key(flickDistanceOverridesKey)) ?? [:]
+    @KeyboardSetting(
+        "flickDistanceOverrides", standard: [:],
+        load: { place in
+            let stored = place.defaults.dictionary(forKey: place.key) ?? [:]
             var values = stored.compactMapValues { ($0 as? NSNumber)?.doubleValue }
                 .filter { FlickSensitivity.isValid($0.value, for: $0.key) }
-            if values[FlickSensitivity.deleteKeyID] == nil, let legacy = legacyDeleteFlickDistance {
+            if values[FlickSensitivity.deleteKeyID] == nil, let legacy = legacyDeleteFlickDistance(in: place.storage) {
                 values[FlickSensitivity.deleteKeyID] = legacy
             }
             return values
-        }
-        set {
-            let values = Dictionary(uniqueKeysWithValues: newValue
+        },
+        store: { new, place in
+            let values = Dictionary(uniqueKeysWithValues: new
                 .filter { FlickSensitivity.allKeyIDs.contains($0.key) }
                 .map { ($0.key, FlickSensitivity.clamped($0.value, for: $0.key)) })
-            // The getter has folded the old delete setting into newValue, so it can go now
-            storage.defaults.removeObject(forKey: storage.key(legacyDeleteFlickDistanceKey))
+            // What is being saved was read together with the old delete setting, so that one can go now
+            place.defaults.removeObject(forKey: place.storage.key(legacyDeleteFlickDistanceKey))
             if values.isEmpty {
-                storage.defaults.removeObject(forKey: storage.key(flickDistanceOverridesKey))
+                place.defaults.removeObject(forKey: place.key)
             } else {
-                storage.defaults.set(values, forKey: storage.key(flickDistanceOverridesKey))
+                place.defaults.set(values, forKey: place.key)
+            }
+        },
+        toFile: { $0.isEmpty ? nil : .object($0.mapValues(SettingValue.number)) },
+        // Keep only keys that exist and values within the range
+        fromFile: { value in
+            value.decoded([String: Double].self)?.filter {
+                FlickSensitivity.allKeyIDs.contains($0.key) && FlickSensitivity.isValid($0.value, for: $0.key)
             }
         }
-    }
+    )
+    static var flickDistanceOverrides: [String: Double]
 
     /// The distance for a key (its own setting, or the setting for all keys; the delete key has its own default instead)
     static func flickDistance(for keyID: String?) -> Double {
@@ -536,10 +420,13 @@ enum KeyboardSettings {
         return keyID == FlickSensitivity.deleteKeyID ? FlickSensitivity.deleteDefaultDistance : flickDistance
     }
 
+    /// Where the delete key's line-delete distance was kept before it became a per-key flick setting
+    private static let legacyDeleteFlickDistanceKey = "deleteFlickDistance"
+
     /// Before 1.1 the delete key's distance was a setting of its own (16/32/48/64). A changed value counts as the delete key's
     /// per-key setting until the per-key settings are next saved, which drops the old value.
     /// It is read, not moved, so the keyboard sees it even without Full Access (the App Group is read-only to it then)
-    private static var legacyDeleteFlickDistance: Double? {
+    private static func legacyDeleteFlickDistance(in storage: KanariaStorage) -> Double? {
         let key = storage.key(legacyDeleteFlickDistanceKey)
         guard storage.defaults.object(forKey: key) != nil else { return nil }
         let value = storage.defaults.double(forKey: key)

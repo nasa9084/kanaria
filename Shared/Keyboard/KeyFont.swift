@@ -57,16 +57,17 @@ struct KeyFont: Hashable, Identifiable {
     }
 }
 
-extension KeyboardSettings {
-    private static let keyFontStorage = KanariaStorage(prefix: "keyboard")
-    private static let keyFontKey = "keyFont"
-    private static let keyFontOnCandidatesKey = "keyFontOnCandidates"
+/// Saved by its ID
+extension KeyFont: RawRepresentable {
+    var rawValue: String { id }
 
-    /// The chosen font. It can be one that is not bought (settings from another device). One this app does not have reads as standard
-    static var chosenKeyFont: KeyFont {
-        get { keyFontStorage.string(keyFontKey).flatMap(KeyFont.init(id:)) ?? .standard }
-        set { keyFontStorage.set(newValue == .standard ? nil : newValue.id, keyFontKey) }
-    }
+    init?(rawValue: String) { self.init(id: rawValue) }
+}
+
+extension KeyboardSettings {
+    /// The chosen font. It can be one that is not bought (settings from another device)
+    @KeyboardSetting("keyFont", standard: .standard, choices: KeyFont.all)
+    static var chosenKeyFont: KeyFont
 
     /// The font the keyboard uses: the chosen one, if it is free or bought
     static var activeKeyFont: KeyFont {
@@ -77,8 +78,6 @@ extension KeyboardSettings {
     static var activeCandidateFont: KeyFont { keyFontOnCandidates ? activeKeyFont : .standard }
 
     /// Whether the candidates (and the snippets) are in the font of the keys too
-    static var keyFontOnCandidates: Bool {
-        get { keyFontStorage.defaults.object(forKey: keyFontStorage.key(keyFontOnCandidatesKey)) as? Bool ?? true }
-        set { keyFontStorage.defaults.set(newValue, forKey: keyFontStorage.key(keyFontOnCandidatesKey)) }
-    }
+    @KeyboardSetting("keyFontOnCandidates", standard: true)
+    static var keyFontOnCandidates: Bool
 }

@@ -33,7 +33,7 @@ esac
 
 # mozc/ and zenz/ are built by their own workflows; the app takes the release named in mozc/RELEASE.
 # Mac/ has its own workflow too (mac.yml). CHANGELOG.md is shown in the app
-unrelated='^(docs|website|design|tools|Mac|mozc|zenz|\.claude|Tests/Linux)/|^[^/]+\.md$|^LICENSE$|^\.github/workflows/|^\.github/scripts/(app-changed|check-conversion-imports|mac-wait-report|retry-exhausted-runs|retry-unstarted-jobs|take-screenshots)\.sh$'
+unrelated='^(docs|website|design|tools|Mac|mozc|zenz|\.claude|Tests/Linux)/|^[^/]+\.md$|^LICENSE$|^\.github/workflows/|^\.github/scripts/(app-changed|check-conversion-imports|check-settings|retry-exhausted-runs|retry-unstarted-jobs|take-screenshots)\.sh$|^\.github/scripts/mac-wait-report\.py$'
 related='^(CHANGELOG\.md|mozc/RELEASE|\.github/workflows/test\.yml)$'
 
 changed=$(git diff --name-only --no-renames "$base" HEAD)

@@ -268,7 +268,7 @@ final class ScreenshotTests: XCTestCase {
         let mirrored = ##"{"flick": ["delete", "left", "space", "enter", "dismiss", "right", "switch", "globe"], "##
             + ##""qwerty": ["enter", "left", "right", "space", "dismiss", "globe", "switch"]}"##
         for (layout, key) in [("flick", "flick-あ"), ("qwerty", "key-q")] {
-            host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": layout, "FUNCTION_KEYS": mirrored]
+            host.launchEnvironment = ["SCREENSHOT": "1", "LAYOUT": layout, "FUNCTION_KEY_LAYOUT": mirrored]
             host.launch()
             XCTAssertTrue(element(key, in: host).waitForExistence(timeout: 60), "左右を入れ替えたキーボードが出ない")
             sleep(1)

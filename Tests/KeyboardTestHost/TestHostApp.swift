@@ -26,65 +26,15 @@ enum TestSettings {
         let recents = environment["RECENT_EMOJI"].map { $0.split(separator: "|").map(String.init) } ?? []
         defaults.set(recents, forKey: "keyboard.recentEmoji")
 
-        KeyboardSettings.accentColor = environment["ACCENT"] ?? KeyboardSettings.defaultAccentColor
-        // KEY_STYLE: standard / flat / outline (how the keys look)
-        KeyboardSettings.keyStyle = environment["KEY_STYLE"].flatMap(KeyboardSettings.KeyStyle.init(rawValue:)) ?? .standard
-        // KEY_FONT: the ID of a font for the keys, as if bought. KEY_FONT_CANDIDATES=0: not for the candidates
-        KeyboardSettings.chosenKeyFont = environment["KEY_FONT"].flatMap(KeyFont.init(id:)) ?? .standard
-        KeyboardSettings.keyFontOnCandidates = environment["KEY_FONT_CANDIDATES"] != "0"
-        // THEME: the ID of a theme that comes with the app, as if bought. THEME_PHOTO=1: with a made-up photo behind the keys
+        applySettings(environment)
+        // THEME: the ID of a theme that comes with the app, as if bought (so is a font of KEY_FONT). THEME_PHOTO=1: with a made-up photo behind the keys
         applyTheme(environment)
-        KeyboardSettings.wideAlignment = environment["WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:)) ?? .center
-        // QWERTY_WIDE_ALIGNMENT: the QWERTY keyboard's position. Follows WIDE_ALIGNMENT if absent
-        KeyboardSettings.qwertyWideAlignmentIfSet = environment["QWERTY_WIDE_ALIGNMENT"].flatMap(KeyboardSettings.WideAlignment.init(rawValue:))
-        // WIDE_WIDTH, SIDE_GAP: the width when narrowed there, and the space between the two sides.
-        // QWERTY_WIDE_WIDTH, QWERTY_SIDE_GAP: the QWERTY keyboard's. Follow the ones above if absent
-        KeyboardSettings.wideWidth = environment["WIDE_WIDTH"].flatMap(Double.init) ?? KeyboardSettings.defaultWideWidth
-        KeyboardSettings.qwertyWideWidthIfSet = environment["QWERTY_WIDE_WIDTH"].flatMap(Double.init)
-        KeyboardSettings.sideGap = environment["SIDE_GAP"].flatMap(Double.init) ?? KeyboardSettings.defaultSideGap
-        KeyboardSettings.qwertySideGapIfSet = environment["QWERTY_SIDE_GAP"].flatMap(Double.init)
-        // OUTER_ALIGNMENT, OUTER_WIDTH: the position and width on the iPhone Duo's outer screen.
-        // QWERTY_OUTER_ALIGNMENT, QWERTY_OUTER_WIDTH: the QWERTY keyboard's. Follow the ones above if absent
-        KeyboardSettings.outerAlignment = KeyboardSettings.outerAlignment(from: environment["OUTER_ALIGNMENT"]) ?? .stretch
-        KeyboardSettings.qwertyOuterAlignmentIfSet = KeyboardSettings.outerAlignment(from: environment["QWERTY_OUTER_ALIGNMENT"])
-        KeyboardSettings.outerWidth = environment["OUTER_WIDTH"].flatMap(Double.init) ?? KeyboardSettings.defaultOuterWidth
-        KeyboardSettings.qwertyOuterWidthIfSet = environment["QWERTY_OUTER_WIDTH"].flatMap(Double.init)
-        // QWERTY_NUMBER_ROW=1: a row of digits above the QWERTY letters
-        KeyboardSettings.qwertyNumberRow = environment["QWERTY_NUMBER_ROW"] == "1"
-        // QWERTY_NUMBER_ROW_WIDE_ONLY=1: that row only on wide screens
-        KeyboardSettings.qwertyNumberRowWideOnly = environment["QWERTY_NUMBER_ROW_WIDE_ONLY"] == "1"
-        // KEY_HEIGHT: the height of the keys in percent. LAYOUTS: both / flick / qwerty
-        KeyboardSettings.keyHeightPercent = environment["KEY_HEIGHT"].flatMap(Double.init) ?? KeyboardSettings.defaultKeyHeightPercent
-        KeyboardSettings.layouts = environment["LAYOUTS"].flatMap(KeyboardSettings.Layouts.init(rawValue:)) ?? .both
-        // The key that stops learning is placed with FUNCTION_KEYS
+        // The key that stops learning is placed with FUNCTION_KEY_LAYOUT
         defaults.removeObject(forKey: "keyboard.learningPaused")
-        // QWERTY_FLICK_DIGITS=1: digits by flicking down the QWERTY top row
-        KeyboardSettings.qwertyFlickDigits = environment["QWERTY_FLICK_DIGITS"] == "1"
-        // QWERTY_FLICK_UPPERCASE=1: uppercase by flicking QWERTY letters up
-        KeyboardSettings.qwertyFlickUppercase = environment["QWERTY_FLICK_UPPERCASE"] == "1"
         // ROMAJI=1: Japanese on QWERTY, as in Kanaria Dev
         RomajiSetting.isOn = environment["ROMAJI"] == "1"
         KeyboardState.makeLetterInput = RomajiLetterInput.makeIfOn
-        // SYMBOL_LAYOUT: the changed keys of the numbers/symbols pages (SymbolLayout.changes as JSON)
-        let symbolChanges = environment["SYMBOL_LAYOUT"].flatMap {
-            try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
-        }
-        KeyboardSettings.symbolLayout = SymbolLayout(changes: symbolChanges ?? [:])
-        // FLICK_SYMBOLS: the changed symbols of the flick keyboard and the QWERTY letter keys (FlickSymbols.changes as JSON).
-        // FLICK_SYMBOL_HINTS=1: show the symbols small on the keys
-        let flickChanges = environment["FLICK_SYMBOLS"].flatMap {
-            try? JSONDecoder().decode([String: String].self, from: Data($0.utf8))
-        }
-        KeyboardSettings.flickSymbols = FlickSymbols(changes: flickChanges ?? [:])
-        KeyboardSettings.flickSymbolHints = environment["FLICK_SYMBOL_HINTS"] == "1"
-        // FUNCTION_KEYS: the places of the function keys (FunctionKeyLayout.changes as JSON)
-        let functionKeyChanges = environment["FUNCTION_KEYS"].flatMap {
-            try? JSONDecoder().decode([String: [String]].self, from: Data($0.utf8))
-        }
-        KeyboardSettings.functionKeyLayout = FunctionKeyLayout(changes: functionKeyChanges ?? [:])
-        // FLICK_DISTANCE: the flick distance of all character keys. FLICK_DISTANCE_KEYS: per-key distances ("kana/あ=32|kana/か=8")
-        KeyboardSettings.flickDistance =
-            environment["FLICK_DISTANCE"].flatMap(Double.init) ?? FlickSensitivity.defaultDistance
+        // FLICK_DISTANCE_KEYS: per-key flick distances ("kana/あ=32|kana/か=8")
         KeyboardSettings.flickDistanceOverrides = Dictionary(
             (environment["FLICK_DISTANCE_KEYS"] ?? "").split(separator: "|").compactMap { pair in
                 let parts = pair.split(separator: "=")
@@ -93,8 +43,6 @@ enum TestSettings {
             },
             uniquingKeysWith: { $1 }
         )
-        // QUICK_TAP_TIME: the time (ms) within which letting go counts as a tap (0 or absent: off)
-        KeyboardSettings.quickTapTime = environment["QUICK_TAP_TIME"].flatMap(Double.init) ?? QuickTap.defaultTime
         // DELETE_FLICK_DISTANCE: the delete key's line-delete distance (its per-key setting)
         KeyboardSettings.deleteFlickDistance =
             environment["DELETE_FLICK_DISTANCE"].flatMap(Double.init) ?? KeyboardSettings.defaultDeleteFlickDistance
@@ -104,6 +52,22 @@ enum TestSettings {
             return parts.count == 2 ? Snippet(text: parts[1], category: parts[0]) : Snippet(text: parts[0])
         }
         SnippetStore.save(snippets)
+    }
+
+    /// Every setting (KeyboardSettings.all) goes back to its standard value, unless the variable named after its key is there:
+    /// WIDE_WIDTH=540 for wideWidth, KEY_STYLE=flat for keyStyle, 1 to turn one on, JSON for those with several values
+    private static func applySettings(_ environment: [String: String]) {
+        for setting in KeyboardSettings.all {
+            setting.reset()
+            let name = setting.key.reduce(into: "") { $0 += $1.isUppercase ? "_\($1)" : $1.uppercased() }
+            guard let text = environment[name] else { continue }
+            var values = [SettingValue.string(text), .bool(text == "1")]
+            if let json = try? JSONDecoder().decode(SettingValue.self, from: Data(text.utf8)) { values.insert(json, at: 0) }
+            guard let value = values.first(where: { setting.sanitized($0) != nil }) else {
+                fatalError("\(name)=\(text) は使えない値")
+            }
+            setting.apply(value)
+        }
     }
 
     private static func applyTheme(_ environment: [String: String]) {

@@ -75,6 +75,10 @@ jobs:
       - name: Check that only the adapters use the engines
         run: .github/scripts/check-conversion-imports.sh
 
+      - name: Check that every setting is in the list of settings
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-settings.sh
+
       - name: Run the tests of Packages/Conversion
         run: swift test --package-path Packages/Conversion
 
