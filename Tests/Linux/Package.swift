@@ -36,7 +36,7 @@ let package = Package(
         .target(
             name: "KeyboardTestHost",
             dependencies: ["Conversion", "Romaji"] + stubs.map { .byName(name: $0) },
-            exclude: ["Shared/Keyboard/MozcKeyFile.swift"],
+            exclude: ["Shared/Keyboard/KeyFont+UIKit.swift", "Shared/Keyboard/MozcKeyFile.swift"],
             sources: [
                 "Shims.swift",
                 "KeyboardShims.swift",
