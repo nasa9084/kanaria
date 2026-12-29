@@ -296,6 +296,19 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// What is on screen now (used only by Kanaria Dev). nil before the keyboard was ever shown, and while iOS moves it in or out
+    var snapshot: KeyboardSnapshot? {
+        guard let state, let window = view.window, hasAppeared || !isShowingKeyboard else { return nil }
+        func countKeys(_ view: UIView) -> Int {
+            view.subviews.reduce(view is KeyTouchView ? 1 : 0) { $0 + countKeys($1) }
+        }
+        return KeyboardSnapshot(
+            isOnScreen: !window.isHidden, width: view.bounds.width, height: view.bounds.height,
+            wantedHeight: heightConstraint?.constant ?? view.bounds.height, keyCount: countKeys(view),
+            isCovered: state.isCandidatePanelOpen || state.isEmojiVisible, composition: state.compositionInField
+        )
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         hasAppeared = false

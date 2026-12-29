@@ -7,6 +7,8 @@ struct InputRecord: Codable, Equatable, Identifiable {
         case commit
         /// The text of a commit is being deleted right after it. One line per press, so the last one has the total
         case delete
+        /// The keyboard found something wrong with what it shows (KeyboardSelfCheck)
+        case problem
     }
 
     enum Kind: String, Codable {
@@ -64,6 +66,12 @@ struct InputRecord: Codable, Equatable, Identifiable {
 
     /// How many characters of the commit have been deleted so far
     var deleted: Int?
+
+    // MARK: Problems only
+
+    var problem: String?
+    /// The keyboard's log up to it
+    var log: [String]?
 
     var id: String { "\(commit)-\(event.rawValue)-\(deleted ?? 0)" }
 }
@@ -179,6 +187,21 @@ struct InputRecordStore {
         for file in files.reversed() {
             for line in ((try? Self.lines(of: file)) ?? []).reversed() {
                 guard let record = Self.decode(line) else { continue }
+                result.append(record)
+                if result.count == count { return result }
+            }
+        }
+        return result
+    }
+
+    /// The newest first
+    func problems(_ count: Int) -> [InputRecord] {
+        // Most lines are commits: do not decode them all
+        let mark = Data("\"event\":\"problem\"".utf8)
+        var result: [InputRecord] = []
+        for file in files.reversed() {
+            for line in ((try? Self.lines(of: file)) ?? []).reversed() where line.range(of: mark) != nil {
+                guard let record = Self.decode(line), record.event == .problem else { continue }
                 result.append(record)
                 if result.count == count { return result }
             }

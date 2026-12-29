@@ -125,4 +125,35 @@ final class KeyboardLifecycleTests: XCTestCase {
         controller.viewDidDisappear(false)
         XCTAssertEqual(KeyboardViewController.visibleCount, baseline)
     }
+
+    /// What Kanaria Dev's check sees (KeyboardSelfCheck): a keyboard on screen is fine, and one whose contents are gone is not
+    func testTheSnapshotTellsAnEmptyKeyboard() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let controller = KeyboardViewController()
+        // As iOS does, a container the keyboard's own height decides about
+        let container = UIViewController()
+        window.rootViewController = container
+        window.isHidden = false
+        container.addChild(controller)
+        container.view.addSubview(controller.view)
+        controller.view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            controller.view.leadingAnchor.constraint(equalTo: container.view.leadingAnchor),
+            controller.view.trailingAnchor.constraint(equalTo: container.view.trailingAnchor),
+            controller.view.bottomAnchor.constraint(equalTo: container.view.bottomAnchor),
+        ])
+        controller.didMove(toParent: container)
+        await drainMainQueue()
+        window.layoutIfNeeded()
+        await drainMainQueue()
+        let snapshot = try XCTUnwrap(controller.snapshot)
+        XCTAssertEqual(KeyboardSelfCheck.problems(snapshot), [], "\(snapshot)")
+
+        let host = try XCTUnwrap(controller.children.first)
+        host.view.removeFromSuperview()
+        XCTAssertEqual(KeyboardSelfCheck.problems(try XCTUnwrap(controller.snapshot)), [.empty])
+        window.isHidden = true
+        window.rootViewController = nil
+    }
 }

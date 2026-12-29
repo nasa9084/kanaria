@@ -1633,6 +1633,14 @@ final class KeyboardState: ObservableObject {
     }
     #endif
 
+    /// Whether the field has the text being composed, for KeyboardSnapshot
+    var compositionInField: KeyboardSnapshot.Composition? {
+        // A selected candidate is shown in its place
+        guard isComposing, selectedCandidate == nil else { return nil }
+        let field = (proxy?.documentContextBeforeInput ?? "") + (proxy?.selectedText ?? "") + (proxy?.documentContextAfterInput ?? "")
+        return .init(length: composing.text.count, fieldLength: field.count, isInField: field.contains(composing.text))
+    }
+
     private func observeField() -> ExternalTextChange.Observation {
         ExternalTextChange.Observation(
             beforeLength: (proxy?.documentContextBeforeInput ?? "").count,

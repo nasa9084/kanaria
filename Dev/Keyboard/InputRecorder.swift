@@ -1,7 +1,8 @@
 import Conversion
 import Foundation
 
-/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed, and a copy of what Syrinx learned for the app
+/// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed, a copy of what Syrinx learned for the app,
+/// and a check of what is on screen (KeyboardSelfCheck)
 final class DevKeyboardViewController: KeyboardViewController {
     private static let recorder = InputRecordStore.own.map { InputRecorder(store: $0) }
 
@@ -22,6 +23,53 @@ final class DevKeyboardViewController: KeyboardViewController {
                 KeyboardLog.add("Syrinx の学習を、候補を調べる画面に渡せなかった（\((error as NSError).code)）")
             }
         }
+    }
+
+    // MARK: - The check
+
+    private var selfCheck = KeyboardSelfCheck()
+    private var isCheckPlanned = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        selfCheck.keyboardShown()
+        planCheck()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // In split view it may stay on screen
+        planCheck()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        planCheck()
+    }
+
+    override func textDidChange(_ textInput: (any UITextInput)?) {
+        super.textDidChange(textInput)
+        planCheck()
+    }
+
+    private func planCheck() {
+        guard !isCheckPlanned else { return }
+        isCheckPlanned = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + KeyboardSelfCheck.wait) { [weak self] in
+            self?.isCheckPlanned = false
+            self?.check()
+        }
+    }
+
+    private func check() {
+        guard let snapshot else { return }
+        let result = selfCheck.look(at: snapshot)
+        for problem in result.problems {
+            let text = KeyboardSelfCheck.describe(problem, snapshot)
+            KeyboardLog.add("⚠️ 自己点検: \(text)")
+            Self.recorder?.note(problem: text)
+        }
+        if result.looksAgain { planCheck() }
     }
 
     private static let copyQueue = DispatchQueue(label: "tech.web-apps.kanaria-dev.syrinx-learning", qos: .userInitiated)
@@ -98,6 +146,22 @@ final class InputRecorder: ConversionObserver {
         var record = InputRecord(event: .delete, at: date, commit: id, build: Self.build)
         record.deleted = commit.deleted
         write(record)
+    }
+
+    /// How much of the keyboard's log to keep with a problem
+    static let problemLogLines = 40
+
+    /// Something wrong with what is on screen (KeyboardSelfCheck), with what the keyboard did just before
+    func note(problem: String) {
+        guard !isPaused() else { return }
+        let date = now()
+        queue.async { [self] in
+            KeyboardLog.flush()
+            var record = InputRecord(event: .problem, at: date, commit: Self.newID(), build: Self.build)
+            record.problem = problem
+            record.log = KeyboardLog.load().prefix(Self.problemLogLines).reversed().map(\.line)
+            write(record)
+        }
     }
 
     /// Used only on the converter queue
