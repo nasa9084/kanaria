@@ -1,5 +1,6 @@
 import Conversion
 import Foundation
+import UIKit
 
 /// Kanaria Dev's keyboard: the same as Kanaria's, with a record of what is typed, a copy of what Syrinx learned for the app,
 /// and a check of what is on screen (KeyboardSelfCheck)
