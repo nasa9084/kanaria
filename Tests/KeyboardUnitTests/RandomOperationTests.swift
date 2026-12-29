@@ -81,6 +81,7 @@ final class RandomOperationTests: XCTestCase {
     override func tearDown() async throws {
         KeyboardSettings.all.forEach { $0.reset() }
         KeyboardState.makeLetterInput = nil
+        KeyboardState.boardOrder = nil
         KeyboardState.convertsInBackground = false
         KeyboardSettings.conversionEngine = .azooKey
         ConversionEngines.available = [.syrinx, .azooKey, .mozc]
@@ -156,6 +157,7 @@ final class RandomOperationTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: "keyboard.learningPaused")
         KeyboardState.convertsInBackground = setup.convertsInBackground
         KeyboardState.makeLetterInput = setup.hasRomaji ? { RomajiLetterInput() } : nil
+        KeyboardState.boardOrder = nil
         // The engine is shared by all keyboards of the process: go through another one, so that this one is made anew
         KeyboardSettings.conversionEngine = .azooKey
         KeyboardState().reloadSettings()
