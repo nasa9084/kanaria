@@ -61,7 +61,7 @@
 - ローマ字からかなへの変換は、Mac版と共有する`Packages/Romaji`。`KeyboardState`は`LetterInput`（`Keyboard/LetterInput.swift`）に打った英字を渡すだけで、開発版だけが`RomajiLetterInput`（`Dev/Keyboard/`）と順番の設定を入れる
 - かなになっていない英字は、入力中の文字にそのまま入れる。変換エンジンには、最後の「n」を「ん」と読んで渡し、ほかの英字は渡さない
 - 大文字を打つと、確定するまで英字のまま入る
-- Kanariaにも入れるときは、`RomajiLetterInput`と設定を`Dev/`から出す。やめるときは、足したPR（#224、#226と、切り替えを地球儀キーにしたPR）を新しい順にリバートする
+- Kanariaにも入れるときは、`RomajiLetterInput`と設定を`Dev/`から出す。Kanariaには入らないので、リリースのためにリバートする必要はない。やめるときは、`Dev/`のローマ字のファイル3つと、`KeyboardState.makeLetterInput`・`boardOrder`を設定している行を消す（どちらもなければ、フリックとQWERTYだけになる）
 
 ## Syrinxの候補を調べる
 
