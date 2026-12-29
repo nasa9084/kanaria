@@ -1528,6 +1528,7 @@ final class KeyboardState: ObservableObject {
         #if DEBUG
         probeField("textDidChange")
         #endif
+        defer { settleTextLeftUnconfirmed() }
         guard isComposing else { return }
         let observation = observeField()
         switch ExternalTextChange.decide(observation) {
@@ -1549,6 +1550,25 @@ final class KeyboardState: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Whether a composition was discarded: the field it was in may still hold the text, unconfirmed
+    private var mayHaveLeftUnconfirmedText = false
+    private var settling: DispatchWorkItem?
+
+    /// When the user moves to another field while composing, the text stays in the first field still marked as unconfirmed
+    /// (iOS does not confirm it, and by the time it tells us, we can only reach the new field). Coming back,
+    /// the next character would replace that text. So confirm what the field holds before anything is typed.
+    /// Right after the change the new field cannot be reached yet, so wait a moment
+    private func settleTextLeftUnconfirmed() {
+        guard mayHaveLeftUnconfirmedText, !isComposing else { return }
+        settling?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.isComposing else { return }
+            self.proxy?.unmarkText()
+        }
+        settling = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
     }
 
     /// Before a key changes the composing text: if the app emptied the field and iOS did not tell us
@@ -1654,6 +1674,7 @@ final class KeyboardState: ObservableObject {
     private func discardComposition(_ observation: ExternalTextChange.Observation, note: String) {
         KeyboardLog.add("入力欄の変化: \(observation.summary) → 入力欄が空にされたので、入力中の文字を破棄\(note)")
         finishComposition()
+        mayHaveLeftUnconfirmedText = true
         resetCompletion()
     }
 

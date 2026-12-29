@@ -36,6 +36,17 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         markedCaret = nil
     }
 
+    /// The user moves to another, empty field. iOS leaves the composing text unconfirmed in the one left behind.
+    /// Returns what puts that field back
+    func moveToAnotherField() -> () -> Void {
+        let left = (before, after, marked)
+        reset()
+        return { [weak self] in
+            guard let self else { return }
+            (self.before, self.after, self.marked) = left
+        }
+    }
+
     // MARK: - UITextDocumentProxy
 
     /// The cursor inside the composing text after the user tapped there (characters of the composing text before it).

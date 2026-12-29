@@ -409,9 +409,18 @@ struct SwitchingProbeFields: View {
     @State private var inSheet = ""
     @State private var isSheetShown = false
 
+    /// Whether the field still has unconfirmed text
+    private static func log(_ event: String, _ notification: Notification) {
+        guard let field = notification.object as? UITextField else { return }
+        let marked = field.markedTextRange.map { field.offset(from: $0.start, to: $0.end) } ?? 0
+        FieldProbe.log("\(field.placeholder ?? ""): \(event)（\(field.text?.count ?? 0)文字、未確定\(marked)文字）")
+    }
+
     var body: some View {
         TextField("ふつう", text: $plain)
             .accessibilityIdentifier("probe-plain")
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { Self.log("入った", $0) }
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) { Self.log("出た", $0) }
         TextField("英字", text: $letters)
             .keyboardType(.URL)
             .accessibilityIdentifier("probe-letters")

@@ -4,7 +4,8 @@ import XCTest
 /// Goes back and forth between fields, a sheet and apps with the real keyboard, and checks every time that its keys are there,
 /// are where they should be, and type (suite extension-e2e-switch). Full Access is on (FullAccessE2ETests runs first).
 ///
-/// The bugs it is for: a keyboard that came back empty, and one that kept the height of the field before
+/// The bugs it is for: a keyboard that came back empty, one that kept the height of the field before,
+/// and text left unconfirmed in a field that was replaced by what was typed after coming back
 final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
     override func setUp() {
         super.setUp()
@@ -31,7 +32,11 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
     private static let markdown = Place(name: "Markdownの欄", field: "probe-markdown", keyboard: "フリック", key: "flick-か", types: "か")
     private static let sheet = Place(name: "シートの中の欄", field: "probe-in-sheet", keyboard: "フリック", key: "flick-か", types: "か")
 
-    private func value(_ field: XCUIElement) -> String { (field.value as? String) ?? "" }
+    /// The text in the field. An empty field gives its placeholder as the value
+    private func value(_ field: XCUIElement) -> String {
+        let value = (field.value as? String) ?? ""
+        return value == field.placeholderValue ? "" : value
+    }
 
     /// The keyboard for this place is there, whole and where it belongs, and types into the field
     private func check(_ place: Place, _ when: String) {
@@ -64,8 +69,10 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
         let before = value(field)
         element(place.key).tap()
         let typed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value != %@ AND value CONTAINS %@", before, place.types), object: field
+            // What was there stays: also text left unconfirmed when going to another field
+            predicate: NSPredicate(format: "value == %@", before + place.types), object: field
         )], timeout: 20) == .completed
+        print("E2E-SWITCH \(name): 「\(before)」→「\(value(field))」")
         if !typed {
             attachScreen("\(name)-文字")
             XCTFail("\(name): 「\(place.types)」が入らない（欄: \(before) → \(value(field))）")
