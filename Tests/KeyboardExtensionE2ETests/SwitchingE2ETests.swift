@@ -38,8 +38,10 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
         return value == field.placeholderValue ? "" : value
     }
 
-    /// The keyboard for this place is there, whole and where it belongs, and types into the field
-    private func check(_ place: Place, _ when: String) {
+    /// The keyboard for this place is there, whole and where it belongs, and types into the field.
+    /// `text` is what the field had before it was tapped: tapping the field being typed in makes iOS hide
+    /// the unconfirmed text until the next key
+    private func check(_ place: Place, _ when: String, text: String? = nil) {
         let name = "\(when)、\(place.name)"
         guard element(place.key).waitForExistence(timeout: 20) else {
             logKeyboardElements(name)
@@ -66,7 +68,7 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
         XCTAssertLessThanOrEqual(frames["delete"]?.maxY ?? .infinity, app.windows.firstMatch.frame.maxY, "\(name): 画面からはみ出す")
 
         let field = element(place.field)
-        let before = value(field)
+        let before = text ?? value(field)
         element(place.key).tap()
         let typed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(
             // What was there stays: also text left unconfirmed when going to another field.
@@ -96,8 +98,9 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
             attachScreen("\(when)-欄なし")
             return XCTFail("\(when)、\(place.name): 欄がない")
         }
+        let text = value(field)
         field.tap()
-        check(place, when)
+        check(place, when, text: text)
     }
 
     private func start() -> Bool {
@@ -144,6 +147,8 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
             Thread.sleep(forTimeInterval: 2)
             app.activate()
             _ = app.wait(for: .runningForeground, timeout: 20)
+            // Going straight to another app, iOS deletes the unconfirmed text before the keyboard hears of it,
+            // so what the field has now is what counts.
             // The field usually keeps the focus, and the keyboard comes back without a tap
             if element(place.key).waitForExistence(timeout: 5) {
                 check(place, "アプリに戻ってそのまま\(round)回目")

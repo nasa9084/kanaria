@@ -53,6 +53,14 @@ class KeyboardViewController: UIInputViewController {
         watcher.isUserInteractionEnabled = false
         watcher.onWindowChange = { [weak self] in self?.restoreContentIfShownWithoutAppearing(trigger: "画面への追加") }
         view.addSubview(watcher)
+        #if DEBUG
+        // Whether iOS tells the keyboard about leaving the app before it deletes the unconfirmed text
+        for name in [Notification.Name.NSExtensionHostWillResignActive, .NSExtensionHostDidEnterBackground] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                KeyboardLog.add(.conversion, "HOST \(name.rawValue)")
+            }
+        }
+        #endif
 
         // Decide the height ourselves (so it is not stretched to iOS's default height)
         (view as? UIInputView)?.allowsSelfSizing = true
