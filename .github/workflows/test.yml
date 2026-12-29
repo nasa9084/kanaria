@@ -126,6 +126,8 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         env:
           SUITES: ${{ matrix.suites }}
+          # At night, also random combinations of settings (SettingCombinationTests). xcodebuild hands TEST_RUNNER_ variables to the tests
+          TEST_RUNNER_RANDOM_COMBINATIONS: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suites == 'all')) && '300' || '' }}
         # SUITES is whitespace-separated, and only names the script knows are accepted
         run: .github/scripts/run-tests.sh $SUITES
 

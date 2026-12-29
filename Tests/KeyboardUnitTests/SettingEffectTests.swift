@@ -9,7 +9,7 @@ import XCTest
 /// The keyboard is made with the standard settings, the setting is changed, and the keyboard reads the settings again as it
 /// does each time it appears. A setting that is saved but never used, or that the keyboard forgets to read again, fails here.
 /// A new setting needs an entry in `checks`
-final class SettingEffectTests: KeyboardStateTestCase {
+final class SettingEffectTests: HostedKeyboardTestCase {
     /// What was seen of the keyboard with one value of a setting
     private enum Outcome {
         case text(String)
@@ -35,34 +35,6 @@ final class SettingEffectTests: KeyboardStateTestCase {
         let look: @MainActor (SettingEffectTests) async throws -> Outcome
     }
 
-    private let mock = EngineDescriptor(id: EngineID(rawValue: "mock"), name: "Mock")
-    private var engine: MockEngine!
-    private var host: UIHostingController<KeyboardView>?
-    private var window: UIWindow?
-    private var unlocked: Set<PaidFeature> = []
-
-    override func setUp() async throws {
-        try await super.setUp()
-        executionTimeAllowance = 300
-        unlocked = PaidFeatures.unlocked
-        PaidFeatures.unlocked = Set(PaidFeature.allCases)
-        let engine = MockEngine()
-        self.engine = engine
-        ConversionEngines.available = [.syrinx, .azooKey, .mozc, mock]
-        EngineFactory.available = [.syrinx, .azooKey, .mozc, EngineFactory(descriptor: mock) { _ in engine }]
-    }
-
-    override func tearDown() async throws {
-        close()
-        KeyboardSettings.all.forEach { $0.reset() }
-        PaidFeatures.unlocked = unlocked
-        KeyboardSettings.conversionEngine = .azooKey
-        ConversionEngines.available = [.syrinx, .azooKey, .mozc]
-        EngineFactory.available = [.syrinx, .azooKey, .mozc]
-        state.reloadSettings()
-        try await super.tearDown()
-    }
-
     // MARK: - The settings
 
     /// The width the inner and the outer screen of the iPhone Duo give the keyboard
@@ -76,7 +48,7 @@ final class SettingEffectTests: KeyboardStateTestCase {
         },
         "keyStyle": Check { try await $0.picture() },
         "themeID": Check { try await $0.picture() },
-        "customThemes": Check(samples: [theme]) { test in
+        "customThemes": Check(samples: SettingSamples.all["customThemes"]) { test in
             KeyboardSettings.themeID = "test"
             test.state.reloadSettings()
             return try await test.picture()
@@ -118,13 +90,13 @@ final class SettingEffectTests: KeyboardStateTestCase {
         "qwertyNumberRowWideOnly": Check(given: ["qwertyNumberRow": .bool(true)], layout: .qwerty) { try await $0.keyFrames() },
         "qwertyFlickDigits": Check(layout: .qwerty) { try await $0.flick("key-q", dy: 30) },
         "qwertyFlickUppercase": Check(layout: .qwerty) { try await $0.flick("key-a", dy: -30) },
-        "symbolLayout": Check(layout: .qwerty, samples: [.object(["0-0-0": .array(strings("★", "", "", "", ""))])]) { test in
+        "symbolLayout": Check(layout: .qwerty, samples: SettingSamples.all["symbolLayout"]) { test in
             test.state.switchTab()
             return try await test.keyFrames()
         },
-        "flickSymbols": Check(samples: [.object(["kana/や/1": .string("★")])]) { try await $0.flick("flick-や", dx: -30) },
+        "flickSymbols": Check(samples: SettingSamples.all["flickSymbols"]) { try await $0.flick("flick-や", dx: -30) },
         "flickSymbolHints": Check { try await $0.picture() },
-        "functionKeyLayout": Check(samples: [mirrored, withLearningKey]) { try await $0.keyFrames() },
+        "functionKeyLayout": Check(samples: SettingSamples.all["functionKeyLayout"]) { try await $0.keyFrames() },
 
         // 12pt is a flick only when sensitive, 30pt is not one only when dull
         "flickDistance": Check { test in
@@ -133,7 +105,7 @@ final class SettingEffectTests: KeyboardStateTestCase {
             try test.press("flick-あ", dx: -30)
             return test.typed
         },
-        "flickDistanceOverrides": Check(samples: [.object(["kana/あ": .number(40)]), .object(["delete": .number(64)])]) { test in
+        "flickDistanceOverrides": Check(samples: SettingSamples.all["flickDistanceOverrides"]) { test in
             try await test.show()
             try test.press("flick-あ", dx: -30)
             test.state.commitAsIs()
@@ -170,7 +142,7 @@ final class SettingEffectTests: KeyboardStateTestCase {
             return .text("\(test.state.candidates.contains { $0.text == "。" })")
         },
         "learningMode": Check { $0.learning() },
-        "pausedLearningMode": Check(given: ["functionKeyLayout": withLearningKey]) { test in
+        "pausedLearningMode": Check(given: ["functionKeyLayout": SettingSamples.withLearningKey]) { test in
             test.state.toggleLearningPause()
             defer { test.state.toggleLearningPause() }
             return test.learning()
@@ -189,22 +161,6 @@ final class SettingEffectTests: KeyboardStateTestCase {
     private static func strings(_ texts: String...) -> [SettingValue] { texts.map { .string($0) } }
 
     private static let hasZenzai = ZenzaiModel.allCases.allSatisfy { $0.url != nil }
-
-    private static let theme = SettingValue(encoding: [KeyboardTheme(
-        id: "test", name: "テスト", light: .init(background: "FFD0E0", key: "304050", functionKey: "102030", accent: "FF0000")
-    )])!
-
-    private static let mirrored: SettingValue = {
-        var layout = FunctionKeyLayout()
-        layout.mirror(.flick)
-        return SettingValue(encoding: layout.changes)!
-    }()
-
-    private static let withLearningKey: SettingValue = {
-        var layout = FunctionKeyLayout()
-        layout.replaceByLearning(.dismiss, on: .flick)
-        return SettingValue(encoding: layout.changes)!
-    }()
 
     // MARK: - The tests
 
@@ -267,60 +223,7 @@ final class SettingEffectTests: KeyboardStateTestCase {
         return try await check.look(self)
     }
 
-    // MARK: - The keyboard
-
-    private func open(layout: KeyboardState.Layout) {
-        close()
-        UserDefaults.standard.set(layout.rawValue, forKey: "keyboard.layout")
-        state = KeyboardState()
-        proxy = FakeTextProxy()
-        state.proxyOverride = proxy
-    }
-
-    private func close() {
-        state.commitAsIs()
-        window?.isHidden = true
-        window?.rootViewController = nil
-        window = nil
-        host = nil
-    }
-
-    /// Put the keyboard on a screen of this width, and wait until its keys are there and stay where they are
-    private func show(width: CGFloat = 390) async throws {
-        state.setRoom(width: width, isShort: false)
-        let host = UIHostingController(rootView: KeyboardView(state: state))
-        host.safeAreaRegions = []
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.overrideUserInterfaceStyle = .light
-        window.backgroundColor = .white
-        window.frame = CGRect(x: 0, y: 0, width: width, height: state.keyboardHeight)
-        window.rootViewController = host
-        window.isHidden = false
-        (self.host, self.window) = (host, window)
-        var last = ""
-        for _ in 0..<100 {
-            window.layoutIfNeeded()
-            let frames = describeKeys()
-            if keys().count >= 10, frames == last { return }
-            last = frames
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        XCTFail("キーの並びが落ち着かない")
-    }
-
-    private func keys(in view: UIView? = nil) -> [KeyTouchView] {
-        guard let view = view ?? window else { return [] }
-        return view.subviews.flatMap { subview in ((subview as? KeyTouchView).map { [$0] } ?? []) + keys(in: subview) }
-    }
-
-    private func describeKeys() -> String {
-        keys().map { key in
-            let frame = key.convert(key.bounds, to: nil)
-            let numbers = [frame.minX, frame.minY, frame.width, frame.height].map { String(Int($0.rounded())) }
-            return "\(key.accessibilityIdentifier ?? "") \(numbers.joined(separator: ","))"
-        }.joined(separator: "\n")
-    }
+    // MARK: - What to look at
 
     /// Which keys there are, and where
     private func keyFrames(width: CGFloat = 390) async throws -> Outcome {
@@ -335,17 +238,6 @@ final class SettingEffectTests: KeyboardStateTestCase {
 
     /// Everything entered so far
     private var typed: Outcome { .text(proxy.committed + "|" + proxy.marked) }
-
-    /// Press a key and let go this far from where the press began
-    private func press(_ identifier: String, dx: CGFloat = 0, dy: CGFloat = 0) throws {
-        let key = try XCTUnwrap(keys().first { $0.accessibilityIdentifier == identifier }, "\(identifier)がない:\n\(describeKeys())")
-        let origin = key.convert(CGPoint(x: key.bounds.midX, y: key.bounds.midY), to: nil)
-        let end = CGPoint(x: origin.x + dx, y: origin.y + dy)
-        let touch = NSObject()
-        key.touchBegan(ObjectIdentifier(touch), at: origin, time: 0)
-        key.touchMoved(ObjectIdentifier(touch), to: end, time: 0.016)
-        key.touchEnded(ObjectIdentifier(touch), at: end, time: 0.032)
-    }
 
     private func flick(_ identifier: String, dx: CGFloat = 0, dy: CGFloat = 0) async throws -> Outcome {
         try await show()
