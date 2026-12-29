@@ -52,7 +52,7 @@ final class ScreenshotTests: XCTestCase {
         takeWidthScreenshot(host: host, name: "romaji-qwerty", romaji, typing: ["k", "a", "n", "j", "i", "h", "e", "n", "k", "a", "n"], waitFor: "key-q")
         for alignment in ["both", "stretch"] {
             takeWidthScreenshot(
-                host: host, name: "romaji-\(alignment)-qwerty", romaji.merging(["WIDE_ALIGNMENT": alignment, "HOST_WIDTH": "790"]) { $1 },
+                host: host, name: "romaji\(alignment)-qwerty", romaji.merging(["WIDE_ALIGNMENT": alignment, "HOST_WIDTH": "790"]) { $1 },
                 typing: ["k", "a"], waitFor: "key-q"
             )
         }
