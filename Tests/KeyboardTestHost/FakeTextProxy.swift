@@ -36,15 +36,29 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         markedCaret = nil
     }
 
-    /// The user moves to another, empty field. iOS leaves the composing text unconfirmed in the one left behind.
-    /// Returns what puts that field back
-    func moveToAnotherField() -> () -> Void {
-        let left = (before, after, marked)
+    /// The text of a field that the user left
+    struct Field {
+        var before = "", after = "", marked = ""
+    }
+
+    /// Between two fields: nothing can be read, and what is sent reaches the field being entered
+    private var isBetweenFields = false
+    private var unmarksOnEntering = false
+
+    /// The user moves to another field. iOS leaves the composing text unconfirmed in the one left behind
+    func leaveField() -> Field {
+        let field = Field(before: before, after: after, marked: marked)
         reset()
-        return { [weak self] in
-            guard let self else { return }
-            (self.before, self.after, self.marked) = left
-        }
+        isBetweenFields = true
+        unmarksOnEntering = false
+        return field
+    }
+
+    /// The field moved to is connected. iOS deletes unconfirmed text it finds there, unless it was confirmed by then
+    func enter(_ field: Field) {
+        isBetweenFields = false
+        reset(before: field.before, after: field.after)
+        if unmarksOnEntering { before += field.marked }
     }
 
     // MARK: - UITextDocumentProxy
@@ -92,6 +106,7 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
     }
 
     func unmarkText() {
+        if isBetweenFields { unmarksOnEntering = true }
         before += marked
         marked = ""
         markedCaret = nil

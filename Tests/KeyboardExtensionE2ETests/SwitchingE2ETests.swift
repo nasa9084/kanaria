@@ -69,8 +69,11 @@ final class KeyboardExtensionSwitchE2ETests: KeyboardExtensionE2ETestCase {
         let before = value(field)
         element(place.key).tap()
         let typed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(
-            // What was there stays: also text left unconfirmed when going to another field
-            predicate: NSPredicate(format: "value == %@", before + place.types), object: field
+            // What was there stays: also text left unconfirmed when going to another field.
+            // Not for the letters, where iOS selects the word when the field is tapped for the third time
+            predicate: place.keyboard == "QWERTY"
+                ? NSPredicate(format: "value != %@ AND value CONTAINS %@", before, place.types)
+                : NSPredicate(format: "value == %@", before + place.types), object: field
         )], timeout: 20) == .completed
         print("E2E-SWITCH \(name): 「\(before)」→「\(value(field))」")
         if !typed {
