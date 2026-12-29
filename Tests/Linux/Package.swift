@@ -78,6 +78,7 @@ let package = Package(
             "MozcEngineTests.swift",
             "NextKeyboardTests.swift",
             "RomajiKeyboardTests.swift",
+            "SettingEffectTests.swift",
             "SuppressedWordsTests.swift",
             "SyntaxKeyTests.swift",
             "SyrinxEngineTests.swift",

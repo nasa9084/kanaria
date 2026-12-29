@@ -896,6 +896,28 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
     }
 }
 
+/// The row of syntax keys, in a field that asks for Markdown (suite ui)
+final class KeyboardSyntaxRowUITests: KeyboardUITestCase {
+    func testTapAndFlickTypeSyntax() {
+        launch(settings: ["SYNTAX": "markdown"])
+        element("syntax-emphasis").tap()
+        waitForCommitted("**|**")
+        // The row moves the keys down, not onto each other
+        XCTAssertLessThanOrEqual(element("syntax-emphasis").frame.maxY, element("flick-あ").frame.minY)
+        tapKey("あ")
+        waitForMarked("あ")
+        app.buttons["確定"].firstMatch.tap()
+        waitForCommitted("**あ|**")
+        flick("syntax-list", dx: -40)
+        waitForCommitted("1. **あ|**")
+    }
+
+    func testNoRowInOtherFields() {
+        launch()
+        XCTAssertFalse(element("syntax-emphasis").exists, "Markdownの欄でないのに記法キーが出ている")
+    }
+}
+
 /// How the keys look (standard / flat / outline): the gaps between keys, and that typing works the same (suite ui)
 final class KeyboardKeyStyleUITests: KeyboardUITestCase {
     private func gaps(_ left: String, _ right: String, _ below: String) -> (x: CGFloat, y: CGFloat, description: String) {

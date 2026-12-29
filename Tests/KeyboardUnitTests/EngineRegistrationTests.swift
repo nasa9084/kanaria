@@ -173,7 +173,7 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
 }
 
 /// Offers the first two characters in brackets
-private final class MockEngine: ConversionEngine {
+final class MockEngine: ConversionEngine {
     private(set) var requests: [ConversionRequest] = []
     private(set) var commits: [(original: String?, learns: Bool)] = []
     /// The text before, the reading, and whether to learn

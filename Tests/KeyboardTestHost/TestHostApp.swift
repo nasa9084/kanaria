@@ -198,6 +198,8 @@ struct HostContent: View {
             }
             state.reloadSettings()
             if let hostWidth { state.setRoom(width: hostWidth, isShort: false) }
+            // SYNTAX=markdown: the text field asks for the row of syntax keys
+            state.prepareSyntax(for: environment["SYNTAX"])
             // SNIPPET_MENU="x,y x,y": open the snippet list from a globe key in the bottom left and move the finger over these
             // points (for a screenshot, which cannot be taken while a UI test holds a finger down)
             if let points = environment["SNIPPET_MENU"] {
