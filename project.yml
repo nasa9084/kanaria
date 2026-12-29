@@ -51,7 +51,7 @@ targetTemplates:
     sources:
       - path: Apps/KeyboardApp/PrivacyInfo.xcprivacy
         buildPhase: resources
-      # LINE Seed JP (SIL OFL 1.1) for the app's screens, and to choose for the keyboard, with its license text
+      # LINE Seed JP (SIL OFL 1.1) for the app's screens, and to choose for the keyboard, with its license text. Zero Gothic (the same) only for the keyboard
       - path: Resources/Fonts
         buildPhase: resources
       # The other fonts to choose for the keyboard (.github/scripts/fetch-fonts.sh). The keyboard reads them from the app

@@ -48,7 +48,7 @@ final class ScreenshotTests: XCTestCase {
         takeWidthScreenshot(host: host, name: "outer-qwerty", ["LAYOUT": "qwerty", "OUTER_ALIGNMENT": "trailing", "HOST_WIDTH": "466"], waitFor: "key-q")
 
         // Japanese on QWERTY (Kanaria Dev), on a phone and on both sides and the whole width of a wide screen
-        let romaji = ["LAYOUT": "qwerty", "ROMAJI": "1"]
+        let romaji = ["LAYOUT": "romaji", "ROMAJI": "1"]
         takeWidthScreenshot(host: host, name: "romaji-qwerty", romaji, typing: ["k", "a", "n", "j", "i", "h", "e", "n", "k", "a", "n"], waitFor: "key-q")
         for alignment in ["both", "stretch"] {
             takeWidthScreenshot(
@@ -95,7 +95,7 @@ final class ScreenshotTests: XCTestCase {
 
     /// The keyboards in each font of the keys, and the screen to choose it, also used for its review in App Store Connect
     private func takeKeyFontScreenshots(host: XCUIApplication) {
-        for id in ["lineSeed", "mincho", "yujiBoku", "dot", "dela", "marker", "hachimaru", "reggae", "stick"] {
+        for id in ["lineSeed", "mincho", "yujiBoku", "dot", "dela", "marker", "hachimaru", "reggae", "stick", "zero"] {
             takeKeyboardScreenshots(host: host, style: "standard", font: id)
         }
         // With another look of the keys and with themes

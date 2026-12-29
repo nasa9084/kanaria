@@ -20,7 +20,7 @@ final class KeyboardState: ObservableObject {
         }
     }
 
-    /// The key layout. Switched with the globe key
+    /// The key layout
     enum Layout: String {
         case flick
         case qwerty
@@ -38,9 +38,9 @@ final class KeyboardState: ObservableObject {
     private static let layoutKey = "keyboard.layout"
 
     @Published var tab: Tab = .kana
-    /// Use the layout that was last used next time too
-    @Published private(set) var layout =
-        Layout(rawValue: UserDefaults.standard.string(forKey: layoutKey) ?? "") ?? .flick
+    /// The keys in use, switched with the globe key. The ones last used are used next time too
+    @Published private(set) var board = KeyboardBoard.flick
+    var layout: Layout { board == .flick ? .flick : .qwerty }
     @Published private(set) var shift: Shift = .off
     /// Page of QWERTY numbers and symbols (0: numbers, 1: symbols)
     @Published private(set) var symbolPage = 0
@@ -48,14 +48,11 @@ final class KeyboardState: ObservableObject {
     init() {
         Self.liveCount += 1
         KeyboardLog.add("状態を作成（生きている数: \(Self.liveCount)）")
-        layout = Self.allowed(layout, by: layouts)
-        // QWERTY has no Japanese, so start with English
-        if layout == .qwerty {
-            tab = .english
-        }
-        snippetMenu.keyboardHeight = keyboardHeight
         letterInput = Self.makeLetterInput?()
-        startInJapanese()
+        boards = usableBoards()
+        board = savedBoard
+        tab = Self.startingTab(of: board)
+        snippetMenu.keyboardHeight = keyboardHeight
     }
 
     deinit {
@@ -110,8 +107,8 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyNumberRowWideOnly = KeyboardSettings.qwertyNumberRowWideOnly
     /// The height of the keys (1: standard; read from the app's settings)
     @Published private(set) var keyHeightScale = CGFloat(KeyboardSettings.keyHeightPercent / 100)
-    /// The layouts the globe key goes through (read from the app's settings)
-    private var layouts = KeyboardSettings.layouts
+    /// What the globe key goes through, in order (read from the app's settings). Never empty
+    private var boards = [KeyboardBoard.flick]
     /// Flick down on the QWERTY top letter row to enter digits (read from the app's settings)
     @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Flick up on a QWERTY letter key for its uppercase letter (read from the app's settings)
@@ -270,29 +267,11 @@ final class KeyboardState: ObservableObject {
     /// The text before the composing text, as given to the engine
     private var leftContext = ""
 
-    /// Makes what turns the letters of QWERTY into Japanese; without it, QWERTY has no Japanese (only in Kanaria Dev and tests)
+    /// Makes what turns the letters of QWERTY into Japanese; without it, there is no QWERTY for that (only in Kanaria Dev and tests)
     static var makeLetterInput: (() -> (any LetterInput)?)?
+    /// The order of the globe key, if it can be changed (only in Kanaria Dev and tests)
+    static var boardOrder: (() -> [KeyboardBoard])?
     private var letterInput: (any LetterInput)?
-
-    /// Read the app's setting again (not in the middle of typing)
-    private func reloadLetterInput() {
-        guard !isComposing else { return }
-        let hadLetterInput = letterInput != nil
-        letterInput = Self.makeLetterInput?()
-        guard hadLetterInput != (letterInput != nil), layout == .qwerty, tab == .kana || tab == .english && fieldKind != .ascii else { return }
-        setLayout(layout, tab: startingTab(of: layout))
-    }
-
-    /// On QWERTY, go from the English it starts with to Japanese, if it has that
-    private func startInJapanese() {
-        guard layout == .qwerty, tab == .english, letterInput != nil else { return }
-        setLayout(layout, tab: .kana)
-    }
-
-    /// Japanese, if the layout has it
-    private func startingTab(of layout: Layout) -> Tab {
-        layout == .flick || letterInput != nil ? .kana : .english
-    }
 
     /// A letter to make Japanese of
     private func inputLetter(_ letter: Character) {
@@ -398,7 +377,7 @@ final class KeyboardState: ObservableObject {
             keyHeightScale = scale
         }
         heightMayHaveChanged(from: height)
-        reloadLayouts()
+        reloadBoards()
         reloadLearningMode()
         if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
             qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
@@ -461,7 +440,6 @@ final class KeyboardState: ObservableObject {
         if qwertyWidth != qwertyOuterWidth {
             qwertyOuterWidth = qwertyWidth
         }
-        reloadLetterInput()
         emojiAliases = EmojiAliasStore.load()
         let dictionary = UserDictionaryStore.load()
         let engine = KeyboardSettings.conversionEngine
@@ -914,12 +892,12 @@ final class KeyboardState: ObservableObject {
     }
 
     /// The next tab when the switch key is pressed.
-    /// Japanese → English → Numbers → Japanese, or English ⇄ Numbers on QWERTY without Japanese
+    /// Japanese → English → Numbers → Japanese on flick, letters ⇄ numbers on QWERTY
     var nextTab: Tab {
         switch tab {
-        case .kana: .english
+        case .kana: layout == .flick ? .english : .number
         case .english: .number
-        case .number: startingTab(of: layout)
+        case .number: Self.startingTab(of: board)
         }
     }
 
@@ -969,81 +947,89 @@ final class KeyboardState: ObservableObject {
         fieldKind = kind
         switch kind {
         case .ascii:
-            setLayout(Self.allowed(.qwerty, by: layouts), tab: .english)
+            setBoard(boards.contains(.qwerty) ? .qwerty : board, tab: .english)
         case .number:
-            setLayout(layout, tab: .number)
+            setBoard(board, tab: .number)
         case .any:
             // Back from an ASCII or digit field: return to the layout the user chose
             guard previous != nil else { return }
-            let saved = savedLayout
-            setLayout(saved, tab: saved == .flick ? .kana : .english)
+            setBoard(savedBoard)
         }
-        if kind == .any { startInJapanese() }
         KeyboardLog.add("入力欄に合わせて切り替え（\(layout == .flick ? "フリック" : "QWERTY")、\(tab)）")
     }
 
-    /// The layout the user chose last, if it is still one of those to use
-    private var savedLayout: Layout {
-        Self.allowed(Layout(rawValue: UserDefaults.standard.string(forKey: Self.layoutKey) ?? "") ?? .flick, by: layouts)
+    /// The board the user chose last, or the closest one still in use
+    private var savedBoard: KeyboardBoard {
+        let saved = UserDefaults.standard.string(forKey: Self.layoutKey).flatMap(KeyboardBoard.init)
+        return saved.map(usable) ?? boards[0]
     }
 
-    /// The layout, or the only one to use
-    private static func allowed(_ layout: Layout, by layouts: KeyboardSettings.Layouts) -> Layout {
-        switch layouts {
-        case .both: layout
-        case .flick: .flick
-        case .qwerty: .qwerty
+    /// The board, or if it is not in use another one, with the same layout if there is one
+    private func usable(_ board: KeyboardBoard) -> KeyboardBoard {
+        if boards.contains(board) { return board }
+        return boards.first { ($0 == .flick) == (board == .flick) } ?? boards[0]
+    }
+
+    private func usableBoards() -> [KeyboardBoard] {
+        let layouts = KeyboardSettings.layouts
+        return KeyboardBoard.order(Self.boardOrder?() ?? []).filter { board in
+            switch board {
+            case .flick: layouts != .qwerty
+            case .qwerty: layouts != .flick
+            case .romaji: layouts != .flick && letterInput != nil
+            }
         }
     }
 
-    private func reloadLayouts() {
-        guard KeyboardSettings.layouts != layouts else { return }
-        layouts = KeyboardSettings.layouts
-        let allowed = Self.allowed(layout, by: layouts)
-        guard allowed != layout else { return }
-        commitAsIs()
-        setLayout(allowed, tab: allowed == .flick ? .kana : .english)
+    private static func startingTab(of board: KeyboardBoard) -> Tab {
+        board == .qwerty ? .english : .kana
     }
 
-    private func setLayout(_ layout: Layout, tab: Tab) {
-        guard layout != self.layout || tab != self.tab else { return }
+    /// Read the app's settings again
+    private func reloadBoards() {
+        // Not in the middle of typing: it knows which letters are not kana yet
+        if !isComposing { letterInput = Self.makeLetterInput?() }
+        boards = usableBoards()
+        let usable = usable(board)
+        guard usable != board else { return }
+        commitAsIs()
+        setBoard(usable)
+    }
+
+    private func setBoard(_ board: KeyboardBoard, tab: Tab? = nil) {
+        let tab = tab ?? Self.startingTab(of: board)
+        guard board != self.board || tab != self.tab else { return }
         resetCompletion()
         let height = keyboardHeight
-        self.layout = layout
+        self.board = board
         self.tab = tab
         shift = .off
         symbolPage = 0
         heightMayHaveChanged(from: height)
     }
 
-    /// Switch between flick and QWERTY
+    /// Switch to the next board (flick, QWERTY)
     ///
     /// Where iOS shows no globe of its own below the keyboard (`needsGlobeKey`), this is also the way to the other
     /// keyboards (App Review 4.4.1): flick → QWERTY → the next keyboard, like iOS's kana → English → next.
-    /// Coming back, Kanaria starts in flick. With only one of the layouts in use, it always goes to the next keyboard
+    /// Coming back, Kanaria starts with the first board. With only one board in use, it always goes to the next keyboard
     func toggleLayout() {
         playSound(.function)
         resetCompletion()
         commitAsIs()
-        if layouts != .both || needsGlobeKey && layout == .qwerty {
-            if layouts == .both {
-                setLayout(.flick, tab: .kana)
-                UserDefaults.standard.set(Layout.flick.rawValue, forKey: Self.layoutKey)
-            }
-            if let advanceToNextInputModeOverride {
-                advanceToNextInputModeOverride()
-            } else {
-                controller?.advanceToNextInputMode()
-            }
-            return
+        // After the last one, back to the first
+        let next = (boards.firstIndex(of: board) ?? -1) + 1
+        let movesToNextKeyboard = boards.count == 1 || needsGlobeKey && next >= boards.count
+        if boards.count > 1 {
+            setBoard(boards[next % boards.count])
+            UserDefaults.standard.set(board.rawValue, forKey: Self.layoutKey)
         }
-        let height = keyboardHeight
-        layout = layout == .flick ? .qwerty : .flick
-        tab = startingTab(of: layout)
-        shift = .off
-        symbolPage = 0
-        UserDefaults.standard.set(layout.rawValue, forKey: Self.layoutKey)
-        heightMayHaveChanged(from: height)
+        guard movesToNextKeyboard else { return }
+        if let advanceToNextInputModeOverride {
+            advanceToNextInputModeOverride()
+        } else {
+            controller?.advanceToNextInputMode()
+        }
     }
 
     // MARK: - Emoji
@@ -1191,7 +1177,7 @@ final class KeyboardState: ObservableObject {
             return
         }
         let word = englishWord
-        let range = NSRange(location: 0, length: (word as NSString).length)
+        let range = NSRange(location: 0, length: word.utf16.count)
         var results = textChecker.completions(forPartialWordRange: range, in: word, language: "en_US") ?? []
         let misspelled = textChecker.rangeOfMisspelledWord(
             in: word, range: range, startingAt: 0, wrap: false, language: "en_US"
@@ -1426,7 +1412,7 @@ final class KeyboardState: ObservableObject {
     private func showSelectedCandidate() {
         guard let index = selectedCandidate, candidates.indices.contains(index) else { return }
         let text: String = candidates[index].text + composing.text.dropFirst(candidates[index].coveredCount)
-        proxy?.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0))
+        proxy?.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
     }
 
     /// While composing it is "commit", otherwise a newline
@@ -1697,16 +1683,16 @@ final class KeyboardState: ObservableObject {
     /// Only the part from the start to the cursor is converted. Moving the cursor with the arrow keys changes to the candidates for that range
     private func refresh() {
         isComposing = true
-        let target = composing.textBeforeCursor
         let text = composing.text
+        let target = composing.textToConvert
         // Show the range to convert as selected (when the range is the whole text, just put the cursor at the end)
-        let targetLength = (target as NSString).length
+        let targetLength = target.utf16.count
         let isWhole = composing.isAtEnd
         proxy?.setMarkedText(
             text,
             selectedRange: isWhole
-                ? NSRange(location: (text as NSString).length, length: 0)
-                : NSRange(location: 0, length: targetLength)
+                ? NSRange(location: text.utf16.count, length: 0)
+                : NSRange(location: 0, length: composing.isAtStart ? 0 : targetLength)
         )
         composingText = text
         targetText = target
@@ -1719,7 +1705,7 @@ final class KeyboardState: ObservableObject {
         }
         leftContext = context
         requestCandidates(for: ConversionRequest(
-            reading: target, leftContext: context, allowsPrediction: isWhole, zenzaiModel: zenzaiModel?.url,
+            reading: target, leftContext: context, allowsPrediction: isWhole || composing.isAtStart, zenzaiModel: zenzaiModel?.url,
             usesLearning: currentLearningMode != .ignore
         ))
     }
@@ -1737,7 +1723,7 @@ final class KeyboardState: ObservableObject {
     /// arrives, and a request that a newer one has replaced is skipped (fast typing converts only the latest text)
     private func requestCandidates(for request: ConversionRequest) {
         var request = request
-        if let (reading, allowsPrediction) = letterInput?.reading(of: composing) {
+        if !composing.isAtStart, let (reading, allowsPrediction) = letterInput?.reading(of: composing) {
             guard !reading.isEmpty else {
                 // Only the first letters of a kana: nothing to convert yet
                 cancelCandidateRequests()
@@ -1812,7 +1798,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func showMarkedText(_ text: String) {
-        proxy?.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0))
+        proxy?.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
     }
 }
 

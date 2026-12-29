@@ -34,6 +34,7 @@ struct KeyFont: Hashable, Identifiable {
         KeyFont(id: "hachimaru", title: "はちまるポップ", postScriptName: "HachiMaruPop-Regular", isBundled: true, feature: .hachimaruFont),
         KeyFont(id: "reggae", title: "レゲエ", postScriptName: "ReggaeOne-Regular", isBundled: true, feature: .reggaeFont),
         KeyFont(id: "stick", title: "ステッキ", postScriptName: "Stick-Regular", isBundled: true, feature: .stickFont),
+        KeyFont(id: "zero", title: "零ゴシック", postScriptName: "ZeroGothic", isBundled: true, feature: .zeroFont),
     ]
 
     static let all = free + display

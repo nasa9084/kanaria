@@ -7,7 +7,7 @@ enum PaidFeature: String, CaseIterable {
     /// The user's own themes, made of colors and a photo
     case customThemes
     /// The unusual fonts for the keys, each on its own (KeyFont.display)
-    case dotFont, delaFont, markerFont, hachimaruFont, reggaeFont, stickFont
+    case dotFont, delaFont, markerFont, hachimaruFont, reggaeFont, stickFont, zeroFont
 }
 
 /// Which paid features are unlocked. The app writes it from the App Store's record (PurchaseStore) and the keyboard

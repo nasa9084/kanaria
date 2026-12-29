@@ -1516,6 +1516,13 @@ support library is itself covered by the above license.
             licenseName: "SIL Open Font License 1.1",
             licenseText: "Copyright 2020 The Stick Project Authors (https://github.com/fontworks-fonts/Stick)\n" + openFontLicense
         ),
+        OpenSourceComponent(
+            name: "零ゴシック",
+            url: "https://flopdesign.booth.pm/items/2658538",
+            purpose: "キーボードの文字（フォント）",
+            licenseName: "SIL Open Font License 1.1",
+            licenseText: "Copyright(c)2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'.\n" + openFontLicense
+        ),
     ]
 
     /// What follows the copyright line in the license of every font

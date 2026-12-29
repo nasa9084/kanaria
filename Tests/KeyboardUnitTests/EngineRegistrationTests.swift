@@ -162,6 +162,8 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         XCTAssertFalse(try XCTUnwrap(engine.settings)[option])
     }
 
+    // Needs the words of azooKey
+    #if os(iOS)
     /// One that cannot start, and one this app does not have
     func testFallsBackToAzooKey() {
         EngineFactory.available = [.syrinx, .azooKey, .mozc, EngineFactory(descriptor: descriptor) { _ in nil }]
@@ -170,10 +172,11 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
         ConversionEngines.available = [.syrinx, .azooKey, .mozc]
         XCTAssertEqual(KeyboardSettings.conversionEngine, .azooKey)
     }
+    #endif
 }
 
-/// Offers the first two characters in brackets
-private final class MockEngine: ConversionEngine {
+/// Offers the first two characters in brackets, or the words given
+final class MockEngine: ConversionEngine {
     private(set) var requests: [ConversionRequest] = []
     private(set) var commits: [(original: String?, learns: Bool)] = []
     /// The text before, the reading, and whether to learn
@@ -181,11 +184,19 @@ private final class MockEngine: ConversionEngine {
     private(set) var unlearned = 0
     private(set) var endedCompositions = 0
     private(set) var settings: EngineSettings?
+    var words: [String] = []
     private var issued = IssuedCandidates<String>()
 
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         requests.append(request)
         issued.startRequest()
+        if !words.isEmpty {
+            return words.map {
+                ConversionCandidate(
+                    text: $0, coveredCount: request.reading.count, reading: request.reading, token: issued.issue($0), typed: request.reading
+                )
+            }
+        }
         let part = String(request.reading.prefix(2))
         return [ConversionCandidate(text: "<\(part)>", coveredCount: 2, reading: part, token: issued.issue(part), typed: request.reading)]
     }

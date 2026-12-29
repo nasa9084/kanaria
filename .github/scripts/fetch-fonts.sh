@@ -1,6 +1,6 @@
 #!/bin/bash
 # Download the fonts to choose for the keyboard (Shared/Keyboard/KeyFont.swift) into Vendor/Fonts, each with its license text,
-# which the SIL OFL requires to go with the font. LINE Seed JP is not here: it is in Resources/Fonts.
+# which the SIL OFL requires to go with the font. LINE Seed JP and Zero Gothic (its page was no longer public) are not here: they are in Resources/Fonts.
 # Pinned to a commit of https://github.com/google/fonts and checked against their SHA-256. The files are used unmodified.
 set -euo pipefail
 

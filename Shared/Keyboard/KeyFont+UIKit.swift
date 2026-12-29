@@ -43,10 +43,11 @@ enum KeyFontLoader {
     /// In the app itself; the keyboard is in the app's PlugIns folder and reads it from there, so the app carries one copy
     static func url(of name: String) -> URL? {
         let bundle = Bundle.main
-        if let url = bundle.url(forResource: name, withExtension: "ttf") { return url }
+        let files = ["ttf", "otf"].map { "\(name).\($0)" }
+        if let url = files.lazy.compactMap({ bundle.url(forResource: $0, withExtension: nil) }).first { return url }
         guard bundle.bundleURL.pathExtension == "appex" else { return nil }
-        let url = bundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("\(name).ttf")
-        return FileManager.default.isReadableFile(atPath: url.path) ? url : nil
+        let app = bundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        return files.map { app.appendingPathComponent($0) }.first { FileManager.default.isReadableFile(atPath: $0.path) }
     }
 
     static func rise(of font: KeyFont) -> CGFloat {

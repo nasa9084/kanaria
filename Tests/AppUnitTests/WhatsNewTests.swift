@@ -1,6 +1,6 @@
 import XCTest
 @testable import AppTestHost
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 
@@ -47,7 +47,7 @@ final class WhatsNewTests: XCTestCase {
         }
         for whatsNew in WhatsNew.all {
             XCTAssertFalse(whatsNew.features.isEmpty)
-            #if canImport(UIKit)
+            #if os(iOS)
             XCTAssertTrue(Changelog.bundled.releases.contains { $0.version == whatsNew.version }, "CHANGELOG.md に \(whatsNew.version) がない")
             for feature in whatsNew.features {
                 XCTAssertNotNil(UIImage(systemName: feature.symbol), "\(feature.symbol) という記号がない")

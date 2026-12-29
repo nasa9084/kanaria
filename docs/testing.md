@@ -23,7 +23,8 @@ Mac がないので、テストは GitHub Actions（`.github/workflows/test.yml`
 
 ## Linuxで動くユニットテスト（`Tests/Linux`）
 
-iOSに依存しないユニットテスト（約250件）は、Linuxでも動かす。GitHubのMacが足りないときでも、1分ほどで結果が出る。
+iOSに依存しないユニットテスト（約300件）は、Linuxでも動かす。GitHubのMacが足りないときでも、2分ほどで結果が出る。
+Actionsの「Run workflow」で `linux` を選ぶと、Macを使わずにこれだけを動かす。
 
 ```sh
 swift test --package-path Tests/Linux
@@ -32,9 +33,14 @@ swift test --package-path Tests/Linux
 - `Tests/Linux/Package.swift` は、本物のフォルダへのシンボリックリンクを、iOSのテスト用アプリと同じモジュール名（`AppTestHost`、`KeyboardTestHost`）でビルドする。
   だからテストのファイルは1つで、シミュレータでも同じものが動く
 - `Tests/AppUnitTests`・`Tests/KeyboardUnitTests` に足したテストは、Linuxでも自動で動く。UIKitや変換エンジンが要るファイルは `Package.swift` の `exclude` に書く。
-  1件だけがiOSに依存するときは、そのテストを `#if canImport(UIKit)` などで囲む
+  1件だけがiOSに依存するときは、そのテストを `#if os(iOS)` で囲む（下のまねがあるので、`canImport(UIKit)` はLinuxでも真になる）
 - テストする側のファイルは `sources` に書く。UIKitを使うファイルの中にある判定だけのロジックは、別のファイルに分けると載せられる
 - Appleのフレームワークの代わりに要るものは `Shims.swift` に最小限だけ書く
+- キーを押したあとの処理（`KeyboardState`）も動く。UIKit・SwiftUI・AudioToolboxは、使うものだけをまねたモジュール（`Sources/Stubs`）で、描画・フォント・変換エンジンは `KeyboardShims.swift` で置き換える。
+  変換エンジンは、打った文字をそのまま候補に出すだけのもの。候補の言葉を見るテストは、自分のエンジンを `EngineFactory.available` に入れるか、`#if os(iOS)` で囲む
+- `RandomOperationTests` は、キーをでたらめな順番で押し、1回ごとに、文字が消えたり二重に入ったりしていないかを確かめる。
+  PRでは毎回同じ200通り（1通りは200回）、夜間と手動では毎回違う2,000通りを試す。失敗すると、それが起きるいちばん短い操作の列が出る。
+  同じ操作は、環境変数 `RANDOM_OPERATIONS=1` と `RANDOM_SEED=<ログのシード>` で再現できる。`KeyboardState` に操作を足したら、`Operation` にも足す
 - `@MainActor` のクラスのテストは `async` にする（`async` でないと、LinuxのXCTestが落ちる）
 
 ## ビルドの確認（`.github/scripts/build-release.sh`）
@@ -49,7 +55,7 @@ PR と main への push では、`test.yml` のMacのジョブが、テストの
 
 | いつ | スイート | かかる時間（実測） |
 | --- | --- | --- |
-| PR と main への push | Linuxのユニットテスト | 約 1 分 |
+| PR と main への push | Linuxのユニットテスト | 約 1〜2 分 |
 | PR と main への push（アプリに関わる変更があるとき） | Release ビルドの確認と `unit smoke`（Mac 1台） | 約 15〜20 分（Macが空くまでの待ちを除く。開発版もビルドしたとき） |
 | 毎晩 2:23（日本時間） | `all` | 約 25〜45 分 |
 | 手動 | 選んだもの | — |
@@ -125,6 +131,15 @@ gh workflow run test.yml --ref <ブランチ> -f suites="unit keyboard-ui"
 - 設定を足すときは、`@KeyboardSetting` で宣言して `KeyboardSettings.all` に足す（足し忘れると `check-settings.sh` が失敗する）。
   保存、データの書き出しと読み込み、テスト用アプリの環境変数（`wideWidth` なら `WIDE_WIDTH`）は、この宣言だけで動く。
   全部の設定に共通のこと（読み戻せる、引き継がれる、使えない値は無視する）は `KeyboardSettingTests` が確かめる
+- 設定に効き目があることは `SettingEffectTests` が確かめる。値を変えて、キーの並び・見た目の画像・打った結果のどれかが標準の値と変わらなければ失敗する。
+  設定を足したら、`checks` に、何を見れば違いが分かるかを書く（書き忘れると失敗する）
+- 設定を組み合わせたときのキーの重なり・はみ出し・小ささと、押したキーが見えている文字を入れることは、`SettingCombinationTests` が確かめる。
+  PRでは、どの2つの値も一度は一緒になる組み合わせを試す。夜間は、でたらめな組み合わせも300通り試す。
+  夜間に失敗したら、ログの `RANDOM_SEED` の値を、`xcodebuild` に環境変数 `TEST_RUNNER_RANDOM_SEED` で渡すと同じ組み合わせになる。足した設定は自動で入る
+- キーボードの見た目が変わったかは、`KeyboardPictureTests` が撮る画像（約50枚。ページ・見た目・明暗・着せ替え・画面の幅など）で見る。
+  PRの画像をmainの画像と比べ、変わったものがあれば、前後を並べたページへのリンクをPRにコメントする（`compare-pictures.py`）。変わっても失敗にはしない。
+  意図しない変化なら直す。見た目が大きく変わるものを足したら、`KeyboardPictureTests` に画面を1つ足す。
+  画像はリポジトリに入れず、Actionsの成果物 `pictures-<ツリーのハッシュ>` に30日残る（mainの分は夜間のテストも撮る）
 - 変換の不具合を直したら、`ConversionExamples.swift` の「出てはいけない候補」か「1番目に出る語」に、直したエンジンの名前を付けて足す。
   ふだんの文の例文（約200件）は、1番目が正解だった件数をジョブのサマリーに出すだけで、下がっても失敗にはしない。例文は公開されるので、実際に打った文は入れない
 - 新しいテストのクラスは、既存のスイートに自動で入る（`unit` はターゲットごと、UI はターゲットごと）。PR で毎回動かしたいものだけ `*SmokeUITests` に入れる。smoke は数を増やさない

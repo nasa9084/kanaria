@@ -146,6 +146,21 @@
       "type" : "NonConsumable"
     },
     {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E17",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「零ゴシック」に変えられます",
+          "displayName" : "キーのフォント 零ゴシック",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.zero",
+      "referenceName" : "Key font zero",
+      "type" : "NonConsumable"
+    },
+    {
       "displayPrice" : "300",
       "familyShareable" : false,
       "internalID" : "4B414E04",

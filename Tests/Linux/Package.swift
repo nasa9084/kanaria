@@ -7,10 +7,13 @@ import PackageDescription
 /// Everything in Shared but what draws with SwiftUI or encrypts with CryptoKit
 let sharedExcludes = ["Shared/Keyboard/KeyboardSettings+SwiftUI.swift", "Shared/Keyboard/KeyFont+UIKit.swift", "Shared/Keyboard/MozcKeyFile.swift"]
 
+/// Stand-ins for the frameworks of iOS, with only what KeyboardState uses of them, under the names it imports
+let stubs = ["AudioToolbox", "SwiftUI", "UIKit"]
+
 let package = Package(
     name: "LinuxTests",
     dependencies: [.package(path: "../../Packages/Conversion"), .package(path: "../../Packages/Romaji")],
-    targets: [
+    targets: stubs.map { .target(name: $0, path: "Sources/Stubs/\($0)") } + [
         .target(
             name: "AppTestHost",
             dependencies: ["Conversion"],
@@ -32,55 +35,65 @@ let package = Package(
         ),
         .target(
             name: "KeyboardTestHost",
-            dependencies: ["Conversion", "Romaji"],
-            exclude: sharedExcludes,
+            dependencies: ["Conversion", "Romaji"] + stubs.map { .byName(name: $0) },
+            exclude: ["Shared/Keyboard/MozcKeyFile.swift"],
             sources: [
                 "Shims.swift",
+                "KeyboardShims.swift",
+                "Host/FakeTextProxy.swift",
                 "Shared",
                 "Dev/Keyboard/RomajiLetterInput.swift",
                 "Dev/Shared/RomajiSetting.swift",
                 "Dev/Keyboard/ConversionTimes.swift",
                 "Keyboard/ArrowOrder.swift",
                 "Keyboard/CandidateTouch.swift",
+                "Keyboard/ConversionObserver.swift",
+                "Keyboard/EmojiData.swift",
+                "Keyboard/EmojiModel.swift",
+                "Keyboard/EmojiNameData.swift",
+                "Keyboard/EmojiNames.swift",
+                "Keyboard/EngineFactory.swift",
                 "Keyboard/ExternalTextChange.swift",
                 "Keyboard/FlickDirection.swift",
+                "Keyboard/FlickModel.swift",
                 "Keyboard/FullWidthMark.swift",
                 "Keyboard/HalfWidthKatakana.swift",
                 "Keyboard/KeyTouchLink.swift",
+                "Keyboard/KeyboardGeometry.swift",
+                "Keyboard/KeyboardState.swift",
                 "Keyboard/LetterInput.swift",
                 "Keyboard/OneTimeCodeSwitch.swift",
                 "Keyboard/RecentCommit.swift",
+                "Keyboard/SnippetMenuModel.swift",
+                "Keyboard/SuppressedWords.swift",
+                "Keyboard/SymbolVariants.swift",
             ]
         ),
         // A test file added to either folder runs here too, unless it is listed as needing iOS (UIKit, StoreKit) or an engine
         .testTarget(name: "AppUnitTests", dependencies: ["AppTestHost"], exclude: [
             "ConversionReportTests.swift", "PurchaseTests.swift", "SyrinxLookupTests.swift", "ZenzBenchmarkTests.swift",
         ]),
-        .testTarget(name: "KeyboardUnitTests", dependencies: ["KeyboardTestHost"], exclude: [
+        .testTarget(name: "KeyboardUnitTests", dependencies: ["KeyboardTestHost", "UIKit"], exclude: [
             "CandidateStripPixelTests.swift",
-            "CompletionInProgressTests.swift",
             "ConversionEngineTests.swift",
             "ConversionExampleTests.swift",
             "ConversionExamples.swift",
             "ConversionTests.swift",
             "DeleteAndClipboardTests.swift",
-            "EmojiAliasInputTests.swift",
-            "EngineRegistrationTests.swift",
-            "FieldKindTests.swift",
             "HalfWidthKatakanaConversionTests.swift",
+            "HostedKeyboardTestCase.swift",
             "InputRecorderTests.swift",
             "KeyFontLoadingTests.swift",
             "KeyTouchAdoptionTests.swift",
             "KeyboardLifecycleTests.swift",
-            "KeyboardStateTests.swift",
             "LayoutAndCompletionTests.swift",
+            "KeyboardPictureTests.swift",
             "LearningTransferTests.swift",
             "MissingGlyphsTests.swift",
             "MozcEngineTests.swift",
-            "NextKeyboardTests.swift",
-            "RomajiKeyboardTests.swift",
+            "SettingCombinationTests.swift",
+            "SettingEffectTests.swift",
             "SuppressedWordsTests.swift",
-            "SyntaxKeyTests.swift",
             "SyrinxEngineTests.swift",
             "UserDictionaryConversionTests.swift",
         ]),

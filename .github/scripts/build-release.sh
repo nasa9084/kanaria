@@ -68,9 +68,9 @@ check_app() {
     expect "$target CFBundleDisplayName" "$(get "$target" CFBundleDisplayName)" Kanaria
     if [ -f "$P/$target/ja.lproj/InfoPlist.strings" ]; then echo "::error::$target に日本語の名前の上書きがある"; fail=1; fi
   done
-  # The app's font (LINE Seed JP) and its license text, which the SIL OFL requires to go with the font.
+  # The app's font (LINE Seed JP) and Zero Gothic for the keyboard, with their license texts, which the SIL OFL requires to go with the font.
   # Without the font files the app silently falls back to the system font
-  for file in LINESeedJP-Regular.ttf LINESeedJP-Bold.ttf LINESeedJP-OFL.txt; do
+  for file in LINESeedJP-Regular.ttf LINESeedJP-Bold.ttf LINESeedJP-OFL.txt ZeroGothic.otf ZeroGothic-OFL.txt; do
     [ -f "$P/$APP/$file" ] || { echo "::error::KeyboardApp.app に $file がない"; fail=1; }
   done
   # The fonts to choose for the keyboard, each with its license text (KeyFont). The keyboard falls back to the system font
