@@ -125,6 +125,11 @@ class AppUITestCase: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 15), .completed, message, file: file, line: line)
     }
 
+    /// Turn a switch on or off. A tap in the middle of its row does nothing
+    func flip(_ toggle: XCUIElement) {
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+    }
+
     /// Swipe a row left to delete it (the button's name depends on the device language)
     func swipeToDelete(_ row: XCUIElement) {
         row.swipeLeft()
@@ -145,8 +150,119 @@ final class DataTransferUITests: AppUITestCase {
             app.swipeUp()
         }
         assertExists(header, "「データの引き継ぎ」の欄が出ない")
+        // Rows below the bottom of the screen do not exist yet
+        liftFromBottom(header)
         assertExists(app.buttons["データを書き出す"], "書き出しがない")
         assertExists(app.buttons["データを読み込む"], "読み込みがない")
+    }
+
+    /// Through the system's file screens: write a file out, start over with nothing saved, and read the file in
+    func testExportedFileCanBeReadIn() {
+        launch("keyboard", environment: ["SNIPPETS": "引き継ぎの確認"])
+        let halfWidth = app.switches["half-width-katakana"].firstMatch
+        scrollTo(halfWidth)
+        XCTAssertEqual(halfWidth.value as? String, "1", "半角カタカナが、はじめからオフになっている")
+        flip(halfWidth)
+        XCTAssertEqual(halfWidth.value as? String, "0", "半角カタカナをオフにできない")
+        let export = app.buttons["データを書き出す"]
+        scrollTo(export)
+        // The result comes below the buttons, and a row below the bottom of the screen does not exist yet
+        liftFromBottom(export)
+        export.tap()
+        tapInFiles(["保存", "Save", "移動", "Move"], "ファイルの保存先を選ぶ画面")
+        // Only when an earlier run on the same simulator left its file there
+        let replace = app.buttons.matching(NSPredicate(format: "label IN %@", ["置き換える", "Replace"])).firstMatch
+        if replace.waitForExistence(timeout: 3) { replace.tap() }
+        assertExists(text(containing: "書き出しました"), "書き出せない", timeout: 30)
+
+        launch("keyboard")
+        scrollTo(halfWidth)
+        XCTAssertEqual(halfWidth.value as? String, "1", "前の設定が残っている")
+        let load = app.buttons["データを読み込む"]
+        scrollTo(load)
+        liftFromBottom(load)
+        load.tap()
+        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "kanaria-keyboard-")).firstMatch
+        if !file.waitForExistence(timeout: 30) {
+            attachScreen("ファイルを選ぶ画面")
+            XCTFail("書き出したファイルが出ない")
+        }
+        file.tap()
+        let confirm = app.alerts.buttons["読み込む"]
+        if !confirm.waitForExistence(timeout: 5) {
+            // The file is only selected so far
+            tapInFiles(["開く", "Open"], "ファイルを選ぶ画面")
+        }
+        assertExists(confirm, "読み込む前の確認が出ない")
+        confirm.tap()
+        assertExists(text(containing: "読み込みました（定型文 1件"), "定型文が読み込まれない")
+        scrollBackTo(halfWidth)
+        XCTAssertEqual(halfWidth.value as? String, "0", "設定が読み込まれない")
+    }
+
+    /// Press a button of the system's file screen. Its name depends on the simulator's language
+    private func tapInFiles(_ labels: [String], _ screen: String) {
+        let button = app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        if !button.waitForExistence(timeout: 30) {
+            attachScreen(screen)
+            XCTFail("\(screen)に\(labels[0])ボタンが出ない")
+        }
+        button.tap()
+    }
+
+    private func attachScreen(_ name: String) {
+        let attachment = XCTAttachment(string: app.debugDescription)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("\(name):\n\(app.debugDescription)")
+    }
+}
+
+/// Choosing the conversion engine, with the settings only some engines have
+final class ConversionEngineUITests: AppUITestCase {
+    private var picker: XCUIElement { element("conversion-engine") }
+
+    private func choose(_ name: String, from picker: XCUIElement) {
+        scrollTo(picker)
+        picker.tap()
+        let choice = app.buttons[name].firstMatch
+        assertExists(choice, "選択肢に\(name)がない")
+        choice.tap()
+    }
+
+    func testEngineAndItsSettingsAreSaved() {
+        launch("keyboard")
+        let (zenzai, model, toggleTable) = (app.switches["zenzai"].firstMatch, element("zenzai-model"), app.switches["engine-option-mozcToggleTable"].firstMatch)
+
+        // It has neither Zenzai nor settings of its own
+        choose("Syrinx", from: picker)
+        assertGone(zenzai, "SyrinxなのにZenzaiの設定が出ている")
+        XCTAssertFalse(toggleTable.exists, "SyrinxなのにMozcの設定が出ている")
+
+        choose("Mozc", from: picker)
+        scrollTo(zenzai)
+        assertExists(zenzai, "Zenzaiの設定が出ない")
+        XCTAssertFalse(model.exists, "Zenzaiがオフなのにモデルの設定が出ている")
+        flip(zenzai)
+        choose("軽さ優先", from: model)
+        scrollTo(toggleTable)
+        assertExists(toggleTable, "Mozcの設定が出ない")
+        flip(toggleTable)
+
+        relaunch("keyboard")
+        scrollTo(picker)
+        XCTAssertTrue(shows("Mozc", picker), "変換エンジンが保存されていない: \(picker.debugDescription)")
+        scrollTo(model)
+        XCTAssertTrue(shows("軽さ優先", model), "Zenzaiのモデルが保存されていない: \(model.debugDescription)")
+        scrollTo(toggleTable)
+        XCTAssertEqual(toggleTable.value as? String, "1", "Mozcの設定が保存されていない")
+    }
+
+    /// Whether a picker shows this choice (as its value or in its label, depending on the version of iOS)
+    private func shows(_ choice: String, _ picker: XCUIElement) -> Bool {
+        picker.label.contains(choice) || (picker.value as? String)?.contains(choice) == true
+            || picker.staticTexts[choice].exists || picker.buttons.matching(NSPredicate(format: "label CONTAINS %@", choice)).firstMatch.exists
     }
 }
 
@@ -1118,8 +1234,7 @@ final class SyrinxLookupUITests: AppUITestCase {
         assertExists(registered, "登録した単語が候補にない")
         XCTAssertTrue(registered.label.contains("単語登録があるので出ている"), registered.label)
         let toggle = app.switches["lookup-dictionary"]
-        // The switch itself: a tap in the middle of the row does nothing
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        flip(toggle)
         assertGone(registered, "単語登録をオフにしても候補に残る")
         assertExists(element("lookup-row-1"), "候補が消えた")
     }
