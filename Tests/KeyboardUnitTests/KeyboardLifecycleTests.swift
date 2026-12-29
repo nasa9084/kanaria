@@ -128,6 +128,16 @@ final class KeyboardLifecycleTests: XCTestCase {
 
     /// What Kanaria Dev's check sees (KeyboardSelfCheck): a keyboard on screen is fine, and one whose contents are gone is not
     func testTheSnapshotTellsAnEmptyKeyboard() async throws {
+        let baseline = KeyboardViewController.liveControllerCount
+        try await checkTheSnapshotOfAnEmptyKeyboard()
+        // The window lets go of the keyboard a little later: not during the next test, which counts the keyboards
+        for _ in 0..<50 where KeyboardViewController.liveControllerCount > baseline {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertLessThanOrEqual(KeyboardViewController.liveControllerCount, baseline)
+    }
+
+    private func checkTheSnapshotOfAnEmptyKeyboard() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         let controller = KeyboardViewController()
