@@ -210,6 +210,7 @@ class KeyboardViewController: UIInputViewController {
     /// When the text field's contents change on the app's side (for example, the field is emptied after sending)
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
+        state?.probeMove("textDidChange")
         state?.handleExternalTextChange()
         // Also called when focus moves to another field while the keyboard stays up
         state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
@@ -226,6 +227,7 @@ class KeyboardViewController: UIInputViewController {
     override func textWillChange(_ textInput: (any UITextInput)?) {
         super.textWillChange(textInput)
         state?.probeField("textWillChange")
+        state?.probeMove("textWillChange")
     }
     #endif
 

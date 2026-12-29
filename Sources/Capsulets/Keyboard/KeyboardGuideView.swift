@@ -420,6 +420,7 @@ struct SwitchingProbeFields: View {
         TextField("ふつう", text: $plain)
             .accessibilityIdentifier("probe-plain")
             .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { Self.log("入った", $0) }
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidChangeNotification)) { Self.log("変わった", $0) }
             .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) { Self.log("出た", $0) }
         TextField("英字", text: $letters)
             .keyboardType(.URL)

@@ -1552,6 +1552,15 @@ final class KeyboardState: ObservableObject {
         }
     }
 
+    func probeMove(_ when: String) {
+        #if DEBUG
+        let object = proxy as? NSObject
+        let id = object.flatMap { $0.responds(to: NSSelectorFromString("documentIdentifier")) ? $0.value(forKey: "documentIdentifier") as? UUID : nil }
+        func length(_ text: String?) -> String { text.map { String($0.count) } ?? "nil" }
+        KeyboardLog.add(.conversion, "MOVE \(when): 欄 \(id?.uuidString.prefix(6) ?? "なし")、前\(length(proxy?.documentContextBeforeInput))・後\(length(proxy?.documentContextAfterInput))・選択\(length(proxy?.selectedText))、hasText \(proxy?.hasText ?? false)、入力中\(composing.text.count)")
+        #endif
+    }
+
     /// Whether a composition was discarded: the field it was in may still hold the text, unconfirmed
     private var mayHaveLeftUnconfirmedText = false
     private var settling: DispatchWorkItem?
@@ -1565,7 +1574,7 @@ final class KeyboardState: ObservableObject {
         settling?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self, !self.isComposing else { return }
-            self.proxy?.unmarkText()
+            self.probeMove("少しあと")
         }
         settling = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
@@ -1675,6 +1684,8 @@ final class KeyboardState: ObservableObject {
         KeyboardLog.add("入力欄の変化: \(observation.summary) → 入力欄が空にされたので、入力中の文字を破棄\(note)")
         finishComposition()
         mayHaveLeftUnconfirmedText = true
+        probeMove("破棄")
+        proxy?.unmarkText()
         resetCompletion()
     }
 
