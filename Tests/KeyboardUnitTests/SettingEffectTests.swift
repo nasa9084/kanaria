@@ -233,7 +233,7 @@ final class SettingEffectTests: HostedKeyboardTestCase {
 
     private func picture() async throws -> Outcome {
         try await show()
-        return .picture(Picture(of: try XCTUnwrap(window)))
+        return .picture(Picture(of: try image(scale: 1)))
     }
 
     /// Everything entered so far
@@ -260,20 +260,15 @@ final class SettingEffectTests: HostedKeyboardTestCase {
     }
 }
 
-/// What a window shows, one pixel for each point
+/// An image, one pixel for each point
 private struct Picture: CustomStringConvertible {
     private let width: Int
     private let height: Int
     /// Red, green, blue and alpha of each pixel
     private let bytes: [UInt8]
 
-    init(of window: UIWindow) {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-        let (width, height) = (Int(window.bounds.width), Int(window.bounds.height))
+    init(of image: UIImage) {
+        let (width, height) = (Int(image.size.width), Int(image.size.height))
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         bytes.withUnsafeMutableBytes { buffer in
             let context = CGContext(
