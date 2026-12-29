@@ -136,7 +136,7 @@ gh workflow run test.yml --ref <ブランチ> -f suites="unit keyboard-ui"
 - 設定を組み合わせたときのキーの重なり・はみ出し・小ささと、押したキーが見えている文字を入れることは、`SettingCombinationTests` が確かめる。
   PRでは、どの2つの値も一度は一緒になる組み合わせを試す。夜間は、でたらめな組み合わせも300通り試す。
   夜間に失敗したら、ログの `RANDOM_SEED` の値を、`xcodebuild` に環境変数 `TEST_RUNNER_RANDOM_SEED` で渡すと同じ組み合わせになる。足した設定は自動で入る
-- キーボードの見た目が変わったかは、`KeyboardPictureTests` が撮る画像（約70枚。ページ・見た目・明暗・着せ替え・画面の幅など）で見る。
+- キーボードの見た目が変わったかは、`KeyboardPictureTests` が撮る画像（約50枚。ページ・見た目・明暗・着せ替え・画面の幅など）で見る。
   PRの画像をmainの画像と比べ、変わったものがあれば、前後を並べたページへのリンクをPRにコメントする（`compare-pictures.py`）。変わっても失敗にはしない。
   意図しない変化なら直す。見た目が大きく変わるものを足したら、`KeyboardPictureTests` に画面を1つ足す。
   画像はリポジトリに入れず、Actionsの成果物 `pictures-<ツリーのハッシュ>` に30日残る（mainの分は夜間のテストも撮る）
