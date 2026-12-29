@@ -50,14 +50,14 @@ class HostedKeyboardTestCase: KeyboardStateTestCase {
     }
 
     /// Put the keyboard on a screen of this width, and wait until its keys are there and stay where they are
-    func show(width: CGFloat = 390, isShort: Bool = false) async throws {
+    func show(width: CGFloat = 390, isShort: Bool = false, style: UIUserInterfaceStyle = .light) async throws {
         state.setRoom(width: width, isShort: isShort)
         let host = UIHostingController(rootView: KeyboardView(state: state))
         host.safeAreaRegions = []
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
-        window.overrideUserInterfaceStyle = .light
-        window.backgroundColor = .white
+        window.overrideUserInterfaceStyle = style
+        window.backgroundColor = .systemBackground
         window.frame = CGRect(x: 0, y: 0, width: width, height: state.keyboardHeight)
         window.rootViewController = host
         window.isHidden = false
@@ -76,6 +76,17 @@ class HostedKeyboardTestCase: KeyboardStateTestCase {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTFail("キーの並びが落ち着かない")
+    }
+
+    /// What the window shows
+    func image(scale: CGFloat) throws -> UIImage {
+        let window = try XCTUnwrap(window)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.preferredRange = .standard
+        return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
     }
 
     func keys(in view: UIView? = nil) -> [KeyTouchView] {

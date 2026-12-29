@@ -75,7 +75,18 @@ enum TestSettings {
         KeyboardSettings.themeID = environment["THEME"]
         KeyboardSettings.customThemes = []
         guard environment["THEME_PHOTO"] == "1", var theme = KeyboardSettings.chosenTheme else { return }
-        let photo = UIGraphicsImageRenderer(size: CGSize(width: 800, height: 600)).image { context in
+        theme.id = "photo"
+        theme.keyOpacity = 0.7
+        // The test host has no App Group: a folder of its own
+        ThemePhotoStore.folderOverride = FileManager.default.temporaryDirectory.appendingPathComponent("ThemePhotos")
+        theme.photo = try? ThemePhotoStore.save(photo().jpegData(compressionQuality: 0.9)!)
+        KeyboardSettings.customThemes = [theme]
+        KeyboardSettings.themeID = theme.id
+    }
+
+    /// A made-up photo to put behind the keys
+    static func photo() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 800, height: 600)).image { context in
             let colors = [UIColor.systemTeal.cgColor, UIColor.systemIndigo.cgColor, UIColor.systemOrange.cgColor]
             let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!
             context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 800, y: 600), options: [])
@@ -84,13 +95,6 @@ enum TestSettings {
                 context.cgContext.fillEllipse(in: CGRect(x: x, y: 80 + x / 3, width: 90, height: 90))
             }
         }
-        theme.id = "photo"
-        theme.keyOpacity = 0.7
-        // The test host has no App Group: a folder of its own
-        ThemePhotoStore.folderOverride = FileManager.default.temporaryDirectory.appendingPathComponent("ThemePhotos")
-        theme.photo = try? ThemePhotoStore.save(photo.jpegData(compressionQuality: 0.9)!)
-        KeyboardSettings.customThemes = [theme]
-        KeyboardSettings.themeID = theme.id
     }
 }
 

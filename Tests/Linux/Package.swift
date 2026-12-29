@@ -86,6 +86,7 @@ let package = Package(
             "KeyTouchAdoptionTests.swift",
             "KeyboardLifecycleTests.swift",
             "LayoutAndCompletionTests.swift",
+            "KeyboardPictureTests.swift",
             "LearningTransferTests.swift",
             "MissingGlyphsTests.swift",
             "MozcEngineTests.swift",

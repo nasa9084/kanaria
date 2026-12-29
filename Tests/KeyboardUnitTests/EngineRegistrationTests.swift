@@ -175,7 +175,7 @@ final class EngineRegistrationTests: KeyboardStateTestCase {
     #endif
 }
 
-/// Offers the first two characters in brackets
+/// Offers the first two characters in brackets, or the words given
 final class MockEngine: ConversionEngine {
     private(set) var requests: [ConversionRequest] = []
     private(set) var commits: [(original: String?, learns: Bool)] = []
@@ -184,11 +184,19 @@ final class MockEngine: ConversionEngine {
     private(set) var unlearned = 0
     private(set) var endedCompositions = 0
     private(set) var settings: EngineSettings?
+    var words: [String] = []
     private var issued = IssuedCandidates<String>()
 
     func candidates(for request: ConversionRequest) -> [ConversionCandidate] {
         requests.append(request)
         issued.startRequest()
+        if !words.isEmpty {
+            return words.map {
+                ConversionCandidate(
+                    text: $0, coveredCount: request.reading.count, reading: request.reading, token: issued.issue($0), typed: request.reading
+                )
+            }
+        }
         let part = String(request.reading.prefix(2))
         return [ConversionCandidate(text: "<\(part)>", coveredCount: 2, reading: part, token: issued.issue(part), typed: request.reading)]
     }

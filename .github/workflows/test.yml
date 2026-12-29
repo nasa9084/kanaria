@@ -131,6 +131,8 @@ jobs:
           SUITES: ${{ matrix.suites }}
           # At night, also random combinations of settings (SettingCombinationTests). xcodebuild hands TEST_RUNNER_ variables to the tests
           TEST_RUNNER_RANDOM_COMBINATIONS: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.suites == 'all')) && '300' || '' }}
+          # Where the unit tests put pictures of the keyboard (KeyboardPictureTests)
+          TEST_RUNNER_PICTURES_FOLDER: ${{ github.workspace }}/build/pictures
         # SUITES is whitespace-separated, and only names the script knows are accepted
         run: .github/scripts/run-tests.sh $SUITES
 
@@ -139,6 +141,20 @@ jobs:
         with:
           name: test-results-${{ strategy.job-index }}
           path: build/*.xcresult
+
+      # Named after what they show. A PR compares its own with those of main (the pictures job below)
+      - name: Which tree are the pictures of?
+        id: pictures
+        if: ${{ !cancelled() && hashFiles('build/pictures/index.json') != '' }}
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.pictures.outputs.tree != '' }}
+        with:
+          name: pictures-${{ steps.pictures.outputs.tree }}
+          path: build/pictures
+          overwrite: true
+          retention-days: 30
 
       # Named after what was tested, so that the push to main after merging can tell it was (app-changed.sh)
       - name: Note what was tested
@@ -157,3 +173,71 @@ jobs:
           path: build/tested-tree.txt
           overwrite: true
           retention-days: 30
+
+  # What the PR changed in the look of the keyboard. It never fails the run: a change can be what the PR is for
+  pictures:
+    name: Pictures
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      # The pictures of earlier runs
+      actions: read
+      # The comment. A PR from a fork gets no permission to write, and only has the summary
+      pull-requests: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Compare with the pictures of main
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          sudo apt-get install -y -q python3-pil python3-numpy >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q python3-pil python3-numpy; }
+          mkdir -p build
+          # HEAD is the merge of the PR into its base
+          BASE=$(git rev-parse HEAD^1) TREE=$(git rev-parse 'HEAD^{tree}') .github/scripts/compare-pictures.py build >> "$GITHUB_OUTPUT"
+          cat build/comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Not zipped, so that it opens in the browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: page
+        if: steps.compare.outputs.changed != '' && steps.compare.outputs.changed != '0'
+        with:
+          path: build/picture-diff.html
+          archive: false
+          overwrite: true
+          retention-days: 30
+
+      # One comment for each PR, rewritten on every push. None while nothing has changed
+      - name: Tell the PR
+        if: steps.compare.outputs.changed != '' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ steps.compare.outputs.changed }}
+          PAGE: ${{ steps.page.outputs.artifact-url }}
+        run: |
+          marker='<!-- kanaria-pictures -->'
+          comment=$(gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id][0] // empty")
+          if [ "$CHANGED" = 0 ] && [ -z "$comment" ]; then exit 0; fi
+          {
+            echo "$marker"
+            cat build/comment.md
+            if [ -n "$PAGE" ]; then echo; echo "[前後の画像を見る]($PAGE)"; fi
+          } > build/body.md
+          if [ -n "$PAGE" ]; then echo "[前後の画像を見る]($PAGE)" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -n "$comment" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment" -F body=@build/body.md --silent
+          else
+            gh api "repos/$REPO/issues/$NUMBER/comments" -F body=@build/body.md --silent
+          fi
