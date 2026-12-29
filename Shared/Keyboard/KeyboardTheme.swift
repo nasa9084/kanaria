@@ -64,6 +64,12 @@ struct KeyboardTheme: Codable, Hashable, Identifiable {
         return theme
     }
 
+    var withoutPhoto: KeyboardTheme {
+        var theme = self
+        theme.photo = nil
+        return theme
+    }
+
     // MARK: - The themes that come with the app
 
     /// Themes sold together. One sold on its own is a set of one
@@ -176,27 +182,46 @@ struct ThemeColor: Equatable {
 }
 
 extension KeyboardSettings {
-    private static let themeStorage = KanariaStorage(prefix: "keyboard")
-    private static let themeIDKey = "themeID"
-    private static let customThemesKey = "customThemes"
-
     /// The chosen theme (nil: the standard colors). It can be chosen before buying, to see it in the app
-    static var themeID: String? {
-        get { themeStorage.string(themeIDKey) }
-        set { themeStorage.set(newValue, themeIDKey) }
-    }
+    @KeyboardSetting(
+        "themeID", standard: nil,
+        load: { place in place.storage.string(place.name).map { .some($0) } },
+        store: { $1.storage.set($0, $1.name) },
+        toFile: { id in id.map { .string($0) } },
+        fromFile: { value in value.string.map { .some($0) } },
+        // Only a theme there is here
+        merge: { _, id in (KeyboardTheme.presets + customThemes).contains { $0.id == id } ? .some(id) : nil },
+        samples: { KeyboardTheme.presets.map(\.id) }
+    )
+    static var themeID: String?
 
     /// The themes made by the user
-    static var customThemes: [KeyboardTheme] {
-        get { themeStorage.decode([KeyboardTheme].self, customThemesKey) ?? [] }
-        set {
-            if newValue.isEmpty {
-                themeStorage.defaults.removeObject(forKey: themeStorage.key(customThemesKey))
+    @KeyboardSetting(
+        "customThemes", standard: [],
+        load: { $0.storage.decode([KeyboardTheme].self, $0.name) },
+        store: { themes, place in
+            if themes.isEmpty {
+                place.defaults.removeObject(forKey: place.key)
             } else {
-                themeStorage.encode(newValue, customThemesKey)
+                place.storage.encode(themes, place.name)
             }
+        },
+        // A photo is never put in a file, nor taken from one
+        toFile: { themes in themes.isEmpty ? nil : SettingValue(encoding: themes.map(\.withoutPhoto)) },
+        // Keep only themes whose every value can be used
+        fromFile: { value in
+            value.decoded([KeyboardTheme].self)?.prefix(KeyboardTheme.maxCustomThemes).compactMap(\.sanitized?.withoutPhoto)
+        },
+        // The ones already here stay as they are (they may have a photo)
+        merge: { current, new in
+            var merged = current
+            for theme in new where !(KeyboardTheme.presets + merged).contains(where: { $0.id == theme.id }) {
+                merged.append(theme)
+            }
+            return Array(merged.prefix(KeyboardTheme.maxCustomThemes))
         }
-    }
+    )
+    static var customThemes: [KeyboardTheme]
 
     static var chosenTheme: KeyboardTheme? {
         guard let id = themeID else { return nil }
