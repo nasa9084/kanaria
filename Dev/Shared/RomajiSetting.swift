@@ -1,10 +1,6 @@
-/// Whether QWERTY also types Japanese, in romaji (off unless turned on)
+/// Whether QWERTY also types Japanese, in romaji (off unless turned on).
+/// Not in KeyboardSettings.all: only Kanaria Dev has it, so it is not in data files
 enum RomajiSetting {
-    private static let storage = KanariaStorage(prefix: "keyboard")
-    private static let key = "romaji"
-
-    static var isOn: Bool {
-        get { storage.defaults.bool(forKey: storage.key(key)) }
-        set { storage.defaults.set(newValue, forKey: storage.key(key)) }
-    }
+    @KeyboardSetting("romaji")
+    static var isOn: Bool
 }

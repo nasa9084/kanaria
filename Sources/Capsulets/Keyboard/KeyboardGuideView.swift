@@ -204,6 +204,7 @@ struct KeyboardGuideView: View {
                 LearningSection()
                     .id(importCount)
                 ConversionEngineSection()
+                    .id(importCount)
                 Section {
                     Toggle("半角カタカナを候補に出す", isOn: $halfWidthKatakana)
                         .accessibilityIdentifier("half-width-katakana")
