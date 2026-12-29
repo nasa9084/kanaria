@@ -304,7 +304,7 @@ class KeyboardViewController: UIInputViewController {
         }
         return KeyboardSnapshot(
             isOnScreen: !window.isHidden, width: view.bounds.width, height: view.bounds.height,
-            wantedHeight: heightConstraint?.constant ?? view.bounds.height, keyCount: countKeys(view),
+            wantedHeight: Double(heightConstraint?.constant ?? view.bounds.height), keyCount: countKeys(view),
             isCovered: state.isCandidatePanelOpen || state.isEmojiVisible, composition: state.compositionInField
         )
     }
