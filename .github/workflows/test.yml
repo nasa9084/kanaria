@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: 動かすスイート（空白区切り。unit / smoke / keyboard-ui / app-ui / ui / app-launch / extension-e2e / extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary / extension-e2e-cursor / extension-e2e-code / extension-e2e-lexicon / KeyboardUITests/<クラス> / all）
+        description: 動かすスイート（空白区切り。linux（Macを使わない）/ unit / smoke / keyboard-ui / app-ui / ui / app-launch / extension-e2e / extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary / extension-e2e-cursor / extension-e2e-code / extension-e2e-lexicon / KeyboardUITests/<クラス> / all）
         type: string
         default: all
 
@@ -87,13 +87,16 @@ jobs:
 
       - name: Run the unit tests of the keyboard and the app
         if: ${{ !cancelled() }}
+        env:
+          # At night and when run by hand, keys are pressed in other orders than on every PR (RandomOperationTests)
+          RANDOM_OPERATIONS: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '2000' || '' }}
         run: swift test --package-path Tests/Linux
 
   test:
     name: Test (${{ matrix.suites }})
     needs: changes
     # Also when finding out failed
-    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' && inputs.suites != 'linux' }}
     runs-on: xcode-27
     strategy:
       fail-fast: false

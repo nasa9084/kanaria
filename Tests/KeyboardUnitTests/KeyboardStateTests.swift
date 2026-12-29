@@ -37,6 +37,8 @@ final class KeyboardStateTests: XCTestCase {
         XCTAssertEqual(proxy.marked, "")
     }
 
+    // Needs the words of azooKey
+    #if os(iOS)
     func testCandidatesAppearAndTappingOneCommits() {
         for kana in ["に", "ほ", "ん"] {
             state.inputKana(kana)
@@ -50,6 +52,7 @@ final class KeyboardStateTests: XCTestCase {
         XCTAssertEqual(proxy.marked, "")
         XCTAssertFalse(state.isComposing)
     }
+    #endif
 
     func testModifyLastCharacterCyclesDakuten() {
         state.inputKana("は")

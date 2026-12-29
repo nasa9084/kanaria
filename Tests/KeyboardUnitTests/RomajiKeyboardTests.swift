@@ -52,6 +52,8 @@ final class RomajiKeyboardTests: KeyboardStateTestCase {
         XCTAssertEqual(state.tab, .kana)
     }
 
+    // Needs the words of azooKey
+    #if os(iOS)
     func testTypingAndConverting() {
         press("kanji")
         XCTAssertEqual(proxy.marked, "かんじ")
@@ -62,6 +64,7 @@ final class RomajiKeyboardTests: KeyboardStateTestCase {
         state.enter()
         XCTAssertTrue(proxy.committed.hasPrefix(first))
     }
+    #endif
 
     func testFirstLetterHasNoCandidates() {
         press("k")
@@ -75,6 +78,8 @@ final class RomajiKeyboardTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.marked, "あ")
     }
 
+    // Needs the words of azooKey
+    #if os(iOS)
     func testCandidatesReadNAsKana() throws {
         press("hon")
         XCTAssertEqual(proxy.marked, "ほn")
@@ -83,7 +88,10 @@ final class RomajiKeyboardTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.committed, "本")
         XCTAssertFalse(state.isComposing)
     }
+    #endif
 
+    // Needs the words of azooKey
+    #if os(iOS)
     func testChoosingLeavesThePendingLetter() throws {
         press("kikaik")
         XCTAssertEqual(proxy.marked, "きかいk")
@@ -94,6 +102,7 @@ final class RomajiKeyboardTests: KeyboardStateTestCase {
         press("a")
         XCTAssertEqual(proxy.marked, "か")
     }
+    #endif
 
     func testEnterAndSwitchingFinishN() {
         press("hon")

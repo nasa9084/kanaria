@@ -62,7 +62,7 @@ final class InputRecorder: ConversionObserver {
             composition = (commit.composition, Self.newID())
         }
         let reading = commit.composing.text
-        let target = commit.composing.textBeforeCursor
+        let target = commit.composing.textToConvert
         let candidates = commit.candidates.prefix(max(Self.maxCandidates, (commit.chosen ?? 0) + 1)).map {
             InputRecord.Candidate(text: $0.text, covered: $0.coveredCount, kind: Self.kind($0.kind))
         }

@@ -2,6 +2,15 @@ import Conversion
 import XCTest
 
 final class ComposingBufferTests: XCTestCase {
+    func testAllOfItIsConvertedWhenNothingIsBeforeTheCursor() {
+        var buffer = ComposingBuffer("きかん")
+        buffer.moveCursor(by: -2)
+        XCTAssertEqual(buffer.textToConvert, "き")
+        buffer.deleteBackward()
+        XCTAssertEqual(buffer.textBeforeCursor, "")
+        XCTAssertEqual(buffer.textToConvert, "かん")
+    }
+
     func testInsertsAtTheCursor() {
         var buffer = ComposingBuffer("かじ")
         XCTAssertTrue(buffer.isAtEnd)
