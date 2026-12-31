@@ -1423,22 +1423,47 @@ final class KeyboardState: ObservableObject {
         }
     }
 
+    /// The text the cursor is moving through, kept for one swipe
+    private var cursorWalk: CursorWalk?
+
     /// Move the cursor. While composing, shrink or extend the range to convert (from the start to the cursor)
     func moveCursor(_ offset: Int) {
         playSound(.function)
+        cursorWalk = nil
+        walkCursor(offset)
+    }
+
+    /// The space key's swipe: sideways moves the cursor as the arrow keys do, without their sound for every character
+    var spaceSwipe: KeySwipeAction {
+        KeySwipeAction(
+            begin: { [weak self] point in
+                self?.cursorWalk = nil
+                guard KeyboardSettings.spaceSwipeMovesCursor else { return nil }
+                return KeySwipe(from: point, directions: [.sideways], step: CGFloat(KeyboardSettings.spaceSwipeStep))
+            },
+            moveSideways: { [weak self] in self?.walkCursor($0) }
+        )
+    }
+
+    private func walkCursor(_ offset: Int) {
         resetCompletion()
         guard isComposing else {
-            proxy?.adjustTextPosition(byCharacterOffset: offset)
+            // Past the text that was known, read what is there now
+            if cursorWalk?.knows(offset) != true {
+                cursorWalk = CursorWalk(before: proxy?.documentContextBeforeInput, after: proxy?.documentContextAfterInput)
+            }
+            let isKnown = cursorWalk?.knows(offset) == true
+            proxy?.adjustTextPosition(byCharacterOffset: cursorWalk?.move(offset) ?? offset)
+            if !isKnown { cursorWalk = nil }
             return
         }
         if letterInput?.finish(in: &composing) == true {
             refresh()
         }
-        let moved = composing.moveCursor(by: offset)
-        if composing.isAtStart {
+        var moved = composing.moveCursor(by: offset)
+        if composing.isAtStart, moved != 0 {
             // Do not shrink until the range becomes empty
-            composing.moveCursor(by: -moved)
-            return
+            moved += composing.moveCursor(by: 1)
         }
         if moved != 0 {
             refresh()

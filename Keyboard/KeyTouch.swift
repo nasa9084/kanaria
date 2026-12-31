@@ -605,11 +605,19 @@ struct PressKey<Content: View>: View {
     let identifier: String?
     let accessibilityLabel: String
     var kind = "機能キー"
+    /// What swiping on the key does. A press that became a swipe does not call `action`
+    var swipe: KeySwipeAction?
     let action: () -> Void
     @ViewBuilder let content: Content
 
     @Environment(\.keyMetrics) private var metrics
     @State private var isPressed = false
+    @State private var press = Press()
+
+    /// The swipe of the current press. Held by reference so that following the finger does not trigger a redraw
+    private final class Press {
+        var swipe: KeySwipe?
+    }
 
     var body: some View {
         KeyFace(color: isPressed ? pressedColor : color, isPressed: isPressed) {
@@ -623,21 +631,37 @@ struct PressKey<Content: View>: View {
                 label: accessibilityLabel,
                 traits: .button,
                 kind: kind,
-                began: { _ in isPressed = true },
-                moved: { _, inside in
-                    if isPressed != inside {
-                        isPressed = inside
+                began: { point in
+                    isPressed = true
+                    press.swipe = swipe?.begin(point)
+                },
+                moved: { point, inside in
+                    follow(point)
+                    // A swipe goes on outside the key
+                    let shown = inside || press.swipe?.direction != nil
+                    if isPressed != shown {
+                        isPressed = shown
                     }
                 },
-                ended: { _, inside in
+                ended: { point, inside in
+                    follow(point)
                     isPressed = false
-                    if inside {
+                    if inside, press.swipe?.direction == nil {
                         action()
                     }
+                    press.swipe = nil
                 },
-                cancelled: { isPressed = false },
+                cancelled: {
+                    isPressed = false
+                    press.swipe = nil
+                },
                 activate: action
             )
         }
+    }
+
+    private func follow(_ point: CGPoint) {
+        guard let count = press.swipe?.move(to: point), count != 0 else { return }
+        swipe?.moveSideways(count)
     }
 }

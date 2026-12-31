@@ -618,6 +618,50 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         print("E2E[入力中の文字の中のタップ・UITextView]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
     }
 
+    /// The space key's swipe and the arrow keys move the real field's cursor by whole characters, over an emoji too
+    func testSpaceSwipeAndArrowsMoveTheCursorOverEmoji() {
+        guard openOurKeyboard() else { return }
+        guard toggleLayout(expect: "key-q") else { return XCTFail("QWERTY にならない") }
+        defer {
+            // Return to flick for other tests (the layout is remembered next time)
+            if element("key-q").exists { _ = toggleLayout(expect: "flick-あ") }
+        }
+        clear()
+        app.buttons["123"].tap()
+        let open = element("emoji-open")
+        guard open.waitForExistence(timeout: 10) else { return XCTFail("顔のキーがない") }
+        open.tap()
+        let cell = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'emoji-' AND identifier != 'emoji-open'")).firstMatch
+        guard cell.waitForExistence(timeout: 10) else { return XCTFail("絵文字が出ない") }
+        cell.tap()
+        guard waitForText("value != %@", "", timeout: 15) else { return XCTFail("絵文字が入らない") }
+        let emoji = text
+        app.buttons["戻る"].tap()
+        guard app.buttons["ABC"].waitForExistence(timeout: 10) else { return XCTFail("数字のページに戻らない") }
+        app.buttons["ABC"].tap()
+        guard element("key-q").waitForExistence(timeout: 10) else { return XCTFail("英字のページに戻らない") }
+        element("key-q").tap()
+        XCTAssertTrue(waitForText("value == %@", emoji + "q", timeout: 15), "欄: \(text.debugDescription)")
+
+        // 20pt for the first character and 10pt more for the next: over "q" and the emoji, to the start
+        let space = element("space").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        drag(from: space, dx: -34, dy: 0, .slow)
+        Thread.sleep(forTimeInterval: 1.0)
+        element("key-w").tap()
+        XCTAssertTrue(waitForText("value == %@", "w" + emoji + "q", timeout: 15), "スワイプで左へ。欄: \(text.debugDescription)")
+        element("cursor-right").tap()
+        Thread.sleep(forTimeInterval: 1.0)
+        element("key-e").tap()
+        XCTAssertTrue(waitForText("value == %@", "w" + emoji + "eq", timeout: 15), "右の矢印。欄: \(text.debugDescription)")
+        // Far to the right: to the end, and no space is entered
+        drag(from: space, dx: 60, dy: 0, .fast)
+        Thread.sleep(forTimeInterval: 1.0)
+        element("key-r").tap()
+        XCTAssertTrue(waitForText("value == %@", "w" + emoji + "eqr", timeout: 15), "スワイプで右へ。欄: \(text.debugDescription)")
+        print("E2E[空白キーのスワイプ] 欄 \(text.debugDescription)")
+    }
+
     /// SwiftUI's TextEditor (the test-typing field as shipped)
     func testTapInsideComposingTextInTextEditorLosesNothing() {
         guard openOurKeyboard() else { return }

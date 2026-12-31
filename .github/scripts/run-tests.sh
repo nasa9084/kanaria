@@ -7,7 +7,7 @@
 #   ui          keyboard-ui and app-ui
 #   app-launch  launch check of Kanaria itself (KeyboardAppUITests). Built with a separate scheme, KeyboardAppTests
 #   extension-e2e-touch / extension-e2e-flick / extension-e2e-dictionary  only the tappable part of extension-e2e / the flick test up to the neighboring key / the user dictionary test
-#   extension-e2e-cursor  taps inside the composing text
+#   extension-e2e-cursor  taps inside the composing text, and the cursor moved by swiping on the space key
 #   extension-e2e-code  leaving the fields for one-time codes for the next keyboard (run by hand only)
 #   extension-e2e-lexicon  probe: register words in the simulator's user dictionary (and contacts), then log what the keyboard gets
 #               from requestSupplementaryLexicon, with Full Access off and on (the lines go to the job summary)
