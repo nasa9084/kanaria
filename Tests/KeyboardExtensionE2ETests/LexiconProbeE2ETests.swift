@@ -139,7 +139,7 @@ final class LexiconSeedE2ETests: XCTestCase {
 }
 
 /// Turn on Full Access for the Kanaria keyboard in the Settings app (run after the keyboard is enabled)
-final class LexiconFullAccessE2ETests: XCTestCase {
+final class FullAccessE2ETests: XCTestCase {
     func testTurnOnFullAccess() {
         continueAfterFailure = false
         let driver = SettingsDriver(self)
