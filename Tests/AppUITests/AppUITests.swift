@@ -320,6 +320,15 @@ final class KeyboardSettingsUITests: AppUITestCase {
         assertGone(wideWidth, "両側なのに幅のスライダーが出ている")
         scrollTo(sideGap)
         assertExists(sideGap, "間隔のスライダーが出ない")
+        // The candidates beside the keys: the width again, and whether the candidates are as wide
+        let (candidatesRight, matches) = (element("wide-alignment-flick-candidatesRight"), element("candidates-match-key-width"))
+        XCTAssertFalse(matches.exists, "候補が横にないのに、幅をそろえる設定が出ている")
+        scrollBackTo(candidatesRight)
+        candidatesRight.tap()
+        scrollTo(wideWidth)
+        assertExists(wideWidth, "候補を横に置いたのに、幅のスライダーが出ない")
+        scrollTo(matches)
+        assertExists(matches, "候補の幅をそろえる設定が出ない")
         scrollBackTo(flickLeft)
         flickLeft.tap()
 

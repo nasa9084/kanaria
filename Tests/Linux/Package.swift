@@ -46,6 +46,7 @@ let package = Package(
                 "Dev/Shared/RomajiSetting.swift",
                 "Dev/Keyboard/ConversionTimes.swift",
                 "Keyboard/ArrowOrder.swift",
+                "Keyboard/CandidateRows.swift",
                 "Keyboard/CandidateTouch.swift",
                 "Keyboard/ConversionObserver.swift",
                 "Keyboard/EmojiData.swift",
