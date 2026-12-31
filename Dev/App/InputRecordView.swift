@@ -9,6 +9,7 @@ struct InputRecordView: View {
     @State private var isRecording = !InputRecordStore.isPaused
     @State private var size = 0
     @State private var recent: [InputRecord] = []
+    @State private var problems: [InputRecord] = []
 
     @State private var period = Period.all
     @State private var from = Calendar.current.startOfDay(for: Date())
@@ -43,6 +44,7 @@ struct InputRecordView: View {
                     Text("変換を開発するために、Kanaria Devのキーボードで打った読み・前後の文字・候補・選んだものを残します。この端末の中だけに置き、書き出したときだけ外に出ます。パスワードなどの欄では残しません。キーボードのフルアクセスが要ります。")
                 }
                 periodSection
+                problemSection
                 recentSection
             }
             .navigationTitle("入力の記録")
@@ -100,6 +102,26 @@ struct InputRecordView: View {
         }
     }
 
+    @ViewBuilder
+    private var problemSection: some View {
+        if !problems.isEmpty {
+            Section {
+                ForEach(problems) { record in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(record.problem ?? "")
+                        Text(record.at.formatted(date: .numeric, time: .standard))
+                            .font(.lineSeed(.footnote))
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("record-problem")
+                }
+            } header: {
+                Text("キーボードの自己点検で見つけたもの")
+            }
+        }
+    }
+
     private var recentSection: some View {
         Section {
             if recent.isEmpty {
@@ -145,8 +167,8 @@ struct InputRecordView: View {
     private func reload() {
         let store = store
         Task {
-            (size, recent) = await Task.detached {
-                (store.size, store.recent(60).filter { $0.event == .commit })
+            (size, recent, problems) = await Task.detached {
+                (store.size, store.recent(60).filter { $0.event == .commit }, store.problems(10))
             }.value
         }
     }

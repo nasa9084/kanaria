@@ -21,8 +21,8 @@ suites=()
 for name in "$@"; do
   case "$name" in
     ui) suites+=(keyboard-ui app-ui) ;;
-    all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e) ;;
-    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-code | extension-e2e-lexicon) suites+=("$name") ;;
+    all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e extension-e2e-switch) ;;
+    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-code | extension-e2e-switch | extension-e2e-lexicon) suites+=("$name") ;;
     KeyboardUITests/* | AppUITests/*)
       [[ "$name" =~ ^[A-Za-z]+/[A-Za-z]+$ ]] || { echo "クラスの名前が正しくない: $name" >&2; exit 2; }
       suites+=("$name") ;;
@@ -40,16 +40,18 @@ only_testing() {
     keyboard-ui) echo "-only-testing:KeyboardUITests" ;;
     app-ui) echo "-only-testing:AppUITests" ;;
     app-launch) echo "-only-testing:KeyboardAppUITests" ;;
-    # The lexicon probe changes the simulator (user dictionary, Full Access), so only extension-e2e-lexicon runs it
-    extension-e2e) echo "-only-testing:KeyboardExtensionE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests" ;;
+    # The lexicon probe changes the simulator (user dictionary, Full Access), so only extension-e2e-lexicon runs it.
+    # The switching tests need Full Access on, so they are a suite of their own (extension-e2e-switch)
+    extension-e2e) echo "-only-testing:KeyboardExtensionE2ETests -skip-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests -skip-testing:KeyboardExtensionE2ETests/FullAccessE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionSwitchE2ETests" ;;
     extension-e2e-touch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionE2ETests" ;;
     extension-e2e-flick) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionFlickE2ETests" ;;
     extension-e2e-dictionary) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionUserDictionaryE2ETests" ;;
     extension-e2e-cursor) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCursorE2ETests" ;;
     extension-e2e-code) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests" ;;
+    extension-e2e-switch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionSwitchE2ETests" ;;
     extension-e2e-lexicon-seed) echo "-only-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests" ;;
     extension-e2e-lexicon) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionLexiconE2ETests" ;;
-    extension-e2e-lexicon-full-access) echo "-only-testing:KeyboardExtensionE2ETests/LexiconFullAccessE2ETests" ;;
+    extension-e2e-full-access) echo "-only-testing:KeyboardExtensionE2ETests/FullAccessE2ETests" ;;
     class:*) echo "-only-testing:${1#class:}" ;;
   esac
 }
@@ -215,6 +217,30 @@ dump_extension_diagnostics() {
   echo "::endgroup::"
 }
 
+# hasFullAccess is read when the extension starts, so end its process (and the app) before showing it again
+restart_extension() {
+  xcrun simctl terminate "$UDID" "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" build/DerivedData/Build/Products/Debug-iphonesimulator/KeyboardApp.app/Info.plist)" >/dev/null 2>&1 || true
+  pkill -f KeyboardAppExtension.appex || true
+  sleep 3
+}
+
+# Going back and forth between fields, a sheet and apps, with Full Access on. If it fails, once more from the start
+run_switching() {
+  local try
+  for try in "" -again; do
+    if enable_extension_keyboard && run_group "ui-extension-e2e-full-access$try" extension-e2e-full-access; then
+      restart_extension
+      if run_group "ui-extension-e2e-switch$try" extension-e2e-switch; then
+        dump_extension_diagnostics extension-e2e-switch
+        return 0
+      fi
+    fi
+    terminate_test_apps
+  done
+  dump_extension_diagnostics extension-e2e-switch
+  return 1
+}
+
 # The probe of the supplementary lexicon (suite extension-e2e-lexicon).
 # Words go into the user dictionary through the Settings app before the Kanaria keyboard is enabled (typed with the standard keyboard),
 # and contacts (one with a Japanese name and phonetic reading, one in English) through simctl addmedia
@@ -241,11 +267,8 @@ VCF
   enable_extension_keyboard || status=1
   E2E_LOG_SINCE=1h
   run_group ui-extension-e2e-lexicon-off extension-e2e-lexicon || status=1
-  run_group ui-extension-e2e-lexicon-full-access extension-e2e-lexicon-full-access || status=1
-  # hasFullAccess is read when the extension starts, so end its process (and the app) before showing it again
-  xcrun simctl terminate "$UDID" "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" build/DerivedData/Build/Products/Debug-iphonesimulator/KeyboardApp.app/Info.plist)" >/dev/null 2>&1 || true
-  pkill -f KeyboardAppExtension.appex || true
-  sleep 3
+  run_group ui-extension-e2e-full-access extension-e2e-full-access || status=1
+  restart_extension
   run_group ui-extension-e2e-lexicon-on extension-e2e-lexicon || status=1
   summary "### 補助レキシコン（キーボードのログから）"
   summary '```'
@@ -307,6 +330,10 @@ for suite in ${ui[@]+"${ui[@]}"}; do
   terminate_test_apps
   if [ "$suite" = extension-e2e-lexicon ]; then
     run_lexicon_probe || status=1
+    continue
+  fi
+  if [ "$suite" = extension-e2e-switch ]; then
+    run_switching || status=1
     continue
   fi
   if [ "$suite" = extension-e2e-code ]; then
