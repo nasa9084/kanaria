@@ -787,6 +787,7 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 30), "候補が横に出ない")
         XCTAssertGreaterThan(first.frame.minX, element("delete").frame.maxX, "候補がキーの右にない")
         XCTAssertLessThanOrEqual(first.frame.maxX, area.maxX)
+        XCTAssertGreaterThan(first.frame.minY, element("candidate-list").frame.minY + 1, "上の余白が切れて、キーより上にずれる")
         let text = first.label
         first.tap()
         waitForCommitted("\(text)|")

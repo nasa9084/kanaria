@@ -10,6 +10,8 @@ struct CandidateList: View {
 
     private static let rowHeight: CGFloat = 46
     private static let gap: CGFloat = 4
+    /// The top including the padding. Scrolling to the first row would cut the padding, and the first row would sit higher than the keys
+    private static let topID = "top"
 
     var body: some View {
         let items = state.barItems
@@ -35,16 +37,21 @@ struct CandidateList: View {
                     }
                 }
                 .padding(metrics.padding)
+                .id(Self.topID)
             }
             .hidingScrollEdgeEffects()
             // Touches between the candidates scroll too (see CandidateStripView.touchableBackground)
             .background(KeyColor.touchable)
             .onChange(of: items) {
-                reader.scrollTo(0, anchor: .top)
+                reader.scrollTo(Self.topID, anchor: .top)
             }
             .onChange(of: state.selectedCandidate) { _, selected in
                 if let selected, let row = rows.first(where: { $0.items.contains(selected) }) {
-                    reader.scrollTo(row.id)
+                    if row.id == 0 {
+                        reader.scrollTo(Self.topID, anchor: .top)
+                    } else {
+                        reader.scrollTo(row.id)
+                    }
                 }
             }
         }
