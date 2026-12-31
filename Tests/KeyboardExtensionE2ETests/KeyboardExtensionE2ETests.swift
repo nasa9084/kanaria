@@ -26,6 +26,13 @@ class KeyboardExtensionE2ETestCase: XCTestCase {
     var textView: XCUIElement { app.textViews.firstMatch }
     var text: String { (textView.value as? String) ?? "" }
 
+    /// The first emoji of the list in the keyboard (the app behind it has a row for the emoji aliases)
+    var firstEmoji: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'emoji-' AND identifier != 'emoji-open' AND NOT (identifier BEGINSWITH 'emoji-alias')"
+        )).firstMatch
+    }
+
     func attachScreen(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -404,8 +411,7 @@ final class KeyboardExtensionE2ETests: KeyboardExtensionE2ETestCase {
         guard back.waitForExistence(timeout: 10) else { return XCTFail("絵文字の一覧が開かない") }
         for (half, fraction) in [("上半分", 0.25), ("下半分", 0.75)] {
             clear()
-            let cell = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH 'emoji-' AND identifier != 'emoji-open'")).firstMatch
+            let cell = firstEmoji
             guard cell.waitForExistence(timeout: 10) else { return XCTFail("絵文字が出ない") }
             let frame = cell.frame
             tap(at: point(in: frame, fraction))
@@ -631,8 +637,7 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         let open = element("emoji-open")
         guard open.waitForExistence(timeout: 10) else { return XCTFail("顔のキーがない") }
         open.tap()
-        let cell = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'emoji-' AND identifier != 'emoji-open'")).firstMatch
+        let cell = firstEmoji
         guard cell.waitForExistence(timeout: 10) else { return XCTFail("絵文字が出ない") }
         cell.tap()
         guard waitForText("value != %@", "", timeout: 15) else { return XCTFail("絵文字が入らない") }
