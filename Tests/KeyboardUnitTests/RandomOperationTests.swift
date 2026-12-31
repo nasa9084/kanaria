@@ -209,7 +209,8 @@ final class RandomOperationTests: XCTestCase {
             switch operation {
             case .delete: break
             case .cursor(let offset): isAtStart = isAtStart && offset < 0
-            case .tap: isAtStart = false
+            // A tap at the start, or one that does not move the cursor, leaves it there (the target is then still all of the text)
+            case .tap: isAtStart = isAtStart && state.targetText == target
             default: if state.composingText != composed { isAtStart = false }
             }
         }
