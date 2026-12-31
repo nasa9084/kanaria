@@ -225,6 +225,29 @@ final class ExternalTextChangeTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.committed, "う")
     }
 
+    /// Moving to another field leaves the composing text unconfirmed in the first one: it is still there after coming back,
+    /// from a field with or without text being composed
+    func testTextLeftUnconfirmedInAnotherFieldIsKept() {
+        for composesInTheOther in [true, false] {
+            proxy.reset()
+            type("あい")
+            let first = proxy.leaveField()
+            state.handleExternalTextChange()
+            XCTAssertFalse(state.isComposing)
+            proxy.enter(.init())
+            state.handleExternalTextChange()
+            if composesInTheOther { type("か") }
+            _ = proxy.leaveField()
+            state.handleExternalTextChange()
+            proxy.enter(first)
+            state.handleExternalTextChange()
+            type("う")
+            XCTAssertEqual(proxy.committed, "あい")
+            XCTAssertEqual(proxy.marked, "う")
+            state.commitAsIs()
+        }
+    }
+
     /// The app emptied the field without iOS telling the keyboard (seen in a chat app's input field):
     /// the next key starts over instead of putting the old composing text back
     func testFieldClearedWithoutNoticeIsNoticedAtTheNextKey() {

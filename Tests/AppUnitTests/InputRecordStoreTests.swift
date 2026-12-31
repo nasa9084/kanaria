@@ -42,6 +42,22 @@ final class InputRecordStoreTests: XCTestCase {
         XCTAssertEqual(store.recent(3).map(\.commit), ["d", "c", "b"])
     }
 
+    func testFindsTheProblemsAmongTheCommits() throws {
+        for index in 0..<3 {
+            try add("\(index)", at: start + Double(index) * day)
+            var record = InputRecord(event: .problem, at: start + Double(index) * day + 1, commit: "p\(index)", build: "1.0 (1)")
+            record.problem = "キーがない"
+            record.log = ["1行目", "2行目"]
+            try store.append(record)
+        }
+        XCTAssertEqual(store.problems(2).map(\.commit), ["p2", "p1"])
+        XCTAssertEqual(store.problems(10).last?.log, ["1行目", "2行目"])
+        // Exported with the rest, and not counted as commits
+        let all = try store.export(.distantPast ... .distantFuture)
+        XCTAssertEqual(ids(all.data), ["0", "p0", "1", "p1", "2", "p2"])
+        XCTAssertEqual(all.commits, 3)
+    }
+
     func testExportsOnlyThePeriod() throws {
         for index in 0..<5 {
             try add("\(index)", at: start + Double(index) * day)

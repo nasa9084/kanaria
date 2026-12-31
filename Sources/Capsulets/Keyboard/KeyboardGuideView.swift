@@ -74,6 +74,9 @@ struct KeyboardGuideView: View {
                     if FieldProbe.showsOneTimeCodeFields {
                         OneTimeCodeProbeFields()
                     }
+                    if FieldProbe.showsSwitchingFields {
+                        SwitchingProbeFields()
+                    }
                     if FieldProbe.usesPlainTextView {
                         // E2E tests: a plain UITextView (keeps the composing text when tapped, unlike TextEditor)
                         PlainProbeTextView(text: $text)
@@ -389,8 +392,52 @@ enum FieldProbe {
     /// `-KanariaOneTimeCodeFields`: also show fields for one-time codes, and turn on leaving them for the next keyboard
     static var showsOneTimeCodeFields: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaOneTimeCodeFields") }
 
+    /// `-KanariaSwitchingFields`: also show fields to go back and forth between, and a sheet with one
+    static var showsSwitchingFields: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaSwitchingFields") }
+
     static func log(_ message: String) {
         KeyboardLog.add(.conversion, "FIELD \(message)")
+    }
+}
+
+/// Fields for which the keyboard changes its layout (letters only) or its height (the row of syntax keys), and a sheet with
+/// an ordinary field: coming back from one like it, iOS sometimes kept the old height
+struct SwitchingProbeFields: View {
+    @State private var plain = ""
+    @State private var letters = ""
+    @State private var markdown = ""
+    @State private var inSheet = ""
+    @State private var isSheetShown = false
+
+    /// Whether the field still has unconfirmed text
+    private static func log(_ event: String, _ notification: Notification) {
+        guard let field = notification.object as? UITextField else { return }
+        let marked = field.markedTextRange.map { field.offset(from: $0.start, to: $0.end) } ?? 0
+        FieldProbe.log("\(field.placeholder ?? ""): \(event)（\(field.text?.count ?? 0)文字、未確定\(marked)文字）")
+    }
+
+    var body: some View {
+        TextField("ふつう", text: $plain)
+            .accessibilityIdentifier("probe-plain")
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { Self.log("入った", $0) }
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidChangeNotification)) { Self.log("変わった", $0) }
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) { Self.log("出た", $0) }
+        TextField("英字", text: $letters)
+            .keyboardType(.URL)
+            .accessibilityIdentifier("probe-letters")
+        TextField("Markdown", text: $markdown)
+            .textContentType(UITextContentType(rawValue: "markdown"))
+            .accessibilityIdentifier("probe-markdown")
+        Button("シートを開く") { isSheetShown = true }
+            .accessibilityIdentifier("probe-sheet")
+            .sheet(isPresented: $isSheetShown) {
+                Form {
+                    TextField("シートの中", text: $inSheet)
+                        .accessibilityIdentifier("probe-in-sheet")
+                    Button("シートを閉じる") { isSheetShown = false }
+                        .accessibilityIdentifier("probe-close-sheet")
+                }
+            }
     }
 }
 
