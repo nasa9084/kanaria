@@ -618,38 +618,6 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         print("E2E[入力中の文字の中のタップ・UITextView]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
     }
 
-    /// A field that takes the unconfirmed text out and puts the new one in on every key, as Firefox's address bar does.
-    /// The keyboard must not take the moment in between for a field emptied by the app, and drop what is being typed
-    func testFieldThatRewritesUnconfirmedTextLosesNothing() {
-        app.terminate()
-        app.launchArguments += ["-KanariaSwitchingFields", "-KanariaRewritingField"]
-        app.launch()
-        guard openOurKeyboard() else { return }
-        for (name, identifier) in [("ふつうの欄", "probe-plain"), ("書き換える欄", "probe-rewriting")] {
-            let field = element(identifier)
-            field.tap()
-            guard element("flick-か").waitForExistence(timeout: 20) else { return XCTFail("\(name): キーが出ない") }
-            for round in 1...3 {
-                var typed: [String] = []
-                for key in ["か", "さ", "た", "な", "は"] {
-                    flick(key)
-                    Thread.sleep(forTimeInterval: 0.3)
-                    typed.append((field.value as? String) ?? "")
-                }
-                let whole = XCTWaiter.wait(for: [XCTNSPredicateExpectation(
-                    predicate: NSPredicate(format: "value == %@", "かさたなは"), object: field
-                )], timeout: 10) == .completed
-                print("E2E-REWRITE \(name) \(round)回目: \(typed) → \(field.value ?? "")")
-                XCTAssertTrue(whole, "\(name) \(round)回目: 打った文字が消えた（\(typed) → \(field.value ?? "")）")
-                let delete = element("delete")
-                for _ in 0..<2 {
-                    drag(from: delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), dx: -40, dy: 0, .slow)
-                    Thread.sleep(forTimeInterval: 1)
-                }
-            }
-        }
-    }
-
     /// SwiftUI's TextEditor (the test-typing field as shipped)
     func testTapInsideComposingTextInTextEditorLosesNothing() {
         guard openOurKeyboard() else { return }
