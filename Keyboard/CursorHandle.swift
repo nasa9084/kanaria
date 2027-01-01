@@ -16,7 +16,7 @@ struct CursorHandle: View {
     /// The knob stays between the arrows
     private static let knobRange: CGFloat = 20
     /// What the clipboard button takes at the leading edge when it is there
-    static let clipboardWidth: CGFloat = 114
+    static let clipboardWidth: CGFloat = 118
 
     /// The middle of the handle in a strip this wide: the middle, unless the clipboard button is in the way. nil: no room
     static func center(in width: CGFloat, showsClipboard: Bool) -> CGFloat? {

@@ -21,7 +21,7 @@ final class CandidateStripPixelTests: XCTestCase {
         XCTAssertGreaterThan(width, 60)
         XCTAssertLessThanOrEqual(width, CursorHandle.clipboardWidth)
         XCTAssertEqual(CursorHandle.center(in: 390, showsClipboard: true), 195)
-        XCTAssertEqual(CursorHandle.center(in: 300, showsClipboard: true), 166)
+        XCTAssertEqual(CursorHandle.center(in: 300, showsClipboard: true), 170)
         XCTAssertNil(CursorHandle.center(in: 200, showsClipboard: true))
         XCTAssertEqual(CursorHandle.center(in: 200, showsClipboard: false), 100)
     }
