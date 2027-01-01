@@ -35,7 +35,7 @@ packages:
   # Letters into kana, shared with the Mac (Mac/). On the iPhone only in Kanaria Dev for now
   Romaji:
     path: Packages/Romaji
-  # Zenzai for the engines without their own (Mozc): zenz with a llama.cpp apart from azooKey's (zenz/)
+  # Zenzai for the engines without their own (Mozc): zenz in ZenzInfer (zenz/)
   Zenz:
     path: Packages/Zenz
   # Our own conversion engine. Its dictionary is fetched apart (.github/scripts/fetch-syrinx-dictionary.sh)
