@@ -16,7 +16,7 @@ enum KeyboardSettings {
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
-            $flickDistance, $flickDistanceOverrides, $quickTapTime,
+            $flickDistance, $flickDistanceOverrides, $quickTapTime, $spaceSwipeMovesCursor, $spaceSwipeStep,
             $chosenEngine, $zenzaiEnabled, $zenzaiModel,
             $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields, $restoresSearchText,
         ]
@@ -406,6 +406,16 @@ enum KeyboardSettings {
     /// flick distance (QuickTap). 0 is off
     @KeyboardSetting("quickTapTime", standard: QuickTap.defaultTime, range: QuickTap.range, step: QuickTap.step)
     static var quickTapTime: Double
+
+    /// Swiping sideways on the space key moves the cursor (KeySwipe)
+    @KeyboardSetting("spaceSwipeMovesCursor", standard: true)
+    static var spaceSwipeMovesCursor: Bool
+
+    /// The distance (pt) the finger moves on the space key for each character
+    static let spaceSwipeStepRange: ClosedRange<Double> = 4...24
+
+    @KeyboardSetting("spaceSwipeStep", standard: 10, range: spaceSwipeStepRange, step: 1)
+    static var spaceSwipeStep: Double
 
     /// Per-key distances, by key ID (FlickSensitivity.keyID). Keys not in it use flickDistance
     @KeyboardSetting(

@@ -123,6 +123,8 @@ final class SettingEffectTests: HostedKeyboardTestCase {
             try test.press("delete", dx: -40)
             return .text(kana + "|" + test.proxy.committed)
         },
+        "spaceSwipeMovesCursor": Check { try await $0.swipeSpace() },
+        "spaceSwipeStep": Check { try await $0.swipeSpace() },
         "quickTapTime": Check { try await $0.flick("flick-あ", dx: -20) },
 
         "conversionEngine": Check(samples: strings(EngineDescriptor.syrinx.id.rawValue, EngineDescriptor.mozc.id.rawValue)) { test in
@@ -257,6 +259,14 @@ final class SettingEffectTests: HostedKeyboardTestCase {
         try await show()
         try press(identifier, dx: dx, dy: dy)
         return typed
+    }
+
+    /// Where the cursor goes
+    private func swipeSpace() async throws -> Outcome {
+        try await show()
+        proxy.reset(before: "abcdefghijklmnopqrstuvwxyz")
+        try press("space", dx: -60)
+        return .text(proxy.before + "|" + proxy.after)
     }
 
     // MARK: - The conversion

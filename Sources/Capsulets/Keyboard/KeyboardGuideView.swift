@@ -182,6 +182,8 @@ struct KeyboardGuideView: View {
                     .id(importCount)
                 FlickSensitivitySection(distance: $flickDistance, overrideCount: $flickOverrideCount)
                 QuickTapSection(time: $quickTapTime)
+                SpaceSwipeSection()
+                    .id(importCount)
                 Section {
                     NavigationLink("誤変換の報告") {
                         ConversionReportView(lastOpened: $lastOpenedReport)

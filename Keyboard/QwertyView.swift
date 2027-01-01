@@ -275,7 +275,8 @@ struct QwertyKeys: View {
         let title = state.isComposing ? "変換" : state.board == .romaji ? "空白" : "space"
         return PressKey(
             color: metrics.normalColor, pressedColor: metrics.pressedColor,
-            identifier: nil, accessibilityLabel: title,
+            identifier: "space", accessibilityLabel: title,
+            swipe: state.spaceSwipe,
             action: { state.space() }
         ) {
             Text(title).font(.system(size: 16))
