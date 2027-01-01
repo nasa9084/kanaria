@@ -280,11 +280,19 @@ final class MozcZenzaiTests: XCTestCase {
         XCTAssertEqual(MozcEngine.reorder(list, at: [0, 1], scores: [-5, nil]), list)
     }
 
-    func testPromptIsZenzV3Format() {
-        XCTAssertEqual(ZenzaiScorer.prompt(reading: "かいとう", leftContext: ""), "\u{EE00}カイトウ\u{EE01}")
-        XCTAssertEqual(ZenzaiScorer.prompt(reading: "かいとう", leftContext: "冷凍 食品を\n"), "\u{EE02}冷凍\u{3000}食品を\u{EE00}カイトウ\u{EE01}")
-        let long = String(repeating: "あ", count: 30) + "い"
-        XCTAssertEqual(ZenzaiScorer.prompt(reading: "か", leftContext: long), "\u{EE02}" + String(long.suffix(ZenzaiScorer.maxLeftContextLength)) + "\u{EE00}カ\u{EE01}")
+    func testScorerReadsOnlyTheEndOfTheContext() throws {
+        try XCTSkipIf(ZenzaiModel.xsmall.url == nil, "このビルドには Zenzai の小さいモデルがない")
+        let url = try XCTUnwrap(ZenzaiModel.xsmall.url)
+        let scorer = try XCTUnwrap(ZenzaiScorer(modelURL: url))
+        func scores(after context: String) -> [Float?] {
+            scorer.scores(reading: "かいとう", leftContext: context, candidates: ["解凍", "", "回答"])
+        }
+        let end = String(repeating: "あ", count: ZenzaiScorer.maxLeftContextLength - 5) + "冷凍食品を"
+        let result = scores(after: end)
+        XCTAssertNotNil(result[0])
+        XCTAssertNil(result[1])
+        XCTAssertNotNil(result[2])
+        XCTAssertEqual(scores(after: "アンケートに" + end), result)
     }
 
     /// With the bundled data and model: the sentence so far decides between words with the same reading

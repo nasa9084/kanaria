@@ -26,7 +26,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 - `Apps/KeyboardApp/` — アプリの `@main`、プライバシーマニフェスト
 - `Apps/KeyboardAppExtension/` — 拡張機能のプライバシーマニフェスト（`Info.plist` は XcodeGen が作る）
 - `Keyboard/` — キーボード本体（拡張機能のソース）。`EmojiData.swift`・`EmojiNameData.swift` は `tools/gen_emoji*.py` で作る
-- `mozc/` — 変換エンジンのMozcのビルド、`zenz/` — Zenzaiのモデルで候補に点数を付ける部品（llama.cpp）のビルド
+- `mozc/` — 変換エンジンのMozcのビルド、`zenz/` — Zenzaiのモデルで候補に点数を付ける部品（ZenzInfer）のビルド
 - `Packages/Conversion/` — キーボードと変換エンジンの間の型（入力中の文字、変換の依頼、候補、エンジンのプロトコル、ユーザー辞書の語）。何にも依存しない。各エンジンの型を使うのは`Keyboard/AzooKey*.swift`、`Keyboard/MozcEngine.swift`、`Keyboard/SyrinxEngine.swift`だけ
   - エンジンを足すときは、`ConversionEngines.swift`に設定画面へ出す内容（`EngineDescriptor`）、`Keyboard/EngineFactory.swift`に作り方（`EngineFactory`）を足す。`KeyboardState`と設定画面は変えなくてよい
   - はじめの変換エンジンは、1.5以降に使い始めた人はSyrinx、それより前から使っていて選んだことがない人はazooKey。見分け方は`Shared/Keyboard/DefaultEngine.swift`
