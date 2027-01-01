@@ -13,13 +13,9 @@ enum ZenzBenchmark {
         var url: URL
         var sha256: String
 
-        /// The ones to choose from, and the one before them to compare with. CC BY-SA 4.0, by Keita Miwa
+        /// The ones to choose from, and a newer one to compare with. Only what ZenzInfer can load (not zenz-v3-small).
+        /// CC BY-SA 4.0, by Keita Miwa
         static let all = [
-            Model(
-                name: "zenz-v3-small", bundledFile: nil,
-                repository: "zenz-v3-small-gguf", commit: "d48369e21adb9f49903eb7c54be1a1d9723eb805",
-                sha256: "501f605d088f5b988791a00ae19ed46985ed7c48144f364b2f3f1f951c9b2083"
-            ),
             Model(
                 name: "zenz-v3.2-small", bundledFile: "zenz-v3.2-small.gguf",
                 repository: "zenz-v3.2-small-gguf", commit: "ef3e66e3665fe6a19598e6578e9b88a994b647fd",
@@ -30,6 +26,11 @@ enum ZenzBenchmark {
                 repository: "zenz-v3.2-xsmall-gguf", commit: "42cab8392a3727d1cf80932cf2275b7d523fbb9f",
                 sha256: "00c64b3d318045a708d0cad5434faccab10f5481a49e6362864551fd0995fa58"
             ),
+            Model(
+                name: "zenz-v3.5-xsmall", bundledFile: nil,
+                repository: "zenz-v3.5-xsmall-gguf", commit: "3f1dd14ab8e172e9be09ed02b9772678b9b5705a", type: "Q8_0",
+                sha256: "47267b1158ef284d6b1229afd96c66ac6e1c520c41f73219792c49c9381df64b"
+            ),
         ]
 
         init(name: String, bundledFile: String?, url: URL, sha256: String) {
@@ -39,10 +40,10 @@ enum ZenzBenchmark {
             self.sha256 = sha256
         }
 
-        private init(name: String, bundledFile: String?, repository: String, commit: String, sha256: String) {
+        private init(name: String, bundledFile: String?, repository: String, commit: String, type: String = "Q5_K_M", sha256: String) {
             self.init(
                 name: name, bundledFile: bundledFile,
-                url: URL(string: "https://huggingface.co/Miwa-Keita/\(repository)/resolve/\(commit)/ggml-model-Q5_K_M.gguf")!,
+                url: URL(string: "https://huggingface.co/Miwa-Keita/\(repository)/resolve/\(commit)/ggml-model-\(type).gguf")!,
                 sha256: sha256
             )
         }

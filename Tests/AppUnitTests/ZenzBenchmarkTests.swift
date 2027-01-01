@@ -37,7 +37,7 @@ final class ZenzBenchmarkTests: XCTestCase {
         let file = folder.appendingPathComponent("broken.gguf")
         try Data("abc".utf8).write(to: file)
         XCTAssertThrowsError(try ZenzBenchmark.measure(ZenzBenchmark.Model.all[0], file: file)) {
-            XCTAssertEqual($0.localizedDescription, "zenz-v3-smallを読み込めませんでした。")
+            XCTAssertEqual($0.localizedDescription, "zenz-v3.2-smallを読み込めませんでした。")
         }
     }
 
