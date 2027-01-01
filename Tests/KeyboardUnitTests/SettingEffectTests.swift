@@ -156,6 +156,13 @@ final class SettingEffectTests: HostedKeyboardTestCase {
             var decision = OneTimeCodeSwitch()
             return .text("\(decision.shouldSwitch(contentType: "one-time-code", isOn: KeyboardSettings.leavesOneTimeCodeFields))")
         },
+        "restoresSearchText": Check { test in
+            test.proxy.keyboardType = .webSearch
+            test.type("か")
+            test.proxy.clearByHostApp()
+            test.state.handleExternalTextChange()
+            return .text("\(test.state.isComposing)")
+        },
     ]
 
     private static func strings(_ texts: String...) -> [SettingValue] { texts.map { .string($0) } }

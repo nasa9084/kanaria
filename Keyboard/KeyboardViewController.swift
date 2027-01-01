@@ -326,7 +326,7 @@ class KeyboardViewController: UIInputViewController {
         oneTimeCodeSwitch.keyboardClosed()
         KeyboardLog.add("閉じる")
         // If the keyboard closes while composing, commit as hiragana
-        state?.commitAsIs()
+        state?.keyboardWillClose()
         state?.cancelClipboardConfirmation()
     }
 

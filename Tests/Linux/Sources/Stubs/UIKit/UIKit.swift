@@ -27,6 +27,8 @@ public protocol UITextDocumentProxy: AnyObject {
     var documentContextAfterInput: String? { get }
     var selectedText: String? { get }
     var textContentType: UITextContentType! { get }
+    var keyboardType: UIKeyboardType { get }
+    var documentIdentifier: UUID { get }
     var hasText: Bool { get }
 
     func adjustTextPosition(byCharacterOffset offset: Int)

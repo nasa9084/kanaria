@@ -13,7 +13,7 @@ final class SettingCombinationTests: HostedKeyboardTestCase {
     /// They change what is offered while converting, or what a field does, not the keys
     private static let ignored: Set<String> = [
         "conversionEngine", "zenzaiEnabled", "zenzaiModel", "mozcToggleTable", "learningMode", "pausedLearningMode",
-        "halfWidthKatakana", "leavesOneTimeCodeFields", "customThemes",
+        "halfWidthKatakana", "leavesOneTimeCodeFields", "restoresSearchText", "customThemes",
     ]
 
     private struct Screen {
