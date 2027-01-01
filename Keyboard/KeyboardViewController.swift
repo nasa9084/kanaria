@@ -53,6 +53,14 @@ class KeyboardViewController: UIInputViewController {
         watcher.isUserInteractionEnabled = false
         watcher.onWindowChange = { [weak self] in self?.restoreContentIfShownWithoutAppearing(trigger: "画面への追加") }
         view.addSubview(watcher)
+        #if DEBUG
+        // Whether iOS tells the keyboard about leaving the app before it deletes the unconfirmed text
+        for name in [Notification.Name.NSExtensionHostWillResignActive, .NSExtensionHostDidEnterBackground] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                KeyboardLog.add(.conversion, "HOST \(name.rawValue)")
+            }
+        }
+        #endif
 
         // Decide the height ourselves (so it is not stretched to iOS's default height)
         (view as? UIInputView)?.allowsSelfSizing = true
@@ -72,6 +80,7 @@ class KeyboardViewController: UIInputViewController {
         let contentType = proxy.textContentType.map { $0?.rawValue ?? "なし" } ?? "なし"
         KeyboardLog.add("表示の準備（入力欄の種類: \(Self.keyboardTypeName(proxy.keyboardType ?? .default))、内容: \(contentType)）")
         let state = makeStateIfNeeded()
+        state.confirmTextLeftInField()
         if !isShowingKeyboard {
             isShowingKeyboard = true
             host?.rootView = AnyView(KeyboardView(state: state))
@@ -294,6 +303,19 @@ class KeyboardViewController: UIInputViewController {
             self.view.setNeedsLayout()
             self.view.superview?.setNeedsLayout()
         }
+    }
+
+    /// What is on screen now (used only by Kanaria Dev). nil before the keyboard was ever shown, and while iOS moves it in or out
+    var snapshot: KeyboardSnapshot? {
+        guard let state, let window = view.window, hasAppeared || !isShowingKeyboard else { return nil }
+        func countKeys(_ view: UIView) -> Int {
+            view.subviews.reduce(view is KeyTouchView ? 1 : 0) { $0 + countKeys($1) }
+        }
+        return KeyboardSnapshot(
+            isOnScreen: !window.isHidden, width: view.bounds.width, height: view.bounds.height,
+            wantedHeight: Double(heightConstraint?.constant ?? view.bounds.height), keyCount: countKeys(view),
+            isCovered: state.isCandidatePanelOpen || state.isEmojiVisible, composition: state.compositionInField
+        )
     }
 
     override func viewWillDisappear(_ animated: Bool) {

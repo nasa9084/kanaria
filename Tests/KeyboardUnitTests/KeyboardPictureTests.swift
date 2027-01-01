@@ -133,7 +133,7 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         try await show(width: screen.width, isShort: screen.isShort, style: screen.isDark ? .dark : .light)
         defer { close() }
         // About the gray iOS draws behind the keys
-        window?.backgroundColor = screen.isDark ? UIColor(white: 0.17, alpha: 1) : UIColor(red: 0.82, green: 0.83, blue: 0.86, alpha: 1)
+        window?.rootViewController?.view.backgroundColor = screen.isDark ? UIColor(white: 0.17, alpha: 1) : UIColor(red: 0.82, green: 0.83, blue: 0.86, alpha: 1)
         screen.prepare(self)
         window?.frame.size.height = state.keyboardHeight
         return try await stillImage()

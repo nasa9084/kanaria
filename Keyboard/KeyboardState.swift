@@ -1523,7 +1523,11 @@ final class KeyboardState: ObservableObject {
         #if DEBUG
         probeField("textDidChange")
         #endif
-        guard isComposing else { return }
+        guard isComposing else {
+            // While moving to another field, it looks empty until iOS has connected us to it
+            if proxy?.hasText != true { confirmTextLeftInField() }
+            return
+        }
         let observation = observeField()
         switch ExternalTextChange.decide(observation) {
         case .keep:
@@ -1544,6 +1548,15 @@ final class KeyboardState: ObservableObject {
                 }
             }
         }
+    }
+
+    /// When the user moves to another field while composing, the text stays in the first field, still unconfirmed:
+    /// by the time iOS tells us, that field can no longer be reached. When the user comes back to it, iOS deletes that text
+    /// unless it has been confirmed first (seen in the extension E2E tests). So confirm right away what the field being
+    /// entered holds, whichever it is. In a field without unconfirmed text this does nothing
+    func confirmTextLeftInField() {
+        guard !isComposing else { return }
+        proxy?.unmarkText()
     }
 
     /// Before a key changes the composing text: if the app emptied the field and iOS did not tell us
@@ -1628,6 +1641,14 @@ final class KeyboardState: ObservableObject {
     }
     #endif
 
+    /// Whether the field has the text being composed, for KeyboardSnapshot
+    var compositionInField: KeyboardSnapshot.Composition? {
+        // A selected candidate is shown in its place
+        guard isComposing, selectedCandidate == nil else { return nil }
+        let field = (proxy?.documentContextBeforeInput ?? "") + (proxy?.selectedText ?? "") + (proxy?.documentContextAfterInput ?? "")
+        return .init(length: composing.text.count, fieldLength: field.count, isInField: field.contains(composing.text))
+    }
+
     private func observeField() -> ExternalTextChange.Observation {
         ExternalTextChange.Observation(
             beforeLength: (proxy?.documentContextBeforeInput ?? "").count,
@@ -1641,6 +1662,7 @@ final class KeyboardState: ObservableObject {
     private func discardComposition(_ observation: ExternalTextChange.Observation, note: String) {
         KeyboardLog.add("入力欄の変化: \(observation.summary) → 入力欄が空にされたので、入力中の文字を破棄\(note)")
         finishComposition()
+        confirmTextLeftInField()
         resetCompletion()
     }
 

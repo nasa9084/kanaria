@@ -91,9 +91,10 @@ PR と main への push では、`test.yml` のMacのジョブが、テストの
   - `KeyboardUITests/<クラス>` / `AppUITests/<クラス>`: UIテストの1クラスだけ（落ちたテストを直したときの確かめ用）
   - `app-launch`: Kanaria（`KeyboardApp`）そのものの起動の確かめ。毎晩と手動だけで動く
   - `extension-e2e`: 本物のキーボード拡張機能のテスト。毎晩と手動だけで動く。`extension-e2e-touch`（押せる範囲）・`extension-e2e-flick`（隣のキーまでのフリック）・`extension-e2e-dictionary`（ユーザー辞書）・`extension-e2e-cursor`（入力中の文字の中のタップ）だけを動かすこともできる
+  - `extension-e2e-switch`: 入力欄・シート・アプリを切り替えたあとのキーボードのテスト。フルアクセスはオン。毎晩と手動だけで動く
   - `extension-e2e-code`: 認証コードの欄（アプリの欄とWebページの欄）で、次のキーボードに切り替わるかのテスト。切り替え先はiOSが決めるので、どれになったかをジョブのまとめに出す。手動だけで動く
   - `extension-e2e-lexicon`: 確かめ用。シミュレーターの「ユーザ辞書」と連絡先に語を入れ、キーボードが `requestSupplementaryLexicon` で受け取った件数を、フルアクセスのオフとオンでログに出す（ジョブのまとめに載る。2026-12 時点のシミュレーターでは答えが返ってこない。実機では数 ms で返る）。シミュレーターの設定を変えるので、手動でこれだけを選んだときにしか動かない
-  - `all` は `unit`・`ui`・`app-launch`・`extension-e2e`
+  - `all` は `unit`・`ui`・`app-launch`・`extension-e2e`・`extension-e2e-switch`
 - ユニットテストと UI テストの各スイートは、別々の `xcodebuild test-without-building` で動かす（ビルドは 1 回だけ）
 - `keyboard-ui` と `app-ui` は、さらにテストのクラスごとに別の `xcodebuild` で動かし、失敗したクラスだけもう 1 回動かす。
   シミュレータが固まってテストが時間切れになると、xcodebuild はその回の残りのテストを動かさずに終わる（再試行もされない）ため
@@ -155,7 +156,9 @@ gh workflow run test.yml --ref <ブランチ> -f suites="unit keyboard-ui"
 - Kanaria はタブなしでキーボードの画面を出すので、テストはそのまま試し打ちの欄を選ぶ（画面が無いときだけ「キーボード」のタブを探して押す）
 - 拡張機能のキー（`flick-あ` など）と候補（`candidate-<番号>`）は、テストから見える（accessibility で取れる）。
   `app.keyboards` には出てこないので、`app.descendants` で探す
-- フルアクセスはオフのまま。オンにするには、設定アプリで「フルアクセスを許可」を押して確認に答える必要がある（未対応）
+- フルアクセスは、`extension-e2e-switch` と `extension-e2e-lexicon` だけがオンにする（`FullAccessE2ETests` が設定アプリで「フルアクセスを許可」を押す）。ほかはオフのまま
+- `extension-e2e-switch` は、入力欄・シート・ほかのアプリの間を何度も行き来し、そのたびに、キーがあること、いつもの場所にあること、文字が入ることを確かめる。
+  使う欄は、アプリを `-KanariaSwitchingFields` で起動したときだけ出る（DEBUGのビルドだけ）
 - 候補の要素の枠は文字の大きさだけ（余白を含まない）。押す場所は、その枠からの位置で決めている
 - `testVerticalScanOfCandidateRow` は、候補の欄を上から下まで 3pt おきに押して、反応しない高さを調べる
   （2026-12 時点: 欄の上半分、キーボードの上端から約 17pt は、押しても反応しない。テスト用アプリでは再現しない）
