@@ -77,6 +77,10 @@ struct KeyboardGuideView: View {
                     if FieldProbe.showsSwitchingFields {
                         SwitchingProbeFields()
                     }
+                    if FieldProbe.showsRewritingField {
+                        RewritingProbeField()
+                            .frame(height: 30)
+                    }
                     if FieldProbe.usesPlainTextView {
                         // E2E tests: a plain UITextView (keeps the composing text when tapped, unlike TextEditor)
                         PlainProbeTextView(text: $text)
@@ -395,6 +399,9 @@ enum FieldProbe {
     /// `-KanariaSwitchingFields`: also show fields to go back and forth between, and a sheet with one
     static var showsSwitchingFields: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaSwitchingFields") }
 
+    /// `-KanariaRewritingField`: also show a field that empties itself each time the unconfirmed text changes
+    static var showsRewritingField: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaRewritingField") }
+
     static func log(_ message: String) {
         KeyboardLog.add(.conversion, "FIELD \(message)")
     }
@@ -438,6 +445,35 @@ struct SwitchingProbeFields: View {
                         .accessibilityIdentifier("probe-close-sheet")
                 }
             }
+    }
+}
+
+/// Does what the address bar of Firefox for iOS does (its LocationTextField): it shows its own completion as unconfirmed text,
+/// so each time the keyboard changes the unconfirmed text, it first takes the old one out of the field.
+/// With nothing else in the field, the field is empty for a moment in the middle of typing
+struct RewritingProbeField: UIViewRepresentable {
+    func makeUIView(context: Context) -> Field {
+        let field = Field()
+        field.placeholder = "書き換える"
+        field.accessibilityIdentifier = "probe-rewriting"
+        field.autocorrectionType = .no
+        field.keyboardType = .webSearch
+        return field
+    }
+
+    func updateUIView(_ field: Field, context: Context) {}
+
+    final class Field: UITextField {
+        override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+            if let marked = markedTextRange {
+                let start = offset(from: beginningOfDocument, to: marked.start)
+                let length = offset(from: marked.start, to: marked.end)
+                text = ((text ?? "") as NSString).replacingCharacters(in: NSRange(location: start, length: length), with: "")
+                FieldProbe.log("書き換える欄: 未確定を外した（残り\(text?.count ?? 0)文字）")
+            }
+            super.setMarkedText(markedText, selectedRange: selectedRange)
+            FieldProbe.log("書き換える欄: 未確定を入れた（\(markedText?.count ?? 0)文字、欄は\(text?.count ?? 0)文字）")
+        }
     }
 }
 
