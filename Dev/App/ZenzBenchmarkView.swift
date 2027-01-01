@@ -27,7 +27,7 @@ struct ZenzBenchmarkView: View {
                 } header: {
                     DescribedSectionHeader(
                         title: "Zenzaiのモデルを比べる",
-                        description: "設定で選べる2つ（v3.2のsmall・xsmall）と前のモデル（v3 small）で、候補を並べ替える速さと、使うメモリを測ります。はじめの1回は、前のモデル（約72MB）を取ってきます。終わるまで、この画面を開いたままにしてください。"
+                        description: "設定で選べる2つ（v3.2のsmall・xsmall）と、新しいモデル（v3.5 xsmall）で、候補を並べ替える速さと、使うメモリを測ります。はじめの1回は、新しいモデル（約58MB）を取ってきます。終わるまで、この画面を開いたままにしてください。"
                     )
                 }
                 if !results.isEmpty { resultSection }
