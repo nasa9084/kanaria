@@ -187,12 +187,12 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(button.exists && button.label.contains(price), "\(identifier) の価格が円で出ない")
     }
 
-    /// The settings for the wide screen, shown as on the iPhone Duo: flick on both sides, QWERTY narrowed
+    /// The settings for the wide screen, shown as on the iPhone Duo: flick with the candidates beside it, QWERTY narrowed
     private func takeWideScreenSettingsScreenshot() {
         app.terminate()
         app.launchEnvironment["DEVICE_MODEL"] = "iPhone19,4"
         app.launch()
-        for identifier in ["wide-alignment-flick-both", "wide-alignment-qwerty-trailing", "wide-width-qwerty"] {
+        for identifier in ["wide-alignment-flick-candidatesRight", "wide-alignment-qwerty-trailing", "wide-width-qwerty"] {
             let target = element(identifier)
             for _ in 0..<8 where !(target.exists && target.isHittable) { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(target.exists, "\(identifier) が出ない")

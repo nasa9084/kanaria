@@ -9,20 +9,25 @@ struct WideScreenSection: View {
     @Binding var qwertyAlignment: KeyboardSettings.WideAlignment
     @Binding var qwertyWidth: Double
     @Binding var qwertyGap: Double
+    @Binding var matchesKeyWidth: Bool
     let accentHex: String
 
     var body: some View {
         Section {
             WideAlignmentPicker(
-                title: "フリック", layout: .flick, screen: .wide(keyboardWidth: width, gap: gap),
+                title: "フリック", layout: .flick, screen: .wide(keyboardWidth: width, gap: gap, matchesKeyWidth: matchesKeyWidth),
                 selection: $alignment, accentHex: accentHex, identifier: "wide-alignment-flick"
             )
             sliders(for: alignment, name: "フリック", width: $width, gap: $gap, identifier: "flick")
             WideAlignmentPicker(
-                title: "QWERTY", layout: .qwerty, screen: .wide(keyboardWidth: qwertyWidth, gap: qwertyGap),
+                title: "QWERTY", layout: .qwerty, screen: .wide(keyboardWidth: qwertyWidth, gap: qwertyGap, matchesKeyWidth: matchesKeyWidth),
                 selection: $qwertyAlignment, accentHex: accentHex, identifier: "wide-alignment-qwerty"
             )
             sliders(for: qwertyAlignment, name: "QWERTY", width: $qwertyWidth, gap: $qwertyGap, identifier: "qwerty")
+            if alignment.hasCandidatesBeside || qwertyAlignment.hasCandidatesBeside {
+                Toggle("候補の幅をキーと同じにする", isOn: $matchesKeyWidth)
+                    .accessibilityIdentifier("candidates-match-key-width")
+            }
         } header: {
             DescribedSectionHeader(title: "広い画面での位置と幅")
         }
@@ -49,6 +54,9 @@ struct WideScreenSection: View {
             KeyboardSettings.sideGap = gap
             qwertyGap = KeyboardSettings.qwertySideGap
         }
+        .onChange(of: matchesKeyWidth) { _, matches in
+            KeyboardSettings.candidatesMatchKeyWidth = matches
+        }
         .onChange(of: qwertyGap) { _, gap in
             if gap != KeyboardSettings.qwertySideGap {
                 KeyboardSettings.qwertySideGap = gap
@@ -61,7 +69,7 @@ struct WideScreenSection: View {
     private func sliders(
         for alignment: KeyboardSettings.WideAlignment, name: String, width: Binding<Double>, gap: Binding<Double>, identifier: String
     ) -> some View {
-        if alignment.isNarrowed {
+        if alignment.usesWidth {
             KeyboardLengthSlider(
                 title: "\(name)の幅", value: width, range: KeyboardSettings.wideWidthRange,
                 step: KeyboardSettings.wideWidthStep, identifier: "wide-width-\(identifier)"
