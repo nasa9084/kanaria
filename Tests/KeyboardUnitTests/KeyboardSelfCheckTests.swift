@@ -15,8 +15,13 @@ final class KeyboardSelfCheckTests: XCTestCase {
         XCTAssertEqual(KeyboardSelfCheck.problems(fine), [])
         XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.keyCount = 0 }), [.empty])
         XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.height = 216 }), [.height])
-        XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.composition = .init(length: 3, fieldLength: 0, isInField: false) }), [.field])
-        XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.composition = .init(length: 3, fieldLength: 9, isInField: true) }), [])
+        XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.composition = .init(length: 3, fieldLength: 0, fieldHasText: false) }), [.field])
+    }
+
+    /// iOS leaves the text being composed out of what is around the cursor, so there may be nothing, or only the text typed before
+    func testTextBeingComposedMayBeMissingAroundTheCursor() {
+        XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.composition = .init(length: 3, fieldLength: 0, fieldHasText: true) }), [])
+        XCTAssertEqual(KeyboardSelfCheck.problems(with { $0.composition = .init(length: 3, fieldLength: 28, fieldHasText: true) }), [])
     }
 
     func testNothingIsWrongWithoutKeysWhenTheyAreCoveredOrOffScreen() {
