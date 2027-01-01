@@ -98,12 +98,8 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         Screen(name: "つまみの段", settings: ["cursorHandlePlace": .string("row")]),
         Screen(name: "つまみの段、変換候補、ダーク", isDark: true, settings: ["cursorHandlePlace": .string("row")], prepare: { $0.type("かんじ") }),
         Screen(name: "つまみの段、QWERTY、輪郭線", layout: .qwerty, settings: ["cursorHandlePlace": .string("row"), "keyStyle": .string("outline")]),
-        Screen(name: "つまみの段、目盛り", settings: ["cursorHandlePlace": .string("row"), "cursorRowLook": .string("scale")]),
         Screen(name: "つまみの段、点", settings: ["cursorHandlePlace": .string("row"), "cursorRowLook": .string("dots")]),
         Screen(name: "つまみの段、動かしているとき", settings: ["cursorHandlePlace": .string("row")], prepare: { $0.dragCursorRow() }),
-        Screen(name: "つまみの段、目盛り、動かしているとき", isDark: true, settings: [
-            "cursorHandlePlace": .string("row"), "cursorRowLook": .string("scale"),
-        ], prepare: { $0.dragCursorRow() }),
         Screen(name: "つまみの段、点、動かしているとき", isDark: true, settings: [
             "cursorHandlePlace": .string("row"), "cursorRowLook": .string("dots"),
         ], prepare: { $0.dragCursorRow() }),

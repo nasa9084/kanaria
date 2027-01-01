@@ -72,8 +72,6 @@ struct CursorRow: View {
     @State private var isHeld = false
     /// How far the finger is from where it began
     @State private var offset: CGFloat = 0
-    /// Where the scale was left by the drags before (the other looks go back to the middle)
-    @State private var rolled: CGFloat = 0
     @Environment(\.keyMetrics) private var metrics
     @Environment(\.keyboardAccent) private var accent
 
@@ -98,9 +96,6 @@ struct CursorRow: View {
         isHeld = new != nil
         if let new {
             offset = new
-        } else if state.cursorRowLook == .scale {
-            rolled += offset
-            offset = 0
         } else {
             withAnimation(.easeOut(duration: 0.15)) { offset = 0 }
         }
@@ -122,13 +117,9 @@ struct CursorRow: View {
             .overlay {
                 Capsule()
                     .fill(markColor)
-                    .frame(width: 4, height: min(14, state.cursorRowHeight - 4))
+                    .frame(width: 2.5, height: min(14, state.cursorRowHeight - 4))
                     .offset(x: min(max(offset, -46), 46))
             }
-        case .scale:
-            CursorScale(
-                offset: rolled + offset, spacing: CGFloat(KeyboardSettings.cursorSwipeStep), color: textColor, markColor: markColor
-            )
         case .dots:
             CursorDots(offset: min(max(offset, -84), 84), color: textColor, markColor: markColor)
         }
@@ -136,38 +127,8 @@ struct CursorRow: View {
 
     private func arrow(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(textColor.opacity(0.5))
-    }
-}
-
-/// A scale that goes along with the finger, one line for each character, under a mark that stays in the middle
-private struct CursorScale: View {
-    let offset: CGFloat
-    /// The distance for one character
-    let spacing: CGFloat
-    let color: Color
-    let markColor: Color
-
-    /// How far from the middle the lines fade out
-    private static let reach: CGFloat = 170
-
-    var body: some View {
-        Canvas { context, size in
-            let middle = CGPoint(x: size.width / 2, y: size.height / 2)
-            let first = Int(((-Self.reach - offset) / spacing).rounded(.up))
-            let last = Int(((Self.reach - offset) / spacing).rounded(.down))
-            for index in first...max(first, last) {
-                let x = CGFloat(index) * spacing + offset
-                let height: CGFloat = index.isMultiple(of: 5) ? 8 : 5
-                let line = CGRect(x: middle.x + x - 0.65, y: middle.y - height / 2, width: 1.3, height: height)
-                context.fill(
-                    Path(roundedRect: line, cornerRadius: 0.65), with: .color(color.opacity(0.5 * max(0, 1 - abs(x) / Self.reach)))
-                )
-            }
-            let mark = CGRect(x: middle.x - 1.5, y: middle.y - 6.5, width: 3, height: 13)
-            context.fill(Path(roundedRect: mark, cornerRadius: 1.5), with: .color(markColor))
-        }
     }
 }
 
