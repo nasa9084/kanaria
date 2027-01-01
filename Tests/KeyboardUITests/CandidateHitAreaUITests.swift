@@ -221,14 +221,13 @@ final class CandidateHitAreaUITests: KeyboardUITestCase {
         }
     }
 
-    /// The empty area to the right of the clipboard button. Nothing must be entered
+    /// The empty area between the clipboard button and the cursor handle. Nothing must be entered
     func testEmptyAreaRightOfClipboardDoesNothing() {
         launch(before: "前", clipboard: "コピー")
         let button = element("candidate-clipboard")
         XCTAssertTrue(button.waitForExistence(timeout: 15))
-        let window = app.windows.firstMatch.frame
         let area = Self.cellArea(button)
-        tap(at: CGPoint(x: min(area.maxX + 60, window.maxX - 10), y: area.midY))
+        tap(at: CGPoint(x: area.maxX + 12, y: area.midY))
         XCTAssertFalse(wait(for: element("committed"), "label != %@", "C:前|", timeout: 1.5), "何もない所を押したら入った: \(committed)")
         XCTAssertEqual(app.state, .runningForeground)
     }

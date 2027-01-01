@@ -34,6 +34,14 @@ class HostedKeyboardTestCase: KeyboardStateTestCase {
         try await super.tearDown()
     }
 
+    /// The cursor handle on the screen
+    var cursorHandle: CursorHandleTouchView? {
+        func find(_ view: UIView) -> CursorHandleTouchView? {
+            (view as? CursorHandleTouchView) ?? view.subviews.lazy.compactMap(find).first
+        }
+        return window.flatMap(find)
+    }
+
     func open(layout: KeyboardState.Layout) {
         close()
         UserDefaults.standard.set(layout.rawValue, forKey: "keyboard.layout")

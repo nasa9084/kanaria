@@ -16,7 +16,7 @@ enum KeyboardSettings {
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
-            $flickDistance, $flickDistanceOverrides, $quickTapTime, $spaceSwipeMovesCursor, $spaceSwipeStep,
+            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandle, $spaceSwipeMovesCursor, $cursorSwipeStep,
             $chosenEngine, $zenzaiEnabled, $zenzaiModel,
             $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields, $restoresSearchText,
         ]
@@ -407,15 +407,19 @@ enum KeyboardSettings {
     @KeyboardSetting("quickTapTime", standard: QuickTap.defaultTime, range: QuickTap.range, step: QuickTap.step)
     static var quickTapTime: Double
 
-    /// Swiping sideways on the space key moves the cursor (KeySwipe)
-    @KeyboardSetting("spaceSwipeMovesCursor", standard: true)
+    /// The handle in the candidate strip that moves the cursor (CursorHandle)
+    @KeyboardSetting("cursorHandle", standard: true)
+    static var cursorHandle: Bool
+
+    /// Swiping sideways on the space key moves the cursor (KeySwipe). Off unless turned on: nothing on the key shows it
+    @KeyboardSetting("spaceSwipeMovesCursor")
     static var spaceSwipeMovesCursor: Bool
 
-    /// The distance (pt) the finger moves on the space key for each character
-    static let spaceSwipeStepRange: ClosedRange<Double> = 4...24
+    /// The distance (pt) the finger moves on the handle or the space key for each character
+    static let cursorSwipeStepRange: ClosedRange<Double> = 4...24
 
-    @KeyboardSetting("spaceSwipeStep", standard: 10, range: spaceSwipeStepRange, step: 1)
-    static var spaceSwipeStep: Double
+    @KeyboardSetting("cursorSwipeStep", standard: 10, range: cursorSwipeStepRange, step: 1)
+    static var cursorSwipeStep: Double
 
     /// Per-key distances, by key ID (FlickSensitivity.keyID). Keys not in it use flickDistance
     @KeyboardSetting(

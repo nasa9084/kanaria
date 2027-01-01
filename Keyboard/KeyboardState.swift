@@ -118,6 +118,8 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Flick up on a QWERTY letter key for its uppercase letter (read from the app's settings)
     @Published private(set) var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
+    /// The handle in the candidate strip that moves the cursor (read from the app's settings)
+    @Published private(set) var cursorHandle = KeyboardSettings.cursorHandle
     /// The symbols on the keys of the QWERTY numbers/symbols pages (read from the app's settings)
     @Published private(set) var symbolLayout = KeyboardSettings.symbolLayout
     /// The symbols on the flicks of the kana and QWERTY letter keys, chosen in the settings
@@ -388,6 +390,9 @@ final class KeyboardState: ObservableObject {
         reloadLearningMode()
         if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
             qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
+        }
+        if KeyboardSettings.cursorHandle != cursorHandle {
+            cursorHandle = KeyboardSettings.cursorHandle
         }
         if KeyboardSettings.qwertyFlickUppercase != qwertyFlickUppercase {
             qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
@@ -1482,10 +1487,31 @@ final class KeyboardState: ObservableObject {
             begin: { [weak self] point in
                 self?.cursorWalk = nil
                 guard KeyboardSettings.spaceSwipeMovesCursor else { return nil }
-                return KeySwipe(from: point, directions: [.sideways], step: CGFloat(KeyboardSettings.spaceSwipeStep))
+                return KeySwipe(from: point, directions: [.sideways], step: CGFloat(KeyboardSettings.cursorSwipeStep))
             },
             moveSideways: { [weak self] in self?.walkCursor($0) }
         )
+    }
+
+    /// How far the handle's finger moves before the cursor does. It has no other use than that, so only enough to tell a tap on its arrows
+    private static let handleStartDistance: CGFloat = 6
+
+    /// Keeps the handle (CursorHandle) on screen while a finger is on it, even if the cursor comes to a word with completions
+    @Published var isDraggingCursor = false
+
+    var showsCursorHandle: Bool {
+        isDraggingCursor || cursorHandle && barItems.isEmpty && !isComposing && pendingClipboard == nil
+    }
+
+    func beginCursorDrag(from point: CGPoint) -> KeySwipe {
+        cursorWalk = nil
+        return KeySwipe(
+            from: point, directions: [.sideways], step: CGFloat(KeyboardSettings.cursorSwipeStep), startDistance: Self.handleStartDistance
+        )
+    }
+
+    func dragCursor(_ offset: Int) {
+        walkCursor(offset)
     }
 
     private func walkCursor(_ offset: Int) {

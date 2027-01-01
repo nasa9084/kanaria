@@ -676,8 +676,8 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         wait(for: "", "確定後に×を押したあと")
     }
 
-    /// The space key's swipe and the arrow keys move the real field's cursor by whole characters, over an emoji too
-    func testSpaceSwipeAndArrowsMoveTheCursorOverEmoji() {
+    /// The handle above the keys and the arrow keys move the real field's cursor by whole characters, over an emoji too
+    func testHandleAndArrowsMoveTheCursorOverEmoji() {
         guard openOurKeyboard() else { return }
         guard toggleLayout(expect: "key-q") else { return XCTFail("QWERTY にならない") }
         defer {
@@ -695,28 +695,33 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         guard waitForText("value != %@", "", timeout: 15) else { return XCTFail("絵文字が入らない") }
         let emoji = text
         app.buttons["戻る"].tap()
-        guard app.buttons["ABC"].waitForExistence(timeout: 10) else { return XCTFail("数字のページに戻らない") }
-        app.buttons["ABC"].tap()
-        guard element("key-q").waitForExistence(timeout: 10) else { return XCTFail("英字のページに戻らない") }
-        element("key-q").tap()
-        XCTAssertTrue(waitForText("value == %@", emoji + "q", timeout: 15), "欄: \(text.debugDescription)")
+        // Digits bring no completions, which would take the handle's place
+        guard element("key-1").waitForExistence(timeout: 10) else { return XCTFail("数字のページに戻らない") }
+        element("key-1").tap()
+        XCTAssertTrue(waitForText("value == %@", emoji + "1", timeout: 15), "欄: \(text.debugDescription)")
 
-        // 20pt for the first character and 10pt more for the next: over "q" and the emoji, to the start
-        let space = element("space").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        drag(from: space, dx: -34, dy: 0, .slow)
+        // 6pt for the first character and 10pt more for the next: over "1" and the emoji, to the start
+        guard element("cursor-handle").waitForExistence(timeout: 10) else { return XCTFail("つまみがない") }
+        let handle = element("cursor-handle").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        drag(from: handle, dx: -21, dy: 0, .slow)
         Thread.sleep(forTimeInterval: 1.0)
-        element("key-w").tap()
-        XCTAssertTrue(waitForText("value == %@", "w" + emoji + "q", timeout: 15), "スワイプで左へ。欄: \(text.debugDescription)")
+        element("key-2").tap()
+        XCTAssertTrue(waitForText("value == %@", "2" + emoji + "1", timeout: 15), "つまみで左へ。欄: \(text.debugDescription)")
         element("cursor-right").tap()
         Thread.sleep(forTimeInterval: 1.0)
-        element("key-e").tap()
-        XCTAssertTrue(waitForText("value == %@", "w" + emoji + "eq", timeout: 15), "右の矢印。欄: \(text.debugDescription)")
-        // Far to the right: to the end, and no space is entered
-        drag(from: space, dx: 60, dy: 0, .fast)
+        element("key-3").tap()
+        XCTAssertTrue(waitForText("value == %@", "2" + emoji + "31", timeout: 15), "右の矢印。欄: \(text.debugDescription)")
+        // Far to the right, leaving the handle: to the end
+        drag(from: handle, dx: 90, dy: 30, .fast)
         Thread.sleep(forTimeInterval: 1.0)
-        element("key-r").tap()
-        XCTAssertTrue(waitForText("value == %@", "w" + emoji + "eqr", timeout: 15), "スワイプで右へ。欄: \(text.debugDescription)")
-        print("E2E[空白キーのスワイプ] 欄 \(text.debugDescription)")
+        element("key-4").tap()
+        XCTAssertTrue(waitForText("value == %@", "2" + emoji + "314", timeout: 15), "つまみで右へ。欄: \(text.debugDescription)")
+        // The top edge, where the system keeps touches from SwiftUI, and the arrow at the handle's end
+        element("cursor-handle").coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.15)).tap()
+        Thread.sleep(forTimeInterval: 1.0)
+        element("key-5").tap()
+        XCTAssertTrue(waitForText("value == %@", "2" + emoji + "3154", timeout: 15), "つまみの左の矢印。欄: \(text.debugDescription)")
+        print("E2E[カーソルのつまみ] 欄 \(text.debugDescription)")
     }
 
     /// SwiftUI's TextEditor (the test-typing field as shipped)

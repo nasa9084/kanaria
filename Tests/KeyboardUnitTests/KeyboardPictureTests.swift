@@ -84,6 +84,17 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         Screen(name: "機能キーの入れ替え", settings: ["functionKeyLayout": SettingSamples.withLearningKey]),
         Screen(name: "大文字", layout: .qwerty, prepare: { $0.state.toggleShift() }),
         Screen(name: "記法キー", prepare: { $0.state.prepareSyntax(for: "markdown") }),
+        Screen(name: "貼り付けとつまみ", prepare: {
+            UIPasteboard.general.string = "コピーした文字"
+            $0.state.hasFullAccessOverride = true
+            $0.state.refreshClipboard()
+        }),
+        Screen(name: "つまみを動かしているとき", prepare: {
+            guard let handle = $0.cursorHandle else { return XCTFail("つまみがない") }
+            handle.press(at: CGPoint(x: 52, y: 18))
+            handle.drag(to: CGPoint(x: 36, y: 18))
+        }),
+        Screen(name: "つまみなし", settings: ["cursorHandle": .bool(false)]),
         Screen(name: "変換候補", prepare: { $0.type("かんじ") }),
         Screen(name: "変換候補、ダーク", isDark: true, prepare: { $0.type("かんじ") }),
         Screen(name: "絵文字", prepare: { $0.state.openEmoji() }),
