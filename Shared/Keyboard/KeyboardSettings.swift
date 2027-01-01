@@ -16,7 +16,7 @@ enum KeyboardSettings {
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
-            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandlePlace, $cursorRowHeight, $spaceSwipeMovesCursor, $cursorSwipeStep,
+            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandlePlace, $cursorRowHeight, $cursorRowLook, $spaceSwipeMovesCursor, $cursorSwipeStep,
             $chosenEngine, $zenzaiEnabled, $zenzaiModel,
             $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields, $restoresSearchText,
         ]
@@ -434,6 +434,29 @@ enum KeyboardSettings {
 
     @KeyboardSetting("cursorRowHeight", standard: 18, range: cursorRowHeightRange, step: 1)
     static var cursorRowHeight: Double
+
+    /// What is drawn in the handle's own row
+    enum CursorRowLook: String, CaseIterable, Identifiable {
+        /// An upright bar between two arrows
+        case arrows
+        /// Lines that go along with the finger, one for each character
+        case scale
+        /// Dots that swell near the finger
+        case dots
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .arrows: "矢印"
+            case .scale: "目盛り"
+            case .dots: "点"
+            }
+        }
+    }
+
+    @KeyboardSetting("cursorRowLook", standard: .arrows, choices: CursorRowLook.allCases)
+    static var cursorRowLook: CursorRowLook
 
     /// Swiping sideways on the space key moves the cursor (KeySwipe). Off unless turned on: nothing on the key shows it
     @KeyboardSetting("spaceSwipeMovesCursor")

@@ -3,6 +3,7 @@ import SwiftUI
 /// Moving the cursor by dragging the handle near the candidates, or by swiping on the space key (a section of the settings screen)
 struct CursorMoveSection: View {
     @State private var handlePlace = KeyboardSettings.cursorHandlePlace
+    @State private var rowLook = KeyboardSettings.cursorRowLook
     @State private var rowHeight = KeyboardSettings.cursorRowHeight
     @State private var usesSpace = KeyboardSettings.spaceSwipeMovesCursor
     @State private var step = KeyboardSettings.cursorSwipeStep
@@ -16,6 +17,12 @@ struct CursorMoveSection: View {
             }
             .accessibilityIdentifier("cursor-handle-place")
             if handlePlace == .row {
+                Picker("つまみの見た目", selection: $rowLook) {
+                    ForEach(KeyboardSettings.CursorRowLook.allCases) { look in
+                        Text(look.title).tag(look)
+                    }
+                }
+                .accessibilityIdentifier("cursor-row-look")
                 VStack(alignment: .leading, spacing: 4) {
                     LabeledContent("つまみの段の高さ", value: "\(Int(rowHeight))pt")
                     Slider(value: $rowHeight, in: KeyboardSettings.cursorRowHeightRange, step: 1) {
@@ -50,6 +57,9 @@ struct CursorMoveSection: View {
         }
         .onChange(of: handlePlace) { _, place in
             KeyboardSettings.cursorHandlePlace = place
+        }
+        .onChange(of: rowLook) { _, look in
+            KeyboardSettings.cursorRowLook = look
         }
         .onChange(of: rowHeight) { _, height in
             KeyboardSettings.cursorRowHeight = height
