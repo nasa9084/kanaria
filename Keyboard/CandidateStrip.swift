@@ -11,6 +11,7 @@ struct CandidateStrip: UIViewRepresentable {
     /// The candidates to show (empty when the clipboard button is shown)
     let items: [String]
     let showsClipboard: Bool
+    var clipboardTitle = "クリップボードを入力"
     /// The question before entering long clipboard text (nil: not asking). While asking, the strip shows only it and its two buttons
     var clipboardConfirmation: String? = nil
     let accent: Color
@@ -33,6 +34,7 @@ struct CandidateStrip: UIViewRepresentable {
         view.accent = UIColor(accent)
         view.textColor = UIColor(textColor)
         view.font = font
+        view.clipboardTitle = clipboardTitle
         view.update(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
     }
 }
@@ -54,6 +56,15 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     var font = KeyFont.standard {
         didSet {
             guard font != oldValue else { return }
+            content.reload(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
+            setNeedsLayout()
+        }
+    }
+
+    /// The words on the clipboard button
+    var clipboardTitle = "クリップボードを入力" {
+        didSet {
+            guard clipboardTitle != oldValue, showsClipboard else { return }
             content.reload(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
             setNeedsLayout()
         }
@@ -327,7 +338,7 @@ final class CandidateStripContent: UIView {
                 ),
             ]
         } else if showsClipboard {
-            cells = [Cell(index: CandidateStripView.clipboardIndex, text: "クリップボードを入力", isClipboard: true)]
+            cells = [Cell(index: CandidateStripView.clipboardIndex, text: strip?.clipboardTitle ?? "", isClipboard: true)]
         } else {
             cells = items.enumerated().map { Cell(index: $0.offset, text: $0.element, isClipboard: false, font: font) }
         }

@@ -52,9 +52,14 @@ final class KeySwipeTests: XCTestCase {
 
 /// What the space key's swipe does to the text
 final class SpaceSwipeTests: KeyboardStateTestCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        KeyboardSettings.spaceSwipeMovesCursor = true
+    }
+
     override func tearDown() async throws {
         KeyboardSettings.$spaceSwipeMovesCursor.reset()
-        KeyboardSettings.$spaceSwipeStep.reset()
+        KeyboardSettings.$cursorSwipeStep.reset()
         try await super.tearDown()
     }
 
@@ -101,13 +106,29 @@ final class SpaceSwipeTests: KeyboardStateTestCase {
         XCTAssertEqual(proxy.marked, "かんじ")
     }
 
-    func testCanBeTurnedOff() {
-        KeyboardSettings.spaceSwipeMovesCursor = false
+    func testIsOffUnlessTurnedOn() {
+        KeyboardSettings.$spaceSwipeMovesCursor.reset()
         XCTAssertNil(state.spaceSwipe.begin(.zero))
     }
 
+    /// The handle is there only while the strip has nothing else to show, and stays under the finger
+    func testHandleShowsWhileNothingIsTyped() {
+        XCTAssertTrue(state.showsCursorHandle)
+        type("か")
+        XCTAssertFalse(state.showsCursorHandle)
+        state.isDraggingCursor = true
+        XCTAssertTrue(state.showsCursorHandle)
+        state.isDraggingCursor = false
+        state.commitAsIs()
+        XCTAssertTrue(state.showsCursorHandle)
+        KeyboardSettings.cursorHandle = false
+        defer { KeyboardSettings.$cursorHandle.reset() }
+        state.reloadSettings()
+        XCTAssertFalse(state.showsCursorHandle)
+    }
+
     func testUsesTheDistanceThatWasSet() {
-        KeyboardSettings.spaceSwipeStep = 20
+        KeyboardSettings.cursorSwipeStep = 20
         XCTAssertEqual(state.spaceSwipe.begin(.zero)?.step, 20)
     }
 }

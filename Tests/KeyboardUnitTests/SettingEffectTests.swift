@@ -130,7 +130,8 @@ final class SettingEffectTests: HostedKeyboardTestCase {
             return .text(kana + "|" + test.proxy.committed)
         },
         "spaceSwipeMovesCursor": Check { try await $0.swipeSpace() },
-        "spaceSwipeStep": Check { try await $0.swipeSpace() },
+        "cursorHandle": Check { try await $0.picture() },
+        "cursorSwipeStep": Check(given: ["spaceSwipeMovesCursor": .bool(true)]) { try await $0.swipeSpace() },
         "quickTapTime": Check { try await $0.flick("flick-あ", dx: -20) },
 
         "conversionEngine": Check(samples: strings(EngineDescriptor.syrinx.id.rawValue, EngineDescriptor.mozc.id.rawValue)) { test in

@@ -11,6 +11,21 @@ final class CandidateStripPixelTests: XCTestCase {
         XCTAssertEqual(PixelGrid.ceil(10, scale: 3), 10, accuracy: 0.0001)
     }
 
+    /// The cursor handle is placed to the right of this button
+    func testClipboardButtonLeavesRoomForTheHandle() throws {
+        let strip = CandidateStripView(frame: CGRect(x: 0, y: 0, width: 390, height: 37))
+        strip.clipboardTitle = "貼り付け"
+        strip.update(items: [], showsClipboard: true, clipboardConfirmation: nil)
+        strip.layoutIfNeeded()
+        let width = try XCTUnwrap(strip.subviews.lazy.compactMap { $0 as? UIScrollView }.first).contentSize.width
+        XCTAssertGreaterThan(width, 60)
+        XCTAssertLessThanOrEqual(width, CursorHandle.clipboardWidth)
+        XCTAssertEqual(CursorHandle.center(in: 390, showsClipboard: true), 195)
+        XCTAssertEqual(CursorHandle.center(in: 300, showsClipboard: true), 170)
+        XCTAssertNil(CursorHandle.center(in: 200, showsClipboard: true))
+        XCTAssertEqual(CursorHandle.center(in: 200, showsClipboard: false), 100)
+    }
+
     func testCandidatesSitOnWholePixels() {
         for scale: CGFloat in [2, 3] {
             let content = CandidateStripContent()

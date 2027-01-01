@@ -380,6 +380,8 @@ struct CandidateBar: View {
         CandidateStrip(
             items: showsClipboard || confirmation != nil || !showsItems ? [] : state.barItems,
             showsClipboard: showsClipboard,
+            // Short, to leave the middle to the handle
+            clipboardTitle: state.cursorHandle ? "貼り付け" : "クリップボードを入力",
             clipboardConfirmation: confirmation,
             accent: accent,
             textColor: metrics.backgroundTextColor,
@@ -389,6 +391,17 @@ struct CandidateBar: View {
             onConfirmClipboard: { state.confirmClipboard() },
             onCancelClipboard: { state.cancelClipboardConfirmation() }
         )
+        .overlay {
+            if state.showsCursorHandle {
+                GeometryReader { geometry in
+                    if let center = CursorHandle.center(in: geometry.size.width, showsClipboard: showsClipboard) {
+                        CursorHandle(state: state)
+                            .frame(height: geometry.size.height)
+                            .position(x: center, y: geometry.size.height / 2)
+                    }
+                }
+            }
+        }
     }
 }
 
