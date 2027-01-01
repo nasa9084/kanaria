@@ -50,7 +50,7 @@ final class SettingCombinationTests: HostedKeyboardTestCase {
     /// The first choice of a setting is its standard value. Settings with many values are tried with a few of them
     private func factors() -> [Factor] {
         var factors = KeyboardSettings.all.filter { !Self.ignored.contains($0.key) }.map { setting in
-            let samples = Array((SettingSamples.all[setting.key] ?? setting.fileSamples).prefix(4))
+            let samples = Array((SettingSamples.all[setting.key] ?? setting.fileSamples).prefix(6))
             XCTAssertFalse(samples.isEmpty, "\(setting.key): 試す値がない（SettingSamplesに足す）")
             return Factor(count: samples.count + 1) { index, combination in
                 if index > 0 { combination.settings.append((setting, samples[index - 1])) }

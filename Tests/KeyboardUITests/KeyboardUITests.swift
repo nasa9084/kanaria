@@ -777,6 +777,29 @@ final class KeyboardWideLayoutUITests: KeyboardUITestCase {
         XCTAssertEqual(start(of: "key-y"), (790 - 50) / 2 + 50, accuracy: 6)
     }
 
+    /// The candidates beside the keys: tapping one, and typing on with one selected by "convert"
+    func testCandidatesBesideTheKeys() {
+        launch(settings: ["HOST_WIDTH": "790", "WIDE_ALIGNMENT": "candidatesRight"])
+        let area = element("keyboard-area").frame
+        element("flick-あ").tap()
+        waitForMarked("あ")
+        let first = key("candidate-0", in: "candidate-list")
+        XCTAssertTrue(first.waitForExistence(timeout: 30), "候補が横に出ない")
+        XCTAssertGreaterThan(first.frame.minX, element("delete").frame.maxX, "候補がキーの右にない")
+        XCTAssertLessThanOrEqual(first.frame.maxX, area.maxX)
+        XCTAssertGreaterThan(first.frame.minY, element("candidate-list").frame.minY + 1, "上の余白が切れて、キーより上にずれる")
+        let text = first.label
+        first.tap()
+        waitForCommitted("\(text)|")
+
+        element("flick-あ").tap()
+        waitForMarked("あ")
+        app.buttons["変換"].firstMatch.tap()
+        XCTAssertTrue(element("flick-か").isHittable, "候補を選んでいる間に、キーが隠れる")
+        element("flick-か").tap()
+        waitForMarked("か")
+    }
+
     private func key(_ identifier: String, in side: String) -> XCUIElement {
         element(side).descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
