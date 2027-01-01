@@ -131,6 +131,7 @@ final class SettingEffectTests: HostedKeyboardTestCase {
         },
         "spaceSwipeMovesCursor": Check { try await $0.swipeSpace() },
         "cursorHandlePlace": Check { try await $0.picture() },
+        "cursorRowHeight": Check(given: ["cursorHandlePlace": .string("row")]) { try await $0.keyFrames() },
         "cursorSwipeStep": Check(given: ["spaceSwipeMovesCursor": .bool(true)]) { try await $0.swipeSpace() },
         "quickTapTime": Check { try await $0.flick("flick-あ", dx: -20) },
 

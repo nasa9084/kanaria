@@ -16,7 +16,7 @@ enum KeyboardSettings {
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
-            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandlePlace, $spaceSwipeMovesCursor, $cursorSwipeStep,
+            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandlePlace, $cursorRowHeight, $spaceSwipeMovesCursor, $cursorSwipeStep,
             $chosenEngine, $zenzaiEnabled, $zenzaiModel,
             $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields, $restoresSearchText,
         ]
@@ -428,6 +428,12 @@ enum KeyboardSettings {
 
     @KeyboardSetting("cursorHandlePlace", standard: .candidates, choices: CursorHandlePlace.allCases)
     static var cursorHandlePlace: CursorHandlePlace
+
+    /// The height (pt) of the handle's own row
+    static let cursorRowHeightRange: ClosedRange<Double> = 10...32
+
+    @KeyboardSetting("cursorRowHeight", standard: 18, range: cursorRowHeightRange, step: 1)
+    static var cursorRowHeight: Double
 
     /// Swiping sideways on the space key moves the cursor (KeySwipe). Off unless turned on: nothing on the key shows it
     @KeyboardSetting("spaceSwipeMovesCursor")
