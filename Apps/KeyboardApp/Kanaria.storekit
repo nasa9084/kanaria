@@ -56,6 +56,111 @@
       "type" : "NonConsumable"
     },
     {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E11",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「ドット」に変えられます",
+          "displayName" : "キーのフォント ドット",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.dot",
+      "referenceName" : "Key font dot",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E12",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「極太」に変えられます",
+          "displayName" : "キーのフォント 極太",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.dela",
+      "referenceName" : "Key font dela",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E13",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「油性マジック」に変えられます",
+          "displayName" : "キーのフォント 油性マジック",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.marker",
+      "referenceName" : "Key font marker",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E14",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「はちまるポップ」に変えられます",
+          "displayName" : "キーのフォント はちまるポップ",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.hachimaru",
+      "referenceName" : "Key font hachimaru",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E15",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「レゲエ」に変えられます",
+          "displayName" : "キーのフォント レゲエ",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.reggae",
+      "referenceName" : "Key font reggae",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E16",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「ステッキ」に変えられます",
+          "displayName" : "キーのフォント ステッキ",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.stick",
+      "referenceName" : "Key font stick",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "100",
+      "familyShareable" : false,
+      "internalID" : "4B414E17",
+      "localizations" : [
+        {
+          "description" : "キーと変換候補の文字を「零ゴシック」に変えられます",
+          "displayName" : "キーのフォント 零ゴシック",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "tech.web_apps.kanaria.font.zero",
+      "referenceName" : "Key font zero",
+      "type" : "NonConsumable"
+    },
+    {
       "displayPrice" : "300",
       "familyShareable" : false,
       "internalID" : "4B414E04",

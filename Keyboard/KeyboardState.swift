@@ -66,6 +66,9 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var accent = Color(hex: KeyboardSettings.accentColor)
     /// How the keys look (read from the app's settings)
     @Published private(set) var keyStyle = KeyboardSettings.keyStyle
+    /// The font of the keys (read from the app's settings), and of the candidates
+    @Published private(set) var keyFont = KeyboardSettings.activeKeyFont
+    @Published private(set) var candidateFont = KeyboardSettings.activeCandidateFont
     /// The colors for the whole keyboard (nil: the standard ones), and the photo behind the keys
     @Published private(set) var theme = KeyboardSettings.activeTheme
     @Published private(set) var themePhoto: UIImage?
@@ -360,6 +363,12 @@ final class KeyboardState: ObservableObject {
         }
         if KeyboardSettings.keyStyle != keyStyle {
             keyStyle = KeyboardSettings.keyStyle
+        }
+        if KeyboardSettings.activeKeyFont != keyFont {
+            keyFont = KeyboardSettings.activeKeyFont
+        }
+        if KeyboardSettings.activeCandidateFont != candidateFont {
+            candidateFont = KeyboardSettings.activeCandidateFont
         }
         reloadTheme()
         let height = keyboardHeight

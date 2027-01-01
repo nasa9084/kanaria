@@ -21,6 +21,7 @@ struct SnippetMenu: View {
     @ObservedObject var model: SnippetMenuModel
     @Environment(\.keyboardAccent) private var accent
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.candidateFont) private var candidateFont
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -66,7 +67,7 @@ struct SnippetMenu: View {
 
     private func row(_ text: Text, isHovered: Bool) -> some View {
         text
-            .font(.system(size: 16))
+            .font(candidateFont, size: 16)
             .lineLimit(1)
             .truncationMode(.tail)
             .foregroundStyle(isHovered ? metrics.accentTextColor : metrics.backgroundTextColor)
@@ -85,7 +86,7 @@ struct SnippetMenu: View {
                 Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.secondary)
             }
             Text(name)
-                .font(.system(size: 16, weight: .medium))
+                .font(candidateFont, size: 16, weight: .medium)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)

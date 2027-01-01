@@ -12,6 +12,7 @@ struct QwertyKeys: View {
     let menuMaxX: CGFloat
 
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyFont) private var keyFont
     private var spacing: CGFloat { metrics.spacing }
     /// On a wide screen with the keyboard stretched, lay the keys out like a full-size keyboard
     /// (delete at the right of the top row, return at the right of the second row, shift on both sides)
@@ -279,7 +280,7 @@ struct QwertyKeys: View {
             swipe: state.spaceSwipe,
             action: { state.space() }
         ) {
-            Text(title).font(.system(size: 16))
+            Text(title).font(keyFont, size: 16)
         }
     }
 
@@ -405,6 +406,7 @@ struct LetterKey: View {
     let flick: FlickModel
     let action: () -> Void
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyFont) private var keyFont
 
     /// Identifies this key to the flick display
     private final class Owner {}
@@ -414,7 +416,7 @@ struct LetterKey: View {
     var body: some View {
         GeometryReader { geometry in
             KeyFace(color: metrics.normalColor) {
-                Text(label).font(.system(size: 22))
+                Text(label).font(keyFont, size: 22)
             }
             .foregroundStyle(metrics.textColor)
             .accessibilityHidden(true)

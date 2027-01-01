@@ -22,4 +22,6 @@ unzip -q "$tmp/xcodegen.zip" -d "$tmp"
 "$(dirname "$0")/fetch-mozc.sh"
 # Syrinx's dictionary
 "$(dirname "$0")/fetch-syrinx-dictionary.sh"
+# The fonts to choose for the keyboard
+"$(dirname "$0")/fetch-fonts.sh"
 "$tmp/xcodegen/bin/xcodegen" generate

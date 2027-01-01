@@ -15,6 +15,7 @@ struct CandidateStrip: UIViewRepresentable {
     var clipboardConfirmation: String? = nil
     let accent: Color
     var textColor = Color.primary
+    var font = KeyFont.standard
     let onSelect: (Int) -> Void
     let onClipboard: () -> Void
     var onConfirmClipboard: () -> Void = {}
@@ -31,6 +32,7 @@ struct CandidateStrip: UIViewRepresentable {
         view.onCancelClipboard = onCancelClipboard
         view.accent = UIColor(accent)
         view.textColor = UIColor(textColor)
+        view.font = font
         view.update(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
     }
 }
@@ -48,6 +50,15 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
         }
     }
 
+    /// The candidates' font. The clipboard button and its question stay in the system font
+    var font = KeyFont.standard {
+        didSet {
+            guard font != oldValue else { return }
+            content.reload(items: items, showsClipboard: showsClipboard, clipboardConfirmation: clipboardConfirmation)
+            setNeedsLayout()
+        }
+    }
+
     /// Index of the clipboard button
     static let clipboardIndex = -1
     /// Indexes of the parts of the paste confirmation: the question (pressing it does nothing), "入力する" and "やめる"
@@ -62,6 +73,12 @@ final class CandidateStripView: UIView, UIScrollViewDelegate {
     /// In the simulator, touches arrived even at near-transparent (0.001), but there are reports that touches on transparent areas do not arrive on real keyboards,
     /// so to be safe it is slightly denser than the level reported to work (0.01)
     static let touchableBackground = UIColor(white: 0.5, alpha: 0.02)
+
+    /// Size of the candidates' text
+    static let candidateSize: CGFloat = 18
+    /// Space added above and below a candidate in a chosen font. A label cuts off what is drawn outside it, and some fonts
+    /// (LINE Seed and the Mincho one) state a line too short for the tails of g and p
+    static let fontMargin: CGFloat = 4
 
     private let scrollView = UIScrollView()
     private let content = CandidateStripContent()
@@ -166,6 +183,10 @@ final class CandidateStripContent: UIView {
         /// The small "全角" mark after a full-width candidate that looks like a half-width one (FullWidthMark)
         let mark: UILabel?
         let highlight = CALayer()
+        /// How far the text is moved up to be in the middle of the strip (KeyFont.rise)
+        private(set) var rise: CGFloat = 0
+        /// Space to add above and below the text (CandidateStripView.fontMargin)
+        private(set) var margin: CGFloat = 0
         var frame: CGRect = .zero
         /// In the candidates' color (the clipboard button and the question are in the fainter system color)
         private(set) var usesTextColor = false
@@ -179,11 +200,11 @@ final class CandidateStripContent: UIView {
             case action(identifier: String, isProminent: Bool)
         }
 
-        convenience init(index: Int, text: String, isClipboard: Bool) {
-            self.init(index: index, text: text, kind: isClipboard ? .clipboard : .candidate)
+        convenience init(index: Int, text: String, isClipboard: Bool, font: KeyFont = .standard) {
+            self.init(index: index, text: text, kind: isClipboard ? .clipboard : .candidate, font: font)
         }
 
-        init(index: Int, text: String, kind: Kind) {
+        init(index: Int, text: String, kind: Kind, font: KeyFont = .standard) {
             self.index = index
             label.text = text
             label.numberOfLines = 1
@@ -215,7 +236,9 @@ final class CandidateStripContent: UIView {
                 label.accessibilityIdentifier = "candidate-clipboard"
                 mark = nil
             } else {
-                label.font = .systemFont(ofSize: 18)
+                label.font = font.uiFont(size: CandidateStripView.candidateSize)
+                rise = font.rise * CandidateStripView.candidateSize
+                margin = font == .standard ? 0 : CandidateStripView.fontMargin
                 usesTextColor = true
                 icon = nil
                 label.accessibilityIdentifier = "candidate-\(index)"
@@ -281,6 +304,7 @@ final class CandidateStripContent: UIView {
     }
 
     func reload(items: [String], showsClipboard: Bool, clipboardConfirmation: String? = nil) {
+        let font = strip?.font ?? .standard
         // Keep the touch record (trace) as is even if the list changes mid-press
         for cell in cells {
             cell.label.removeFromSuperview()
@@ -305,7 +329,7 @@ final class CandidateStripContent: UIView {
         } else if showsClipboard {
             cells = [Cell(index: CandidateStripView.clipboardIndex, text: "クリップボードを入力", isClipboard: true)]
         } else {
-            cells = items.enumerated().map { Cell(index: $0.offset, text: $0.element, isClipboard: false) }
+            cells = items.enumerated().map { Cell(index: $0.offset, text: $0.element, isClipboard: false, font: font) }
         }
         for cell in cells {
             layer.addSublayer(cell.highlight)
@@ -334,7 +358,9 @@ final class CandidateStripContent: UIView {
         }
         var x = Self.edgePadding
         for cell in cells {
-            let labelSize = pixelCeil(cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height)))
+            var labelSize = pixelCeil(cell.label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: height)))
+            // The label puts its text in the middle, so the text itself stays where it was
+            labelSize.height += cell.margin * 2
             let iconSize = pixelCeil(cell.icon.map { $0.sizeThatFits(CGSize(width: height, height: height)) } ?? .zero)
             let gap: CGFloat = cell.icon == nil ? 0 : 6
             let markSize = cell.markSize
@@ -348,7 +374,8 @@ final class CandidateStripContent: UIView {
                 contentX += iconSize.width + gap
             }
             cell.label.frame = CGRect(
-                x: contentX, y: centered(labelSize.height), width: labelSize.width, height: labelSize.height
+                x: contentX, y: PixelGrid.round((height - labelSize.height) / 2 - cell.rise, scale: scale),
+                width: labelSize.width, height: labelSize.height
             )
             if let mark = cell.mark {
                 mark.frame = CGRect(

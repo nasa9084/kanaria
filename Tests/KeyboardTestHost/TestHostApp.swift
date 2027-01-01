@@ -27,7 +27,7 @@ enum TestSettings {
         defaults.set(recents, forKey: "keyboard.recentEmoji")
 
         applySettings(environment)
-        // THEME: the ID of a theme that comes with the app, as if bought. THEME_PHOTO=1: with a made-up photo behind the keys
+        // THEME: the ID of a theme that comes with the app, as if bought (so is a font of KEY_FONT). THEME_PHOTO=1: with a made-up photo behind the keys
         applyTheme(environment)
         // The key that stops learning is placed with FUNCTION_KEY_LAYOUT
         defaults.removeObject(forKey: "keyboard.learningPaused")
@@ -73,7 +73,7 @@ enum TestSettings {
     }
 
     private static func applyTheme(_ environment: [String: String]) {
-        PaidFeatures.unlocked = environment["THEME"] == nil ? [] : Set(PaidFeature.allCases)
+        PaidFeatures.unlocked = environment["THEME"] == nil && environment["KEY_FONT"] == nil ? [] : Set(PaidFeature.allCases)
         KeyboardSettings.themeID = environment["THEME"]
         KeyboardSettings.customThemes = []
         guard environment["THEME_PHOTO"] == "1", var theme = KeyboardSettings.chosenTheme else { return }

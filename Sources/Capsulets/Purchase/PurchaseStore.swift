@@ -14,6 +14,13 @@ final class PurchaseStore {
         "tech.web_apps.kanaria.theme.spring": [.springThemes],
         "tech.web_apps.kanaria.theme.winter": [.winterThemes],
         "tech.web_apps.kanaria.theme.custom": [.customThemes],
+        "tech.web_apps.kanaria.font.dot": [.dotFont],
+        "tech.web_apps.kanaria.font.dela": [.delaFont],
+        "tech.web_apps.kanaria.font.marker": [.markerFont],
+        "tech.web_apps.kanaria.font.hachimaru": [.hachimaruFont],
+        "tech.web_apps.kanaria.font.reggae": [.reggaeFont],
+        "tech.web_apps.kanaria.font.stick": [.stickFont],
+        "tech.web_apps.kanaria.font.zero": [.zeroFont],
     ]
 
     /// The product that sells only this feature
