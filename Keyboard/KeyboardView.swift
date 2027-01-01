@@ -127,9 +127,9 @@ struct KeyboardView: View {
 
     @ViewBuilder
     private var cursorRow: some View {
-        if state.cursorHandlePlace == .row {
+        if state.cursorRowHeight > 0 {
             CursorRow(state: state)
-                .frame(height: Self.cursorRowHeight)
+                .frame(height: state.cursorRowHeight)
         }
     }
 

@@ -120,6 +120,11 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     /// Where the handle that moves the cursor is (read from the app's settings)
     @Published private(set) var cursorHandlePlace = KeyboardSettings.cursorHandlePlace
+    /// The height of the handle's own row (read from the app's settings). 0: the handle is not in a row of its own
+    @Published private(set) var cursorRowHeight = KeyboardState.chosenCursorRowHeight
+    private static var chosenCursorRowHeight: CGFloat {
+        KeyboardSettings.cursorHandlePlace == .row ? CGFloat(KeyboardSettings.cursorRowHeight) : 0
+    }
     /// The symbols on the keys of the QWERTY numbers/symbols pages (read from the app's settings)
     @Published private(set) var symbolLayout = KeyboardSettings.symbolLayout
     /// The symbols on the flicks of the kana and QWERTY letter keys, chosen in the settings
@@ -387,6 +392,9 @@ final class KeyboardState: ObservableObject {
         }
         if KeyboardSettings.cursorHandlePlace != cursorHandlePlace {
             cursorHandlePlace = KeyboardSettings.cursorHandlePlace
+        }
+        if Self.chosenCursorRowHeight != cursorRowHeight {
+            cursorRowHeight = Self.chosenCursorRowHeight
         }
         heightMayHaveChanged(from: height)
         reloadBoards()
@@ -831,7 +839,7 @@ final class KeyboardState: ObservableObject {
     /// Held sideways, the keys are not made taller than standard
     var keyboardHeight: CGFloat {
         KeyboardView.height(
-            showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow, showsCursorRow: cursorHandlePlace == .row,
+            showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow, cursorRowHeight: cursorRowHeight,
             keyScale: isShort ? min(keyHeightScale, 1) : keyHeightScale
         )
     }
