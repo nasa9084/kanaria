@@ -244,7 +244,7 @@ struct KeyboardView: View {
                 onDeleteToLineEnd: { state.deleteToLineEnd() }
             )
         case .space:
-            FunctionKey(label: .text(state.isComposing ? "変換" : "空白")) { state.space() }
+            FunctionKey(label: .text(state.isComposing ? "変換" : "空白"), id: "space", swipe: state.spaceSwipe) { state.space() }
         case .enter:
             FunctionKey(label: .text(state.isComposing ? "確定" : "改行"), isProminent: state.isComposing) {
                 state.enter()
@@ -706,6 +706,7 @@ struct FunctionKey: View {
     var isProminent = false
     /// The name for tests to find it by (can be omitted for character keys, which can be found by their character)
     var id: String?
+    var swipe: KeySwipeAction?
     let action: () -> Void
     @Environment(\.keyboardAccent) private var accent
     @Environment(\.keyMetrics) private var metrics
@@ -718,6 +719,7 @@ struct FunctionKey: View {
             textColor: isProminent ? metrics.accentTextColor : metrics.functionTextColor,
             identifier: id,
             accessibilityLabel: accessibilityText,
+            swipe: swipe,
             action: action
         ) {
             switch label {
