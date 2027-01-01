@@ -120,6 +120,8 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
     /// Where the handle that moves the cursor is (read from the app's settings)
     @Published private(set) var cursorHandlePlace = KeyboardSettings.cursorHandlePlace
+    /// What is drawn in the handle's own row (read from the app's settings)
+    @Published private(set) var cursorRowLook = KeyboardSettings.cursorRowLook
     /// The height of the handle's own row (read from the app's settings). 0: the handle is not in a row of its own
     @Published private(set) var cursorRowHeight = KeyboardState.chosenCursorRowHeight
     private static var chosenCursorRowHeight: CGFloat {
@@ -392,6 +394,9 @@ final class KeyboardState: ObservableObject {
         }
         if KeyboardSettings.cursorHandlePlace != cursorHandlePlace {
             cursorHandlePlace = KeyboardSettings.cursorHandlePlace
+        }
+        if KeyboardSettings.cursorRowLook != cursorRowLook {
+            cursorRowLook = KeyboardSettings.cursorRowLook
         }
         if Self.chosenCursorRowHeight != cursorRowHeight {
             cursorRowHeight = Self.chosenCursorRowHeight

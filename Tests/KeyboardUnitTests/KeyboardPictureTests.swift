@@ -98,6 +98,15 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         Screen(name: "つまみの段", settings: ["cursorHandlePlace": .string("row")]),
         Screen(name: "つまみの段、変換候補、ダーク", isDark: true, settings: ["cursorHandlePlace": .string("row")], prepare: { $0.type("かんじ") }),
         Screen(name: "つまみの段、QWERTY、輪郭線", layout: .qwerty, settings: ["cursorHandlePlace": .string("row"), "keyStyle": .string("outline")]),
+        Screen(name: "つまみの段、目盛り", settings: ["cursorHandlePlace": .string("row"), "cursorRowLook": .string("scale")]),
+        Screen(name: "つまみの段、点", settings: ["cursorHandlePlace": .string("row"), "cursorRowLook": .string("dots")]),
+        Screen(name: "つまみの段、動かしているとき", settings: ["cursorHandlePlace": .string("row")], prepare: { $0.dragCursorRow() }),
+        Screen(name: "つまみの段、目盛り、動かしているとき", isDark: true, settings: [
+            "cursorHandlePlace": .string("row"), "cursorRowLook": .string("scale"),
+        ], prepare: { $0.dragCursorRow() }),
+        Screen(name: "つまみの段、点、動かしているとき", isDark: true, settings: [
+            "cursorHandlePlace": .string("row"), "cursorRowLook": .string("dots"),
+        ], prepare: { $0.dragCursorRow() }),
         Screen(name: "つまみの段、広い画面 候補を右に", width: 790, settings: [
             "cursorHandlePlace": .string("row"), "wideAlignment": .string("candidatesRight"),
         ], prepare: { $0.type("かんじ") }),
@@ -142,6 +151,12 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         /// The iOS that drew them: another one draws everything a little differently
         let system: String
         let pictures: [Picture]
+    }
+
+    private func dragCursorRow() {
+        guard let handle = cursorHandle else { return XCTFail("つまみがない") }
+        handle.press(at: CGPoint(x: 200, y: 9))
+        handle.drag(to: CGPoint(x: 166, y: 9))
     }
 
     private func take(_ screen: Screen) async throws -> UIImage {
