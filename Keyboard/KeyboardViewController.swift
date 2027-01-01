@@ -78,6 +78,7 @@ class KeyboardViewController: UIInputViewController {
         #endif
         let proxy = textDocumentProxy
         let contentType = proxy.textContentType.map { $0?.rawValue ?? "なし" } ?? "なし"
+        notedKeyboardType = proxy.keyboardType ?? .default
         KeyboardLog.add("表示の準備（入力欄の種類: \(Self.keyboardTypeName(proxy.keyboardType ?? .default))、内容: \(contentType)）")
         let state = makeStateIfNeeded()
         state.confirmTextLeftInField()
@@ -219,6 +220,7 @@ class KeyboardViewController: UIInputViewController {
     /// When the text field's contents change on the app's side (for example, the field is emptied after sending)
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
+        noteKeyboardType(textDocumentProxy.keyboardType ?? .default)
         state?.handleExternalTextChange()
         // Also called when focus moves to another field while the keyboard stays up
         state?.prepare(for: textDocumentProxy.keyboardType ?? .default)
@@ -373,6 +375,17 @@ class KeyboardViewController: UIInputViewController {
         host.rootView = AnyView(EmptyView())
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
+    }
+
+    /// The kind of field last written to the log
+    private var notedKeyboardType: UIKeyboardType?
+
+    /// The keyboard can stay up while the user moves to another kind of field. Write that down, so the lines after it
+    /// (such as composing text discarded because the field was emptied) can be told apart by field
+    private func noteKeyboardType(_ type: UIKeyboardType) {
+        guard type != notedKeyboardType else { return }
+        notedKeyboardType = type
+        KeyboardLog.add("入力欄の種類が変わった: \(Self.keyboardTypeName(type))")
     }
 
     /// The kind of keyboard the text field asks for (iOS may switch to the standard keyboard for fields such as phone numbers)
