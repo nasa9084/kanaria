@@ -12,12 +12,14 @@ struct KeyboardSnapshot: Equatable {
     var keyCount: Int
     /// The candidate list or the emoji cover the keys
     var isCovered = false
-    /// The text being composed, against what the field says is around its cursor. nil: not composing, or a candidate is shown in its place
+    /// The text being composed, against what iOS says about the field. nil: not composing, or a candidate is shown in its place
     var composition: Composition?
 
     struct Composition: Equatable {
         var length: Int
+        /// What is around the cursor. iOS usually leaves out the text being composed, so it may be 0 with nothing wrong
         var fieldLength: Int
-        var isInField: Bool
+        /// Includes the text being composed
+        var fieldHasText: Bool
     }
 }
