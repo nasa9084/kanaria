@@ -6,6 +6,7 @@ struct CandidateList: View {
     @ObservedObject var state: KeyboardState
     let width: CGFloat
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.candidateFont) private var candidateFont
     @Environment(\.keyboardAccent) private var accent
 
     private static let rowHeight: CGFloat = 46
@@ -67,7 +68,7 @@ struct CandidateList: View {
         } label: {
             HStack(spacing: 4) {
                 Text(text)
-                    .font(.system(size: CandidateRows.fontSize))
+                    .font(candidateFont, size: CandidateRows.fontSize)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 if FullWidthMark.needsMark(text) {
@@ -97,17 +98,18 @@ struct CandidateList: View {
 struct ComposingTextView: View {
     @ObservedObject var state: KeyboardState
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.candidateFont) private var candidateFont
     @Environment(\.keyboardAccent) private var accent
 
     var body: some View {
         let rest = String(state.composingText.dropFirst(state.targetText.count))
         (Text(state.targetText).foregroundStyle(metrics.accentTextColor) + Text(rest).foregroundStyle(metrics.backgroundTextColor))
-            .font(.system(size: 18))
+            .font(candidateFont, size: 18)
             .lineLimit(1)
             .background(alignment: .leading) {
                 // Only the range part gets a background
                 Text(state.targetText)
-                    .font(.system(size: 18))
+                    .font(candidateFont, size: 18)
                     .foregroundStyle(.clear)
                     .background(accent)
             }

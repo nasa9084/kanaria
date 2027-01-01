@@ -47,6 +47,12 @@ final class SettingEffectTests: HostedKeyboardTestCase {
             return try await test.picture()
         },
         "keyStyle": Check { try await $0.picture() },
+        "keyFont": Check { try await $0.picture() },
+        "keyFontOnCandidates": Check(given: ["keyFont": .string("dela")]) { test in
+            test.engine.words = ["漢字", "感じ"]
+            test.type("かんじ")
+            return try await test.picture()
+        },
         "themeID": Check { try await $0.picture() },
         "customThemes": Check(samples: SettingSamples.all["customThemes"]) { test in
             KeyboardSettings.themeID = "test"

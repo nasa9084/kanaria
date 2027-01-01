@@ -10,7 +10,7 @@ final class ScreenshotTests: XCTestCase {
 
     func testTakeScreenshots() throws {
         continueAfterFailure = false
-        executionTimeAllowance = 900
+        executionTimeAllowance = 1800
         // The themes are shown with their prices in yen: without a local store, the simulator asks the App Store of the US
         let store = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Kanaria", withExtension: "storekit"))
         let session = try SKTestSession(contentsOf: store)
@@ -85,11 +85,41 @@ final class ScreenshotTests: XCTestCase {
         // The same for the function keys: both keyboards with the sides exchanged
         takeFunctionKeyScreenshots(host: host)
         takeThemeScreenshots()
+        takeKeyFontScreenshots(host: host)
         takeTipScreenshot()
         takeWideScreenSettingsScreenshot()
         takeAboutScreenshots()
         takeWhatsNewScreenshot()
         session.clearTransactions()
+    }
+
+    /// The keyboards in each font of the keys, and the screen to choose it, also used for its review in App Store Connect
+    private func takeKeyFontScreenshots(host: XCUIApplication) {
+        for id in ["lineSeed", "mincho", "yujiBoku", "dot", "dela", "marker", "hachimaru", "reggae", "stick", "zero"] {
+            takeKeyboardScreenshots(host: host, style: "standard", font: id)
+        }
+        // With another look of the keys and with themes
+        for (name, settings) in [
+            ("dotdark-flick", ["KEY_FONT": "dot", "THEME": "nightsky"]), ("hachisakura-flick", ["KEY_FONT": "hachimaru", "THEME": "sakura"]),
+            ("markerline-flick", ["KEY_FONT": "marker", "KEY_STYLE": "outline"]), ("delaflat-flick", ["KEY_FONT": "dela", "KEY_STYLE": "flat"]),
+        ] {
+            takeWidthScreenshot(host: host, name: name, settings.merging(["LAYOUT": "flick"]) { $1 }, waitFor: "flick-あ")
+        }
+
+        app.launch()
+        let link = element("key-fonts")
+        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        sleep(1)
+        link.tap()
+        let font = element("key-font-dot")
+        XCTAssertTrue(font.waitForExistence(timeout: 15), "フォントの画面が出ない")
+        sleep(1)
+        snapshot("fonts-settings")
+        for _ in 0..<4 where !font.isHittable { app.swipeUp(velocity: .slow) }
+        font.tap()
+        showPrice("purchase-dotFont", "100")
+        snapshot("displayfonts-settings")
+        app.terminate()
     }
 
     /// The theme screens in the app: one for each product, also used for its review in App Store Connect
@@ -312,9 +342,10 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// The two keyboard screens (flick, QWERTY) with the keys in the given look (KEY_STYLE: standard / flat / outline)
-    private func takeKeyboardScreenshots(host: XCUIApplication, style: String) {
+    private func takeKeyboardScreenshots(host: XCUIApplication, style: String, font: String? = nil) {
+        let look = ["SCREENSHOT": "1", "KEY_STYLE": style].merging(font.map { ["KEY_FONT": $0] } ?? [:]) { $1 }
         // 1. Flick: a reading being typed, with its candidates
-        host.launchEnvironment = ["SCREENSHOT": "1", "KEY_STYLE": style, "LAYOUT": "flick", "TEXT_BEFORE": "明日の天気は晴れ。\n"]
+        host.launchEnvironment = look.merging(["LAYOUT": "flick", "TEXT_BEFORE": "明日の天気は晴れ。\n"]) { $1 }
         host.launch()
         XCTAssertTrue(element("flick-あ", in: host).waitForExistence(timeout: 60), "テスト用アプリのキーボードが出ない")
         // あした (あ, さ to the left = し, た)
@@ -323,11 +354,11 @@ final class ScreenshotTests: XCTestCase {
         flick("た", in: host)
         XCTAssertTrue(element("candidate-1", in: host).waitForExistence(timeout: 30), "変換の候補が出ない")
         sleep(2)
-        snapshot(style == "standard" ? "01-flick" : "\(style)-flick")
+        snapshot(font.map { "\($0.lowercased())-flick" } ?? (style == "standard" ? "01-flick" : "\(style)-flick"))
 
         // 2. QWERTY: the rest of a word being typed is offered
         host.terminate()
-        host.launchEnvironment = ["SCREENSHOT": "1", "KEY_STYLE": style, "LAYOUT": "qwerty", "TEXT_BEFORE": "See you tomorrow. "]
+        host.launchEnvironment = look.merging(["LAYOUT": "qwerty", "TEXT_BEFORE": "See you tomorrow. "]) { $1 }
         host.launch()
         XCTAssertTrue(element("key-h", in: host).waitForExistence(timeout: 60), "QWERTY のキーボードが出ない")
         for key in ["h", "e", "l"] {
@@ -335,7 +366,7 @@ final class ScreenshotTests: XCTestCase {
         }
         XCTAssertTrue(element("candidate-0", in: host).waitForExistence(timeout: 15), "単語の続きの候補が出ない")
         sleep(2)
-        snapshot(style == "standard" ? "02-qwerty" : "\(style)-qwerty")
+        snapshot(font.map { "\($0.lowercased())-qwerty" } ?? (style == "standard" ? "02-qwerty" : "\(style)-qwerty"))
         host.terminate()
     }
 

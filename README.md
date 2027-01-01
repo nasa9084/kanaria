@@ -57,4 +57,7 @@ Capsulets（SideStore）のキーボードから移るときは、Capsulets の�
 ## ライセンス
 
 MIT（`LICENSE`）。使っているライブラリ・辞書・モデルはそれぞれのライセンスに従う（アプリの「このアプリについて」→「オープンソースライセンス」に一覧がある。Zenzai のモデル zenz-v3.2-small・zenz-v3.2-xsmall は CC BY-SA 4.0 で、リポジトリには入れずビルドのときに取ってくる）。
-アプリの画面のフォント LINE Seed JP（© LY Corporation）は SIL Open Font License 1.1 で、`Resources/Fonts` にライセンス文（`LINESeedJP-OFL.txt`）と一緒に置いている。
+アプリの画面とキーボードのフォント LINE Seed JP（© LY Corporation）は SIL Open Font License 1.1 で、`Resources/Fonts` にライセンス文（`LINESeedJP-OFL.txt`）と一緒に置いている。
+
+キーボードで選べるほかのフォント（Yuji Boku、DotGothic16、Dela Gothic One、Yusei Magic、Hachi Maru Pop、Reggae One、Stick）も SIL Open Font License 1.1 で、ビルドのときに`.github/scripts/fetch-fonts.sh`がライセンス文と一緒に`Vendor/Fonts`へ取ってくる（手元でビルドするときは先に動かす）。
+零ゴシック（フロップデザイン。源ノ角ゴシックを元にしたもの）も SIL Open Font License 1.1 で、配布ページが非公開になっていたので、`Resources/Fonts`にライセンス文と一緒に置いている。

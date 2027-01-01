@@ -49,6 +49,10 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         Screen(name: "着せ替え 写真", settings: ["themeID": .string("photo")]),
     ]
 
+    private static let fonts: [Screen] = KeyFont.all.filter { $0 != .standard }.map { font in
+        Screen(name: "フォント \(font.title)", settings: ["keyFont": .string(font.id)], prepare: { $0.type("かんじ") })
+    }
+
     private static let widths: [Screen] = [
         Screen(name: "幅 375 フリック", width: 375),
         Screen(name: "幅 375 QWERTY", layout: .qwerty, width: 375),
@@ -57,6 +61,10 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         Screen(name: "広い画面 フリック", width: 790),
         Screen(name: "広い画面 フリック 両側", width: 790, settings: ["wideAlignment": .string("both")]),
         Screen(name: "広い画面 フリック 候補を右に", width: 790, settings: ["wideAlignment": .string("candidatesRight")], prepare: { $0.type("かんじ") }),
+        Screen(
+            name: "広い画面 フリック 候補を右に、フォント 明朝", width: 790,
+            settings: ["wideAlignment": .string("candidatesRight"), "keyFont": .string("mincho")], prepare: { $0.type("かんじ") }
+        ),
         Screen(
             name: "広い画面 フリック 候補を左に、同じ幅、ダーク", width: 790, isDark: true,
             settings: ["wideAlignment": .string("candidatesLeft"), "candidatesMatchKeyWidth": .bool(true)],
@@ -93,7 +101,7 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         engine.words = ["漢字", "感じ", "幹事", "監事", "かんじ", "カンジ", "完治", "莞爾"]
 
         let start = Date()
-        let screens = Self.looks + Self.themes + Self.widths + Self.others
+        let screens = Self.looks + Self.themes + Self.fonts + Self.widths + Self.others
         XCTAssertEqual(Set(screens.map(\.name)).count, screens.count, "同じ名前の画像がある")
         var pictures: [Index.Picture] = []
         for screen in screens {

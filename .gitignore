@@ -17,3 +17,5 @@ Resources/Zenzai/
 # zenz engine build (zenz/build.sh)
 /zenz/.work/
 /zenz/out/
+# The fonts to choose for the keyboard (downloaded by .github/scripts/fetch-fonts.sh)
+/Vendor/Fonts/

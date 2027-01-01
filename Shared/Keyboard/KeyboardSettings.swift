@@ -11,7 +11,7 @@ enum KeyboardSettings {
     /// The user's own themes come before the chosen theme, which may be one of them
     static var all: [any AnyKeyboardSetting] {
         let settings: [any AnyKeyboardSetting] = [
-            $accentColor, $keyStyle, $customThemes, $themeID, $keyHeightPercent,
+            $accentColor, $keyStyle, $chosenKeyFont, $keyFontOnCandidates, $customThemes, $themeID, $keyHeightPercent,
             $wideAlignment, $qwertyWideAlignmentIfSet, $wideWidth, $qwertyWideWidthIfSet, $sideGap, $qwertySideGapIfSet, $candidatesMatchKeyWidth,
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,

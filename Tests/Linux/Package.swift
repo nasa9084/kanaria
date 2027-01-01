@@ -5,7 +5,7 @@
 import PackageDescription
 
 /// Everything in Shared but what draws with SwiftUI or encrypts with CryptoKit
-let sharedExcludes = ["Shared/Keyboard/KeyboardSettings+SwiftUI.swift", "Shared/Keyboard/MozcKeyFile.swift"]
+let sharedExcludes = ["Shared/Keyboard/KeyboardSettings+SwiftUI.swift", "Shared/Keyboard/KeyFont+UIKit.swift", "Shared/Keyboard/MozcKeyFile.swift"]
 
 /// Stand-ins for the frameworks of iOS, with only what KeyboardState uses of them, under the names it imports
 let stubs = ["AudioToolbox", "SwiftUI", "UIKit"]
@@ -36,7 +36,7 @@ let package = Package(
         .target(
             name: "KeyboardTestHost",
             dependencies: ["Conversion", "Romaji"] + stubs.map { .byName(name: $0) },
-            exclude: ["Shared/Keyboard/MozcKeyFile.swift"],
+            exclude: ["Shared/Keyboard/KeyFont+UIKit.swift", "Shared/Keyboard/MozcKeyFile.swift"],
             sources: [
                 "Shims.swift",
                 "KeyboardShims.swift",
@@ -88,6 +88,7 @@ let package = Package(
             "HalfWidthKatakanaConversionTests.swift",
             "HostedKeyboardTestCase.swift",
             "InputRecorderTests.swift",
+            "KeyFontLoadingTests.swift",
             "KeyTouchAdoptionTests.swift",
             "KeyboardLifecycleTests.swift",
             "LayoutAndCompletionTests.swift",

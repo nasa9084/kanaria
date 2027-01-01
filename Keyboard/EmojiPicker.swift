@@ -5,6 +5,7 @@ struct EmojiPicker: View {
     let state: KeyboardState
     @ObservedObject var model: EmojiModel
     @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyFont) private var keyFont
 
     private static let headerHeight: CGFloat = 28
     private static let tabBarHeight: CGFloat = 44
@@ -59,7 +60,7 @@ struct EmojiPicker: View {
                 Button {
                     state.closeEmoji()
                 } label: {
-                    Text("戻る").font(.system(size: 15))
+                    Text("戻る").font(keyFont, size: 15)
                 }
                 .buttonStyle(KeyButtonStyle(color: metrics.functionColor, pressedColor: metrics.functionPressedColor, textColor: metrics.functionTextColor))
                 .frame(width: 52)
