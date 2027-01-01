@@ -94,7 +94,13 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
             handle.press(at: CGPoint(x: 52, y: 18))
             handle.drag(to: CGPoint(x: 36, y: 18))
         }),
-        Screen(name: "つまみなし", settings: ["cursorHandle": .bool(false)]),
+        Screen(name: "つまみなし", settings: ["cursorHandlePlace": .string("none")]),
+        Screen(name: "つまみの段", settings: ["cursorHandlePlace": .string("row")]),
+        Screen(name: "つまみの段、変換候補、ダーク", isDark: true, settings: ["cursorHandlePlace": .string("row")], prepare: { $0.type("かんじ") }),
+        Screen(name: "つまみの段、QWERTY、輪郭線", layout: .qwerty, settings: ["cursorHandlePlace": .string("row"), "keyStyle": .string("outline")]),
+        Screen(name: "つまみの段、広い画面 候補を右に", width: 790, settings: [
+            "cursorHandlePlace": .string("row"), "wideAlignment": .string("candidatesRight"),
+        ], prepare: { $0.type("かんじ") }),
         Screen(name: "変換候補", prepare: { $0.type("かんじ") }),
         Screen(name: "変換候補、ダーク", isDark: true, prepare: { $0.type("かんじ") }),
         Screen(name: "絵文字", prepare: { $0.state.openEmoji() }),

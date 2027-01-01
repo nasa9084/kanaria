@@ -1,18 +1,22 @@
 import SwiftUI
 
-/// Moving the cursor by dragging the handle above the keys, or by swiping on the space key (a section of the settings screen)
+/// Moving the cursor by dragging the handle near the candidates, or by swiping on the space key (a section of the settings screen)
 struct CursorMoveSection: View {
-    @State private var showsHandle = KeyboardSettings.cursorHandle
+    @State private var handlePlace = KeyboardSettings.cursorHandlePlace
     @State private var usesSpace = KeyboardSettings.spaceSwipeMovesCursor
     @State private var step = KeyboardSettings.cursorSwipeStep
 
     var body: some View {
         Section {
-            Toggle("候補の欄につまみを出す", isOn: $showsHandle)
-                .accessibilityIdentifier("cursor-handle-toggle")
+            Picker("つまみの場所", selection: $handlePlace) {
+                ForEach(KeyboardSettings.CursorHandlePlace.allCases) { place in
+                    Text(place.title).tag(place)
+                }
+            }
+            .accessibilityIdentifier("cursor-handle-place")
             Toggle("空白キーを左右になぞって動かす", isOn: $usesSpace)
                 .accessibilityIdentifier("space-swipe")
-            if showsHandle || usesSpace {
+            if handlePlace != .none || usesSpace {
                 VStack(alignment: .leading, spacing: 4) {
                     LabeledContent("1文字動かす距離", value: "\(Int(step))pt")
                     Slider(value: $step, in: KeyboardSettings.cursorSwipeStepRange, step: 1) {
@@ -29,8 +33,8 @@ struct CursorMoveSection: View {
         } header: {
             DescribedSectionHeader(title: "カーソルの移動")
         }
-        .onChange(of: showsHandle) { _, isOn in
-            KeyboardSettings.cursorHandle = isOn
+        .onChange(of: handlePlace) { _, place in
+            KeyboardSettings.cursorHandlePlace = place
         }
         .onChange(of: usesSpace) { _, isOn in
             KeyboardSettings.spaceSwipeMovesCursor = isOn

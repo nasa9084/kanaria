@@ -121,10 +121,13 @@ final class SpaceSwipeTests: KeyboardStateTestCase {
         state.isDraggingCursor = false
         state.commitAsIs()
         XCTAssertTrue(state.showsCursorHandle)
-        KeyboardSettings.cursorHandle = false
-        defer { KeyboardSettings.$cursorHandle.reset() }
-        state.reloadSettings()
-        XCTAssertFalse(state.showsCursorHandle)
+        defer { KeyboardSettings.$cursorHandlePlace.reset() }
+        for place in [KeyboardSettings.CursorHandlePlace.none, .row] {
+            KeyboardSettings.cursorHandlePlace = place
+            state.reloadSettings()
+            XCTAssertFalse(state.showsCursorHandle)
+            XCTAssertEqual(state.keyboardHeight, KeyboardView.totalHeight + (place == .row ? KeyboardView.cursorRowHeight : 0))
+        }
     }
 
     func testUsesTheDistanceThatWasSet() {
