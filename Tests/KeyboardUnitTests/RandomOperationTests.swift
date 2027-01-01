@@ -24,6 +24,16 @@ final class RandomOperationTests: XCTestCase {
         /// Time for what was put off
         case wait
 
+        var isSetting: Bool { if case .setting = self { true } else { false } }
+
+        /// Whether it types something, or leaves the keys, so that a candidate selected beside them is committed
+        var commitsSelection: Bool {
+            switch self {
+            case .kana, .direct, .qwerty, .snippet, .switchTab, .toggleLayout, .openEmoji, .pauseLearning: true
+            default: false
+            }
+        }
+
         static func random(using random: inout SeededRandom) -> Operation {
             func pick(_ text: String) -> String { String(text.randomElement(using: &random) ?? "あ") }
             switch Int.random(in: 0..<1000, using: &random) {
@@ -63,10 +73,13 @@ final class RandomOperationTests: XCTestCase {
         var convertsInBackground: Bool
         /// QWERTY also types Japanese
         var hasRomaji: Bool
+        /// A wide screen with the candidates beside the keys: the keys can be pressed while a candidate is selected
+        var hasCandidatesBeside: Bool
 
         init(seed: UInt64) {
             convertsInBackground = seed % 2 == 1
             hasRomaji = seed / 2 % 2 == 1
+            hasCandidatesBeside = seed / 4 % 2 == 1
         }
     }
 
@@ -112,7 +125,7 @@ final class RandomOperationTests: XCTestCase {
             XCTFail("""
             \(self.problem(in: fewest, setup) ?? problem)
             操作: \(fewest.map { "\($0)" }.joined(separator: " → "))
-            シード\(seed)（あとから届く候補: \(setup.convertsInBackground)、ローマ字: \(setup.hasRomaji)）
+            シード\(seed)（あとから届く候補: \(setup.convertsInBackground)、ローマ字: \(setup.hasRomaji)、候補が横: \(setup.hasCandidatesBeside)）
             """)
             failures += 1
             if failures == 5 { return }
@@ -162,7 +175,9 @@ final class RandomOperationTests: XCTestCase {
         KeyboardSettings.conversionEngine = .azooKey
         KeyboardState().reloadSettings()
         KeyboardSettings.conversionEngine = descriptor.id
+        if setup.hasCandidatesBeside { KeyboardSettings.wideAlignment = .candidatesRight }
         state = KeyboardState()
+        if setup.hasCandidatesBeside { state.setRoom(width: 790, isShort: false) }
         proxy = FakeTextProxy()
         state.proxyOverride = proxy
         state.advanceToNextInputModeOverride = {}
@@ -182,7 +197,7 @@ final class RandomOperationTests: XCTestCase {
             default: return false
             }
         }
-        if state.isCandidatePanelOpen {
+        if state.isCandidatePanelOpen, !state.hasCandidatesBeside {
             switch operation {
             case .candidate, .nextCandidate, .closePanel, .enter, .space, .delete, .cursor, .clearField, .wait: return true
             default: return false
@@ -194,8 +209,8 @@ final class RandomOperationTests: XCTestCase {
         case .qwerty: return state.layout == .qwerty && state.tab != .number
         case .symbolPage: return state.layout == .qwerty && state.tab == .number
         case .emoji, .closeEmoji, .nextCandidate, .closePanel: return false
+        case .setting, .tap: return !state.isCandidatePanelOpen && (operation.isSetting || state.isComposing)
         case .candidate: return !state.barItems.isEmpty
-        case .tap: return state.isComposing
         default: return true
         }
     }
@@ -204,7 +219,18 @@ final class RandomOperationTests: XCTestCase {
 
     /// Performs it. Returns what is wrong afterwards
     private func perform(_ operation: Operation, _ setup: Setup) -> String? {
-        let (before, after, composed, target) = (proxy.before, proxy.after, state.composingText, state.targetText)
+        let isSelectingBeside = state.isCandidatePanelOpen && state.hasCandidatesBeside
+        var (before, composed) = (proxy.before, state.composingText)
+        if isSelectingBeside, operation.commitsSelection {
+            // What is shown is committed first
+            state.waitForCandidates()
+            if let candidate = state.selectedCandidate.map({ state.candidates[$0] }) {
+                before += candidate.text
+                composed = String(composed.dropFirst(candidate.coveredCount))
+                isAtStart = false
+            }
+        }
+        let (after, target) = (proxy.after, state.targetText)
         defer {
             switch operation {
             case .delete: break
@@ -260,6 +286,11 @@ final class RandomOperationTests: XCTestCase {
             state.modifyLastCharacter()
             problem = expect(before, composing: nil)
             if state.composingText.count != composed.count { problem = problem ?? "入力中の文字数が変わる" }
+        case .delete where isSelectingBeside:
+            // Only back to the text as typed
+            state.delete()
+            problem = expect(before, composing: composed)
+            if state.isCandidatePanelOpen { problem = problem ?? "候補を選んだままになる" }
         case .delete:
             state.delete()
             problem = expect(composed.isEmpty ? String(before.dropLast()) : before, composing: nil)
@@ -391,7 +422,7 @@ final class RandomOperationTests: XCTestCase {
 }
 
 /// Offers the whole reading, the first part of it and the reading as it is, and now and then nothing
-private final class PartEngine: ConversionEngine {
+final class PartEngine: ConversionEngine {
     private(set) var problem: String?
     private var issued = IssuedCandidates<String>()
 

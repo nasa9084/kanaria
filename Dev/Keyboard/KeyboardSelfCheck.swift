@@ -6,7 +6,7 @@ struct KeyboardSelfCheck {
     enum Problem: String, CaseIterable {
         case empty = "キーがない"
         case height = "高さが違う"
-        case field = "入力中の文字が欄にない"
+        case field = "入力中なのに欄が空"
     }
 
     /// Between something happening and looking, and between looking and looking again
@@ -28,7 +28,8 @@ struct KeyboardSelfCheck {
         var problems: Set<Problem> = []
         if !snapshot.isCovered, snapshot.keyCount < minimumKeys { problems.insert(.empty) }
         if abs(snapshot.height - snapshot.wantedHeight) > 1 { problems.insert(.height) }
-        if let composition = snapshot.composition, !composition.isInField { problems.insert(.field) }
+        // Whether the text itself is there cannot be told: iOS usually leaves it out of what is around the cursor
+        if let composition = snapshot.composition, composition.fieldLength == 0, !composition.fieldHasText { problems.insert(.field) }
         return problems
     }
 

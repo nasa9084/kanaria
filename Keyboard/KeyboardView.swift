@@ -21,9 +21,10 @@ struct KeyboardView: View {
         GeometryReader { geometry in
             let placement = Self.placement(
                 in: geometry.size.width, wide: state.wideAlignment, wideWidth: state.wideWidth, sideGap: state.sideGap,
+                matchesKeyWidth: state.candidatesMatchKeyWidth,
                 outer: state.outerAlignment, outerWidth: state.outerWidth
             )
-            content(width: placement.width, sideWidth: placement.sideWidth)
+            content(placement)
                 .frame(width: placement.width)
                 .frame(maxWidth: .infinity, alignment: placement.alignment)
         }
@@ -40,16 +41,19 @@ struct KeyboardView: View {
         }
     }
 
-    private func content(width: CGFloat, sideWidth: CGFloat?) -> some View {
+    private func content(_ placement: Placement) -> some View {
         Group {
-            if state.isCandidatePanelOpen {
+            // With the candidates beside the keys, the next one is selected there
+            if state.isCandidatePanelOpen, placement.beside == nil {
                 CandidatePanel(state: state)
                     .clipShape(panelShape)
             } else if state.isEmojiVisible {
                 EmojiPicker(state: state, model: state.emoji)
                     .clipShape(panelShape)
+            } else if let beside = placement.beside {
+                keysAndCandidates(beside, width: placement.width)
             } else {
-                keys(width: width, sideWidth: sideWidth)
+                keys(width: placement.width, sideWidth: placement.sideWidth)
             }
         }
         .frame(height: state.keyboardHeight)
@@ -95,22 +99,12 @@ struct KeyboardView: View {
     private func keys(width: CGFloat, sideWidth: CGFloat?) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                if state.isLearningPaused {
-                    Image(systemName: "eye.slash")
-                        .font(.system(size: 14))
-                        .foregroundStyle(metrics.backgroundTextColor.opacity(0.6))
-                        .frame(width: 32)
-                        .accessibilityElement()
-                        .accessibilityLabel("学習を止めています")
-                        .accessibilityIdentifier("learning-paused")
-                }
+                learningPausedMark
                 CandidateBar(state: state)
             }
             .frame(height: Self.candidateBarHeight)
             // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
-            .overlay(alignment: .bottom) {
-                Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
-            }
+            .overlay(alignment: .bottom) { barDivider }
             if let sideWidth {
                 HStack(spacing: 0) {
                     // The snippet list of each side's globe key may use the empty middle too
@@ -126,6 +120,60 @@ struct KeyboardView: View {
                 }
             } else {
                 keyArea(.whole, menuMinX: 0, menuMaxX: width)
+            }
+        }
+    }
+
+    private var barDivider: some View {
+        Divider().padding(.horizontal, metrics.padding).allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private var learningPausedMark: some View {
+        if state.isLearningPaused {
+            Image(systemName: "eye.slash")
+                .font(.system(size: 14))
+                .foregroundStyle(metrics.backgroundTextColor.opacity(0.6))
+                .frame(width: 32)
+                .accessibilityElement()
+                .accessibilityLabel("学習を止めています")
+                .accessibilityIdentifier("learning-paused")
+        }
+    }
+
+    /// The keys at one edge, and the candidates at the other.
+    ///
+    /// The strip at the top stays, so that the keys are where they are in the other positions, and the flicks of the top row have
+    /// their display. Above the candidates it has the text being typed or the clipboard button: the list itself starts below
+    /// the band where SwiftUI's buttons do not respond (see `keys`)
+    private func keysAndCandidates(_ beside: Beside, width: CGFloat) -> some View {
+        let isOnRight = beside.isCandidatesOnRight
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                learningPausedMark
+                if state.isComposing {
+                    ComposingTextView(state: state)
+                    Spacer(minLength: 0)
+                } else {
+                    CandidateBar(state: state, showsItems: false)
+                }
+            }
+            .frame(width: beside.candidatesWidth)
+            .frame(maxWidth: .infinity, alignment: isOnRight ? .trailing : .leading)
+            .frame(height: Self.candidateBarHeight)
+            .overlay(alignment: .bottom) { barDivider }
+            HStack(spacing: 0) {
+                if !isOnRight {
+                    CandidateList(state: state, width: beside.candidatesWidth).frame(width: beside.candidatesWidth)
+                    Spacer(minLength: 0)
+                }
+                // The snippet list may open over the candidates
+                keyArea(.whole, menuMinX: 0, menuMaxX: width)
+                    .frame(width: beside.keysWidth)
+                if isOnRight {
+                    Spacer(minLength: 0)
+                    CandidateList(state: state, width: beside.candidatesWidth).frame(width: beside.candidatesWidth)
+                }
             }
         }
     }
@@ -319,6 +367,8 @@ struct KeyboardView: View {
 /// The candidate strip. Its content and touch handling are in UIKit (CandidateStrip.swift)
 struct CandidateBar: View {
     @ObservedObject var state: KeyboardState
+    /// false: only the clipboard button, as the candidates are elsewhere (CandidateList)
+    var showsItems = true
     @Environment(\.keyboardAccent) private var accent
     @Environment(\.keyMetrics) private var metrics
 
@@ -328,7 +378,7 @@ struct CandidateBar: View {
         // Long clipboard text asks first (KeyboardState.insertClipboard)
         let confirmation = state.pendingClipboard.map { ClipboardConfirmation.message(characterCount: $0.count) }
         CandidateStrip(
-            items: showsClipboard || confirmation != nil ? [] : state.barItems,
+            items: showsClipboard || confirmation != nil || !showsItems ? [] : state.barItems,
             showsClipboard: showsClipboard,
             clipboardConfirmation: confirmation,
             accent: accent,

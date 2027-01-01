@@ -6,7 +6,7 @@ extension KeyboardSettings.WideAlignment {
         case .leading: .leading
         case .center: .center
         case .trailing: .trailing
-        case .stretch, .both: .center
+        case .stretch, .both, .candidatesRight, .candidatesLeft: .center
         }
     }
 }

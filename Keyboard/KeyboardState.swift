@@ -90,6 +90,11 @@ final class KeyboardState: ObservableObject {
     var sideGap: CGFloat {
         layout == .qwerty ? qwertySideGap : flickSideGap
     }
+    /// With the candidates beside the keys, whether they are as wide as the keys
+    @Published private(set) var candidatesMatchKeyWidth = KeyboardSettings.candidatesMatchKeyWidth
+    /// Whether the candidates are beside the keys now, so that the keys can be pressed while a candidate is selected
+    /// (elsewhere the list covers them; the width decides, as in KeyboardView.placement)
+    var hasCandidatesBeside: Bool { isWide && wideAlignment.hasCandidatesBeside }
     /// The same for the outer screen of the iPhone Duo, and the widths when narrowed there
     @Published private(set) var flickOuterAlignment = KeyboardSettings.outerAlignment
     @Published private(set) var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
@@ -278,6 +283,7 @@ final class KeyboardState: ObservableObject {
         playSound(.input)
         resetCompletion()
         reconcileCompositionWithField()
+        commitSelectionBesideKeys()
         noteCompositionStart()
         letterInput?.insert(letter, into: &composing)
         refresh()
@@ -423,6 +429,9 @@ final class KeyboardState: ObservableObject {
         let qwertyGap = CGFloat(KeyboardSettings.qwertySideGap)
         if qwertyGap != qwertySideGap {
             qwertySideGap = qwertyGap
+        }
+        if KeyboardSettings.candidatesMatchKeyWidth != candidatesMatchKeyWidth {
+            candidatesMatchKeyWidth = KeyboardSettings.candidatesMatchKeyWidth
         }
         let outerAlignment = KeyboardSettings.outerAlignment
         if outerAlignment != flickOuterAlignment {
@@ -676,6 +685,7 @@ final class KeyboardState: ObservableObject {
         playSound(.input)
         resetCompletion()
         reconcileCompositionWithField()
+        commitSelectionBesideKeys()
         noteCompositionStart()
         letterInput?.finish(in: &composing)
         composing.insert(text)
@@ -1254,6 +1264,7 @@ final class KeyboardState: ObservableObject {
     private func replaceLastCharacter(with replacement: (Character) -> Character?) {
         playSound(.input)
         reconcileCompositionWithField()
+        cancelSelectionBesideKeys()
         guard isComposing,
               let last = composing.textBeforeCursor.last,
               let next = replacement(last), next != last
@@ -1291,6 +1302,8 @@ final class KeyboardState: ObservableObject {
             }
             return
         }
+        // There is no close button beside the keys: the first press goes back to the text as typed
+        if cancelSelectionBesideKeys() { return }
         if letterInput != nil {
             letterInput?.deleteBackward(in: &composing)
         } else {
@@ -1406,6 +1419,26 @@ final class KeyboardState: ObservableObject {
         isCandidatePanelOpen = false
         selectedCandidate = nil
         refresh()
+    }
+
+    /// The keys were pressed with a candidate selected beside them: what is shown is committed, and what follows is typed after it
+    private func commitSelectionBesideKeys() {
+        guard hasCandidatesBeside, isCandidatePanelOpen else { return }
+        waitForCandidates()
+        if let selectedCandidate { choose(selectedCandidate) }
+        // The rest, if the candidate covered only part of the text, is not being chosen for any more
+        isCandidatePanelOpen = false
+        selectedCandidate = nil
+    }
+
+    /// Back to the text as typed. Returns false if no candidate was being selected beside the keys
+    @discardableResult
+    private func cancelSelectionBesideKeys() -> Bool {
+        guard hasCandidatesBeside, isCandidatePanelOpen else { return false }
+        isCandidatePanelOpen = false
+        selectedCandidate = nil
+        refresh()
+        return true
     }
 
     /// Show the selected candidate followed by the remaining hiragana not covered by it as the unconfirmed text
@@ -1641,12 +1674,14 @@ final class KeyboardState: ObservableObject {
     }
     #endif
 
-    /// Whether the field has the text being composed, for KeyboardSnapshot
+    /// The text being composed and the field, for KeyboardSnapshot
     var compositionInField: KeyboardSnapshot.Composition? {
         // A selected candidate is shown in its place
         guard isComposing, selectedCandidate == nil else { return nil }
-        let field = (proxy?.documentContextBeforeInput ?? "") + (proxy?.selectedText ?? "") + (proxy?.documentContextAfterInput ?? "")
-        return .init(length: composing.text.count, fieldLength: field.count, isInField: field.contains(composing.text))
+        let field = observeField()
+        return .init(
+            length: field.composingLength, fieldLength: field.beforeLength + field.selectedLength + field.afterLength, fieldHasText: field.hasText
+        )
     }
 
     private func observeField() -> ExternalTextChange.Observation {
@@ -1666,8 +1701,9 @@ final class KeyboardState: ObservableObject {
         resetCompletion()
     }
 
-    /// Commit as hiragana without converting
+    /// Commit as hiragana without converting (a candidate selected beside the keys is committed as shown)
     func commitAsIs() {
+        commitSelectionBesideKeys()
         guard isComposing else { return }
         letterInput?.finish(in: &composing)
         commitMarkedText(as: composing.text)

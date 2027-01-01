@@ -61,15 +61,22 @@ final class SettingEffectTests: HostedKeyboardTestCase {
         },
         "keyHeightPercent": Check { try await $0.keyFrames() },
 
-        "wideAlignment": Check { try await $0.keyFrames(width: wide) },
+        // The candidates beside the keys leave the keys where they are at that edge: only the picture tells
+        "wideAlignment": Check { test in
+            test.type("か")
+            return try await test.picture(width: wide)
+        },
         "wideWidth": Check { try await $0.keyFrames(width: wide) },
         "sideGap": Check(given: ["wideAlignment": .string("both")]) { try await $0.keyFrames(width: wide) },
         // The settings of QWERTY follow the flick keyboard's until chosen
-        "qwertyWideAlignment": Check(layout: .qwerty, samples: strings("leading", "trailing", "stretch", "both")) {
-            try await $0.keyFrames(width: wide)
+        "qwertyWideAlignment": Check(layout: .qwerty, samples: strings("leading", "trailing", "stretch", "both", "candidatesRight", "candidatesLeft")) { test in
+            test.type("か")
+            return try await test.picture(width: wide)
         },
         "qwertyWideWidth": Check(layout: .qwerty) { try await $0.keyFrames(width: wide) },
         "qwertySideGap": Check(given: ["wideAlignment": .string("both")], layout: .qwerty) { try await $0.keyFrames(width: wide) },
+
+        "candidatesMatchKeyWidth": Check(given: ["wideAlignment": .string("candidatesRight")]) { try await $0.keyFrames(width: wide) },
 
         "outerAlignment": Check { try await $0.keyFrames(width: outer) },
         "outerWidth": Check(given: ["outerAlignment": .string("leading")]) { try await $0.keyFrames(width: outer) },
@@ -237,8 +244,8 @@ final class SettingEffectTests: HostedKeyboardTestCase {
         return .text("\(state.keyboardHeight)\n" + describeKeys())
     }
 
-    private func picture() async throws -> Outcome {
-        try await show()
+    private func picture(width: CGFloat = 390) async throws -> Outcome {
+        try await show(width: width)
         return .picture(Picture(of: try image(scale: 1)))
     }
 
