@@ -1,6 +1,4 @@
 module KanariaZenz {
   header "kanaria_zenz.h"
   export *
-  link "c++"
-  link framework "Accelerate"
 }

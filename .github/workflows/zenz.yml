@@ -2,7 +2,7 @@ name: Zenz
 
 # Build zenz's engine for the keyboard (zenz/build.sh): KanariaZenz.xcframework, kept as an artifact.
 # Runs when the build changes, and by hand. On main, the result is also published as a GitHub release
-# (tag zenz-<llama.cpp commit>-<hash of zenz/>), which Packages/Zenz/Package.swift names with its checksum
+# (tag zenz-<ZenzInfer commit>-<hash of zenz/>), which Packages/Zenz/Package.swift names with its checksum
 on:
   pull_request:
     paths:
@@ -33,12 +33,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Xcode and CMake
+      - name: Set up Xcode
         run: |
           newest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
-          command -v cmake >/dev/null || brew install cmake
 
       - name: Build
         run: |
@@ -61,7 +60,7 @@ jobs:
           path: zenz/out/KanariaZenz.xcframework.zip
           retention-days: 30
 
-  # Publish the build from main as a release, so app builds can download it instead of building llama.cpp
+  # Publish the build from main as a release, so app builds can download it instead of building it
   publish:
     needs: build
     if: github.ref == 'refs/heads/main'
@@ -83,7 +82,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
         run: |
-          commit=$(tr -d '[:space:]' < zenz/LLAMA_COMMIT)
+          commit=$(tr -d '[:space:]' < zenz/ZENZINFER_COMMIT)
           hash=$(find zenz -type f -not -name README.md | sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-8)
           tag="zenz-${commit:0:7}-$hash"
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -94,7 +93,7 @@ jobs:
           gh release create "$tag" "$zip" \
             --target "$SHA" --prerelease \
             --title "zenz engine for Kanaria ($tag)" \
-            --notes "azooKey/llama.cpp ${commit} をKanaria向けにビルドしたもの（zenz/build.sh）。Packages/Zenzが取得する。"
+            --notes "nuskey8/ZenzInfer ${commit} をKanaria向けにビルドしたもの（zenz/build.sh）。Packages/Zenzが取得する。"
           {
             echo "- 公開: $tag"
             echo '```'
