@@ -41,14 +41,29 @@ extension KeyboardView {
         var alignment: Alignment = .center
         /// The width of each side when the keys are on both sides
         var sideWidth: CGFloat?
+        /// When the candidates are beside the keys
+        var beside: Beside?
+    }
+
+    /// The keys at one edge of the screen, and the candidates at the other
+    struct Beside: Equatable {
+        var isCandidatesOnRight: Bool
+        var keysWidth: CGFloat
+        var candidatesWidth: CGFloat
     }
 
     /// Decided by the width alone, not by the device, so it follows when the device is opened, closed or turned
     static func placement(
-        in width: CGFloat, wide: KeyboardSettings.WideAlignment, wideWidth: CGFloat, sideGap: CGFloat,
+        in width: CGFloat, wide: KeyboardSettings.WideAlignment, wideWidth: CGFloat, sideGap: CGFloat, matchesKeyWidth: Bool,
         outer: KeyboardSettings.WideAlignment, outerWidth: CGFloat
     ) -> Placement {
         if width > wideThreshold {
+            if wide.hasCandidatesBeside {
+                let widths = KeyboardSettings.widthsBeside(in: width, keys: wideWidth, matching: matchesKeyWidth)
+                return Placement(width: width, beside: Beside(
+                    isCandidatesOnRight: wide == .candidatesRight, keysWidth: widths.keys, candidatesWidth: widths.candidates
+                ))
+            }
             // "Full width" and "both sides" use the whole width of a wide screen
             return Placement(
                 width: wide.isNarrowed ? min(wideWidth, width) : width, alignment: wide.alignment,

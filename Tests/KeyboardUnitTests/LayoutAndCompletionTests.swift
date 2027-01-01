@@ -545,7 +545,7 @@ final class KeyboardSettingsTests: KeyboardStateTestCase {
         outer: KeyboardSettings.WideAlignment = .stretch, outerWidth: CGFloat = 400
     ) -> KeyboardView.Placement {
         KeyboardView.placement(
-            in: width, wide: wide, wideWidth: wideWidth, sideGap: sideGap, outer: outer, outerWidth: outerWidth
+            in: width, wide: wide, wideWidth: wideWidth, sideGap: sideGap, matchesKeyWidth: false, outer: outer, outerWidth: outerWidth
         )
     }
 

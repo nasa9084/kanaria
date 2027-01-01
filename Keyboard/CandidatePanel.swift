@@ -60,21 +60,10 @@ struct CandidatePanel: View {
         }
     }
 
-    /// The text being typed. Shows the range to convert in color
+    /// The text being typed, and the close button
     private var header: some View {
         HStack(spacing: 0) {
-            let rest = String(state.composingText.dropFirst(state.targetText.count))
-            (Text(state.targetText).foregroundStyle(metrics.accentTextColor) + Text(rest).foregroundStyle(metrics.backgroundTextColor))
-                .font(.system(size: 18))
-                .lineLimit(1)
-                .background(alignment: .leading) {
-                    // Only the range part gets a background
-                    Text(state.targetText)
-                        .font(.system(size: 18))
-                        .foregroundStyle(.clear)
-                        .background(accent)
-                }
-                .padding(.horizontal, 10)
+            ComposingTextView(state: state)
             Spacer()
             // This header sits in the strip at the top of the keyboard, and in an extension SwiftUI's Button does not respond in the upper half.
             // Touches are received with UIKit (TouchTarget) (docs/keyboard-notes.md)

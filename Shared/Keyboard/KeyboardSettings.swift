@@ -12,7 +12,7 @@ enum KeyboardSettings {
     static var all: [any AnyKeyboardSetting] {
         let settings: [any AnyKeyboardSetting] = [
             $accentColor, $keyStyle, $customThemes, $themeID, $keyHeightPercent,
-            $wideAlignment, $qwertyWideAlignmentIfSet, $wideWidth, $qwertyWideWidthIfSet, $sideGap, $qwertySideGapIfSet,
+            $wideAlignment, $qwertyWideAlignmentIfSet, $wideWidth, $qwertyWideWidthIfSet, $sideGap, $qwertySideGapIfSet, $candidatesMatchKeyWidth,
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
@@ -58,12 +58,21 @@ enum KeyboardSettings {
         case stretch
         /// Keys at both the left and right edges, for typing with either thumb (each side has all the flick keys; QWERTY is split)
         case both
+        /// The narrowed keys at one edge, and the candidates beside them on the rest of the screen, as a list instead of the strip above the keys.
+        /// Named after the side of the candidates
+        case candidatesRight, candidatesLeft
+
+        /// Whether the candidates are beside the keys
+        var hasCandidatesBeside: Bool { self == .candidatesRight || self == .candidatesLeft }
+
+        /// Whether the width chosen for the keys has an effect
+        var usesWidth: Bool { isNarrowed || hasCandidatesBeside }
 
         /// Whether the keyboard is narrowed and moved to one place
         var isNarrowed: Bool {
             switch self {
             case .leading, .center, .trailing: true
-            case .stretch, .both: false
+            case .stretch, .both, .candidatesRight, .candidatesLeft: false
             }
         }
 
@@ -74,6 +83,8 @@ enum KeyboardSettings {
             case .trailing: "右"
             case .stretch: "全幅"
             case .both: "両側"
+            case .candidatesRight: "候補を右に"
+            case .candidatesLeft: "候補を左に"
             }
         }
     }
@@ -130,6 +141,20 @@ enum KeyboardSettings {
     static var qwertySideGap: Double {
         get { qwertySideGapIfSet ?? sideGap }
         set { qwertySideGapIfSet = newValue }
+    }
+
+    /// With the candidates beside the keys, make them as wide as the keys instead of using the rest of the screen
+    @KeyboardSetting("candidatesMatchKeyWidth")
+    static var candidatesMatchKeyWidth: Bool
+
+    /// The candidates beside the keys do not get narrower than this
+    static let minCandidatesWidth: Double = 200
+
+    /// The widths of the keys and of the candidates beside them, on a screen this wide.
+    /// The keys give way: to leave minCandidatesWidth, or to half of the screen when both have the same width
+    static func widthsBeside(in total: Double, keys: Double, matching: Bool) -> (keys: Double, candidates: Double) {
+        let keys = min(keys, matching ? total / 2 : total - minCandidatesWidth)
+        return (keys, matching ? keys : total - keys)
     }
 
     // MARK: - Position and width on the outer screen of the iPhone Duo

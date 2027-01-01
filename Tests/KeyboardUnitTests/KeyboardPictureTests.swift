@@ -56,6 +56,12 @@ final class KeyboardPictureTests: HostedKeyboardTestCase {
         Screen(name: "外側の画面 左寄せ", width: 466, settings: ["outerAlignment": .string("leading")]),
         Screen(name: "広い画面 フリック", width: 790),
         Screen(name: "広い画面 フリック 両側", width: 790, settings: ["wideAlignment": .string("both")]),
+        Screen(name: "広い画面 フリック 候補を右に", width: 790, settings: ["wideAlignment": .string("candidatesRight")], prepare: { $0.type("かんじ") }),
+        Screen(
+            name: "広い画面 フリック 候補を左に、同じ幅、ダーク", width: 790, isDark: true,
+            settings: ["wideAlignment": .string("candidatesLeft"), "candidatesMatchKeyWidth": .bool(true)],
+            prepare: { $0.type("かんじ"); $0.state.space() }
+        ),
         Screen(name: "広い画面 QWERTY", layout: .qwerty, width: 790),
         Screen(name: "広い画面 QWERTY 両側", layout: .qwerty, width: 790, settings: ["qwertyWideAlignment": .string("both")]),
         Screen(name: "横向き フリック", width: 844, isShort: true),

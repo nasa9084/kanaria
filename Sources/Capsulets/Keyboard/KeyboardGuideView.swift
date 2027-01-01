@@ -22,6 +22,7 @@ struct KeyboardGuideView: View {
     @State private var qwertyWideWidth = KeyboardSettings.qwertyWideWidth
     @State private var sideGap = KeyboardSettings.sideGap
     @State private var qwertySideGap = KeyboardSettings.qwertySideGap
+    @State private var candidatesMatchKeyWidth = KeyboardSettings.candidatesMatchKeyWidth
     @State private var outerAlignment = KeyboardSettings.outerAlignment
     @State private var qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
     @State private var outerWidth = KeyboardSettings.outerWidth
@@ -139,6 +140,7 @@ struct KeyboardGuideView: View {
                     WideScreenSection(
                         alignment: $wideAlignment, width: $wideWidth, gap: $sideGap,
                         qwertyAlignment: $qwertyWideAlignment, qwertyWidth: $qwertyWideWidth, qwertyGap: $qwertySideGap,
+                        matchesKeyWidth: $candidatesMatchKeyWidth,
                         accentHex: shownAccent
                     )
                 }
@@ -325,6 +327,7 @@ struct KeyboardGuideView: View {
         qwertyWideWidth = KeyboardSettings.qwertyWideWidth
         sideGap = KeyboardSettings.sideGap
         qwertySideGap = KeyboardSettings.qwertySideGap
+        candidatesMatchKeyWidth = KeyboardSettings.candidatesMatchKeyWidth
         outerAlignment = KeyboardSettings.outerAlignment
         qwertyOuterAlignment = KeyboardSettings.qwertyOuterAlignment
         outerWidth = KeyboardSettings.outerWidth
