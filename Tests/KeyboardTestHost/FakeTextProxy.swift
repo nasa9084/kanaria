@@ -14,6 +14,7 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
 
     /// What the field says it is for (a password and so on)
     var textContentType: UITextContentType! = nil
+    var keyboardType: UIKeyboardType = .default
 
     /// Mimics a field in the middle of an autocompletion rewrite (e.g. the Firefox address bar):
     /// the field has text (hasText stays true), but the text before and after the cursor is momentarily empty

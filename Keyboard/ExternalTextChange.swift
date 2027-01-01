@@ -34,6 +34,60 @@ enum ExternalTextChange {
     }
 }
 
+/// Composing text that the app took out of a search field while the user was still typing it: put it back, once.
+/// Firefox's address bar sometimes does this before the first commit (https://github.com/mozilla-mobile/firefox-ios/issues/35971).
+/// The clear button looks the same to a keyboard, so a second time the text is let go
+struct SearchTextRestoration {
+    private enum Step: Equatable {
+        case none
+        /// The field was emptied. Before putting the text back, wait to see whether the keyboard closes or the field changes
+        case waiting
+        case restored(at: Date)
+    }
+
+    enum Action: Equatable {
+        case discard
+        /// Look at the field again after this long, and put the text back if it is still empty
+        case wait(TimeInterval)
+        /// Already waiting
+        case none
+    }
+
+    /// How long to wait before putting the text back
+    static let delay: TimeInterval = 0.15
+    /// iOS may still report the emptied field for a moment after the text was put back. That is not a second time
+    static let settling: TimeInterval = 0.5
+
+    private var step = Step.none
+
+    /// The text is out of the field, and is to come back unless the keyboard closes first
+    var isWaiting: Bool { step == .waiting }
+
+    /// The field is empty although there is composing text. `mayRestore`: the setting is on, and it is the search field typed in
+    mutating func fieldWasEmptied(mayRestore: Bool, now: Date = Date()) -> Action {
+        guard mayRestore else { return .discard }
+        switch step {
+        case .none:
+            step = .waiting
+            return .wait(Self.delay)
+        case .waiting:
+            return .none
+        case .restored(let date):
+            return now.timeIntervalSince(date) < Self.settling ? .wait(Self.settling) : .discard
+        }
+    }
+
+    /// The text is back in the field (also when a key pressed while waiting put it there)
+    mutating func restored(now: Date = Date()) {
+        step = .restored(at: now)
+    }
+
+    /// The composition ended, or the field turned out not to be empty
+    mutating func reset() {
+        step = .none
+    }
+}
+
 /// Where the field's cursor sits inside the composing text (independent of the screen, so it can be unit tested)
 enum ComposingCursor {
     /// The number of characters of `text` before the field's cursor, when the cursor is strictly inside the composing

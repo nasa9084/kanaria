@@ -78,6 +78,10 @@ struct KeyboardGuideView: View {
                     if FieldProbe.showsSwitchingFields {
                         SwitchingProbeFields()
                     }
+                    if FieldProbe.showsSearchField {
+                        EmptyingProbeField()
+                            .frame(height: 30)
+                    }
                     if FieldProbe.usesPlainTextView {
                         // E2E tests: a plain UITextView (keeps the composing text when tapped, unlike TextEditor)
                         PlainProbeTextView(text: $text)
@@ -220,6 +224,8 @@ struct KeyboardGuideView: View {
                     KeyboardSettings.halfWidthKatakana = isOn
                 }
                 OneTimeCodeSection(isOn: $leavesOneTimeCodeFields)
+                SearchTextSection()
+                    .id(importCount)
                 Section {
                     Button("データを書き出す", action: exportData)
                     Button("データを読み込む") { isImporting = true }
@@ -365,6 +371,26 @@ private struct OneTimeCodeSection: View {
     }
 }
 
+/// Putting back composing text that a search field lost
+private struct SearchTextSection: View {
+    @State private var isOn = KeyboardSettings.restoresSearchText
+
+    var body: some View {
+        Section {
+            Toggle("自動で入れ直す", isOn: $isOn)
+                .accessibilityIdentifier("restores-search-text")
+        } header: {
+            DescribedSectionHeader(
+                title: "検索欄で消えた文字",
+                description: "FirefoxのURLバーなどで、確定していない文字が消えたときに入れ直します。×ボタンで消したときも一度戻るので、もう一度押してください。"
+            )
+        }
+        .onChange(of: isOn) { _, isOn in
+            KeyboardSettings.restoresSearchText = isOn
+        }
+    }
+}
+
 /// The (i) button in the navigation bar that opens "about this app" (kept apart so the long body type-checks quickly)
 private struct AboutButton: ViewModifier {
     @Binding var isPresented: Bool
@@ -399,6 +425,9 @@ enum FieldProbe {
 
     /// `-KanariaSwitchingFields`: also show fields to go back and forth between, and a sheet with one
     static var showsSwitchingFields: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaSwitchingFields") }
+
+    /// `-KanariaSearchField`: also show a search field that empties itself once while the user is typing
+    static var showsSearchField: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaSearchField") }
 
     static func log(_ message: String) {
         KeyboardLog.add(.conversion, "FIELD \(message)")
@@ -443,6 +472,38 @@ struct SwitchingProbeFields: View {
                         .accessibilityIdentifier("probe-close-sheet")
                 }
             }
+    }
+}
+
+/// A search field that loses its text as the address bar of Firefox for iOS seems to: the first time it has three
+/// unconfirmed characters, the app sets its text to nothing. After that it behaves normally, and has a clear button
+struct EmptyingProbeField: UIViewRepresentable {
+    func makeUIView(context: Context) -> Field {
+        let field = Field()
+        field.placeholder = "検索"
+        field.accessibilityIdentifier = "probe-search"
+        field.autocorrectionType = .no
+        field.keyboardType = .webSearch
+        field.clearButtonMode = .whileEditing
+        field.addTarget(field, action: #selector(Field.changed), for: .editingChanged)
+        return field
+    }
+
+    func updateUIView(_ field: Field, context: Context) {}
+
+    final class Field: UITextField {
+        private var hasEmptied = false
+
+        @objc func changed() {
+            let marked = markedTextRange.map { offset(from: $0.start, to: $0.end) } ?? 0
+            FieldProbe.log("検索: 変わった（\(text?.count ?? 0)文字、未確定\(marked)文字）")
+            guard !hasEmptied, marked == 3 else { return }
+            hasEmptied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                self.text = nil
+                FieldProbe.log("検索: アプリが空にした")
+            }
+        }
     }
 }
 

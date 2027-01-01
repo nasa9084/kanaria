@@ -624,6 +624,58 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
         print("E2E[入力中の文字の中のタップ・UITextView]\n" + results.map { "E2E   \($0)" }.joined(separator: "\n"))
     }
 
+    /// A search field that the app empties while the user is typing (Firefox's address bar): the text comes back.
+    /// The clear button looks the same to the keyboard, so unconfirmed text comes back once; confirmed text does not
+    func testSearchFieldEmptiedWhileTypingGetsItsTextBack() {
+        app.terminate()
+        app.launchArguments += ["-KanariaSearchField"]
+        app.launch()
+        guard openOurKeyboard() else { return }
+        let field = element("probe-search")
+        func value() -> String {
+            let value = (field.value as? String) ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        func wait(for text: String, _ what: String) {
+            let deadline = Date().addingTimeInterval(20)
+            while value() != text, Date() < deadline { Thread.sleep(forTimeInterval: 0.3) }
+            print("E2E-SEARCH \(what): 「\(value())」")
+            XCTAssertEqual(value(), text, what)
+        }
+        func pressClear() {
+            let button = field.buttons.firstMatch
+            guard button.waitForExistence(timeout: 10) else { return XCTFail("×ボタンがない") }
+            button.tap()
+            // Longer than the keyboard waits before putting the text back
+            Thread.sleep(forTimeInterval: 2)
+        }
+
+        field.tap()
+        guard element("flick-か").waitForExistence(timeout: 20) else { return XCTFail("キーが出ない") }
+        ["か", "さ", "た"].forEach { flick($0) }
+        Thread.sleep(forTimeInterval: 3)
+        wait(for: "かさた", "アプリが空にしたあと")
+        flick("な")
+        wait(for: "かさたな", "続けて打ったあと")
+
+        // The field was emptied a first time, so this is the second
+        pressClear()
+        wait(for: "", "2度目に空にされたあと")
+        flick("は")
+        wait(for: "は", "新しく打ったあと")
+        pressClear()
+        wait(for: "は", "確定前に×を押したあと")
+        pressClear()
+        wait(for: "", "もう一度×を押したあと")
+
+        flick("ま")
+        wait(for: "ま", "確定前")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == '確定'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        pressClear()
+        wait(for: "", "確定後に×を押したあと")
+    }
+
     /// The space key's swipe and the arrow keys move the real field's cursor by whole characters, over an emoji too
     func testSpaceSwipeAndArrowsMoveTheCursorOverEmoji() {
         guard openOurKeyboard() else { return }

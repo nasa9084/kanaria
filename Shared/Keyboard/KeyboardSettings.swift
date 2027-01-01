@@ -18,7 +18,7 @@ enum KeyboardSettings {
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
             $flickDistance, $flickDistanceOverrides, $quickTapTime, $spaceSwipeMovesCursor, $spaceSwipeStep,
             $chosenEngine, $zenzaiEnabled, $zenzaiModel,
-            $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields,
+            $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields, $restoresSearchText,
         ]
         return settings + ConversionEngines.available.flatMap(\.options).map { engineOption($0) as any AnyKeyboardSetting }
     }
@@ -350,6 +350,10 @@ enum KeyboardSettings {
     /// Move to the next keyboard in fields for one-time codes, where iOS's own keyboard offers the code (off unless turned on)
     @KeyboardSetting("leavesOneTimeCodeFields")
     static var leavesOneTimeCodeFields: Bool
+
+    /// Put composing text back when a search field loses it (on unless turned off). See SearchTextRestoration
+    @KeyboardSetting("restoresSearchText", standard: true)
+    static var restoresSearchText: Bool
 
     /// Show a row of digits (1–0) above the QWERTY letters. The keyboard grows by one row (off unless turned on)
     @KeyboardSetting("qwertyNumberRow")

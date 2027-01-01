@@ -297,6 +297,7 @@ final class KeyboardState: ObservableObject {
     private var contextBeforeComposition = ""
 
     private func noteCompositionStart() {
+        if !isComposing { compositionField = proxy?.documentIdentifier }
         guard Self.conversionObserver != nil, !isComposing else { return }
         compositionNumber += 1
         contextBeforeComposition = proxy?.documentContextBeforeInput ?? ""
@@ -1591,7 +1592,7 @@ final class KeyboardState: ObservableObject {
         case .keep:
             followCursorInComposingText()
         case .discard:
-            discardComposition(observation, note: "")
+            fieldWasEmptied(observation, note: "")
         case .recheck:
             // The text before and after looks empty, but the field has text (the app is in the middle of rewriting it, for example Firefox's address bar completion).
             // Discarding here would erase the text being typed. Wait a moment, look again, then decide
@@ -1600,7 +1601,7 @@ final class KeyboardState: ObservableObject {
                 guard let self, self.isComposing else { return }
                 let again = self.observeField()
                 if ExternalTextChange.decide(again) == .discard {
-                    self.discardComposition(again, note: "（見直したあと）")
+                    self.fieldWasEmptied(again, note: "（見直したあと）")
                 } else {
                     KeyboardLog.add("入力欄の変化: \(again.summary) → 見直しても空ではないので、入力中の文字を残した")
                 }
@@ -1627,6 +1628,12 @@ final class KeyboardState: ObservableObject {
         #endif
         let observation = observeField()
         if ExternalTextChange.decide(observation) == .discard {
+            if mayRestoreSearchText, searchTextRestoration.isWaiting {
+                // The key puts the composing text back together with the new character
+                searchTextRestoration.restored()
+                KeyboardLog.add("検索欄で消えた入力中の文字を、次のキーと一緒に入れ直す")
+                return
+            }
             discardComposition(observation, note: "（キーを押したときに気づいた）")
         } else {
             followCursorInComposingText()
@@ -1719,6 +1726,64 @@ final class KeyboardState: ObservableObject {
         )
     }
 
+    // MARK: - Composing text taken out of a search field
+
+    private var searchTextRestoration = SearchTextRestoration()
+    /// The field the composition started in. iOS gives a new identifier each time a field is entered
+    private var compositionField: UUID?
+
+    private var mayRestoreSearchText: Bool {
+        KeyboardSettings.restoresSearchText && proxy?.keyboardType == .webSearch && compositionField != nil
+            && proxy?.documentIdentifier == compositionField
+    }
+
+    /// The field is empty although there is composing text: discard the text, or in a search field put it back once
+    private func fieldWasEmptied(_ observation: ExternalTextChange.Observation, note: String) {
+        switch searchTextRestoration.fieldWasEmptied(mayRestore: mayRestoreSearchText) {
+        case .discard:
+            discardComposition(observation, note: note)
+        case .none:
+            break
+        case .wait(let delay):
+            KeyboardLog.add("入力欄の変化: \(observation.summary) → 検索欄が空にされたので、少し待って見直す\(note)")
+            // In case it is another field being entered (see confirmTextLeftInField). In an emptied field this does nothing
+            proxy?.unmarkText()
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.restoreSearchText()
+            }
+        }
+    }
+
+    private func restoreSearchText() {
+        guard isComposing else { return }
+        let observation = observeField()
+        guard ExternalTextChange.decide(observation) == .discard else {
+            // Back already, or the field has other text now
+            if searchTextRestoration.isWaiting { searchTextRestoration.reset() }
+            return
+        }
+        guard searchTextRestoration.isWaiting, mayRestoreSearchText else {
+            return discardComposition(observation, note: "（見直したあと）")
+        }
+        KeyboardLog.add("検索欄で消えた入力中の文字（\(composing.text.count)文字）を入れ直した")
+        searchTextRestoration.restored()
+        if selectedCandidate != nil {
+            showSelectedCandidate()
+        } else {
+            refresh()
+        }
+    }
+
+    /// The keyboard is closing: commit what is being typed as hiragana. But not text that the app just took out of the field
+    /// (a search field emptied by leaving it)
+    func keyboardWillClose() {
+        if isComposing, searchTextRestoration.isWaiting {
+            discardComposition(observeField(), note: "（キーボードが閉じる）")
+        } else {
+            commitAsIs()
+        }
+    }
+
     private func discardComposition(_ observation: ExternalTextChange.Observation, note: String) {
         KeyboardLog.add("入力欄の変化: \(observation.summary) → 入力欄が空にされたので、入力中の文字を破棄\(note)")
         finishComposition()
@@ -1749,6 +1814,7 @@ final class KeyboardState: ObservableObject {
 
     private func finishComposition() {
         cancelCandidateRequests()
+        searchTextRestoration.reset()
         composing = ComposingBuffer()
         letterInput?.reset()
         candidates = []
