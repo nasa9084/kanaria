@@ -105,6 +105,7 @@ struct KeyboardView: View {
             .frame(height: Self.candidateBarHeight)
             // Blend into the keyboard panel iOS draws, and draw a line at the boundary with the keys
             .overlay(alignment: .bottom) { barDivider }
+            cursorRow
             if let sideWidth {
                 HStack(spacing: 0) {
                     // The snippet list of each side's globe key may use the empty middle too
@@ -121,6 +122,14 @@ struct KeyboardView: View {
             } else {
                 keyArea(.whole, menuMinX: 0, menuMaxX: width)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var cursorRow: some View {
+        if state.cursorHandlePlace == .row {
+            CursorRow(state: state)
+                .frame(height: Self.cursorRowHeight)
         }
     }
 
@@ -162,6 +171,7 @@ struct KeyboardView: View {
             .frame(maxWidth: .infinity, alignment: isOnRight ? .trailing : .leading)
             .frame(height: Self.candidateBarHeight)
             .overlay(alignment: .bottom) { barDivider }
+            cursorRow
             HStack(spacing: 0) {
                 if !isOnRight {
                     CandidateList(state: state, width: beside.candidatesWidth).frame(width: beside.candidatesWidth)
@@ -381,7 +391,7 @@ struct CandidateBar: View {
             items: showsClipboard || confirmation != nil || !showsItems ? [] : state.barItems,
             showsClipboard: showsClipboard,
             // Short, to leave the middle to the handle
-            clipboardTitle: state.cursorHandle ? "貼り付け" : "クリップボードを入力",
+            clipboardTitle: state.cursorHandlePlace == .candidates ? "貼り付け" : "クリップボードを入力",
             clipboardConfirmation: confirmation,
             accent: accent,
             textColor: metrics.backgroundTextColor,

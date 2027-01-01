@@ -64,11 +64,57 @@ struct CursorHandle: View {
     }
 }
 
+/// The handle in a thin row of its own between the candidates and the keys, there also while typing (then it changes the range to
+/// convert, as the arrow keys do). The whole width can be dragged, since the row is too thin to aim at a small part of it.
+/// A tap does nothing: it is more likely meant for a key or a candidate
+struct CursorRow: View {
+    let state: KeyboardState
+    @State private var isHeld = false
+    @State private var knobOffset: CGFloat = 0
+    @Environment(\.keyMetrics) private var metrics
+    @Environment(\.keyboardAccent) private var accent
+
+    private static let trackWidth: CGFloat = 240
+    private static let knobWidth: CGFloat = 44
+    private static let knobRange = (trackWidth - knobWidth) / 2
+
+    var body: some View {
+        Capsule()
+            .fill(metrics.backgroundTextColor.opacity(isHeld ? 0.2 : 0.12))
+            .frame(width: Self.trackWidth, height: 5)
+            .overlay {
+                Capsule()
+                    .fill(isHeld ? accent : metrics.backgroundTextColor.opacity(0.45))
+                    .frame(width: Self.knobWidth, height: 8)
+                    .offset(x: knobOffset)
+            }
+            // The keys begin a little below the row
+            .offset(y: 2)
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                CursorHandleTouch(
+                    begin: { state.beginCursorDrag(from: $0) },
+                    move: { state.dragCursor($0) },
+                    step: { state.moveCursor($0) },
+                    hasArrows: false,
+                    shown: { offset in
+                        isHeld = offset != nil
+                        withAnimation(offset == nil ? .easeOut(duration: 0.15) : nil) {
+                            knobOffset = min(max(offset ?? 0, -Self.knobRange), Self.knobRange)
+                        }
+                    }
+                )
+            }
+    }
+}
+
 /// Receives the handle's touches with UIKit: SwiftUI's gestures do not start this near the top of the keyboard (see KeyboardView.keys)
 private struct CursorHandleTouch: UIViewRepresentable {
     let begin: (CGPoint) -> KeySwipe
     let move: (Int) -> Void
     let step: (Int) -> Void
+    var hasArrows = true
     let shown: (CGFloat?) -> Void
 
     func makeUIView(context: Context) -> CursorHandleTouchView {
@@ -79,6 +125,7 @@ private struct CursorHandleTouch: UIViewRepresentable {
         view.begin = begin
         view.move = move
         view.step = step
+        view.hasArrows = hasArrows
         view.shown = shown
     }
 }
@@ -90,6 +137,8 @@ final class CursorHandleTouchView: UIView {
     var move: (Int) -> Void = { _ in }
     /// An arrow was tapped
     var step: (Int) -> Void = { _ in }
+    /// Whether a tap at either end is a tap on an arrow
+    var hasArrows = true
     /// How far the finger is from where it began. nil: no finger
     var shown: (CGFloat?) -> Void = { _ in }
 
@@ -132,7 +181,7 @@ final class CursorHandleTouchView: UIView {
         drag(to: point)
         let isTap = swipe?.direction == nil
         finish()
-        guard isTap else { return }
+        guard isTap, hasArrows else { return }
         if start.x < bounds.width / 3 {
             step(-1)
         } else if start.x > bounds.width * 2 / 3 {

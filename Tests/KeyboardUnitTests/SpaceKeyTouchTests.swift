@@ -46,4 +46,29 @@ final class SpaceKeyTouchTests: HostedKeyboardTestCase {
             XCTAssertEqual(proxy.before, before, "x=\(x)")
         }
     }
+
+    /// The row between the candidates and the keys: the keys keep their size, it is there while typing, and a tap on it does nothing
+    func testRow() async throws {
+        KeyboardSettings.cursorHandlePlace = .row
+        state.reloadSettings()
+        try await show()
+        let row = try XCTUnwrap(cursorHandle, "つまみがない")
+        XCTAssertEqual(row.convert(row.bounds, to: nil), CGRect(x: 0, y: 34, width: 390, height: 18))
+        proxy.reset(before: "abcdef")
+        row.press(at: CGPoint(x: 30, y: 9))
+        row.release(at: CGPoint(x: 30, y: 9))
+        XCTAssertEqual(proxy.before, "abcdef")
+        row.press(at: CGPoint(x: 300, y: 9))
+        row.release(at: CGPoint(x: 273, y: 70))
+        XCTAssertEqual([proxy.before, proxy.after], ["abc", "def"])
+
+        proxy.reset()
+        type("かんじ")
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(cursorHandle === row, "入力中に消えた")
+        row.press(at: CGPoint(x: 300, y: 9))
+        row.release(at: CGPoint(x: 293, y: 9))
+        XCTAssertEqual(state.targetText, "かん")
+        state.commitAsIs()
+    }
 }

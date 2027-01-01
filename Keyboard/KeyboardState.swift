@@ -118,8 +118,8 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
     /// Flick up on a QWERTY letter key for its uppercase letter (read from the app's settings)
     @Published private(set) var qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
-    /// The handle in the candidate strip that moves the cursor (read from the app's settings)
-    @Published private(set) var cursorHandle = KeyboardSettings.cursorHandle
+    /// Where the handle that moves the cursor is (read from the app's settings)
+    @Published private(set) var cursorHandlePlace = KeyboardSettings.cursorHandlePlace
     /// The symbols on the keys of the QWERTY numbers/symbols pages (read from the app's settings)
     @Published private(set) var symbolLayout = KeyboardSettings.symbolLayout
     /// The symbols on the flicks of the kana and QWERTY letter keys, chosen in the settings
@@ -385,14 +385,14 @@ final class KeyboardState: ObservableObject {
         if scale != keyHeightScale {
             keyHeightScale = scale
         }
+        if KeyboardSettings.cursorHandlePlace != cursorHandlePlace {
+            cursorHandlePlace = KeyboardSettings.cursorHandlePlace
+        }
         heightMayHaveChanged(from: height)
         reloadBoards()
         reloadLearningMode()
         if KeyboardSettings.qwertyFlickDigits != qwertyFlickDigits {
             qwertyFlickDigits = KeyboardSettings.qwertyFlickDigits
-        }
-        if KeyboardSettings.cursorHandle != cursorHandle {
-            cursorHandle = KeyboardSettings.cursorHandle
         }
         if KeyboardSettings.qwertyFlickUppercase != qwertyFlickUppercase {
             qwertyFlickUppercase = KeyboardSettings.qwertyFlickUppercase
@@ -827,11 +827,12 @@ final class KeyboardState: ObservableObject {
         heightMayHaveChanged(from: height)
     }
 
-    /// The keyboard's height with or without the syntax row and the QWERTY number row.
+    /// The keyboard's height with or without the cursor handle's row, the syntax row and the QWERTY number row.
     /// Held sideways, the keys are not made taller than standard
     var keyboardHeight: CGFloat {
         KeyboardView.height(
-            showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow, keyScale: isShort ? min(keyHeightScale, 1) : keyHeightScale
+            showsSyntaxRow: showsSyntaxRow, showsNumberRow: showsNumberRow, showsCursorRow: cursorHandlePlace == .row,
+            keyScale: isShort ? min(keyHeightScale, 1) : keyHeightScale
         )
     }
     /// Tells the keyboard's screen its new height (the controller sets its height constraint)
@@ -1499,8 +1500,9 @@ final class KeyboardState: ObservableObject {
     /// Keeps the handle (CursorHandle) on screen while a finger is on it, even if the cursor comes to a word with completions
     @Published var isDraggingCursor = false
 
+    /// Whether the handle is in the candidate strip now
     var showsCursorHandle: Bool {
-        isDraggingCursor || cursorHandle && barItems.isEmpty && !isComposing && pendingClipboard == nil
+        cursorHandlePlace == .candidates && (isDraggingCursor || barItems.isEmpty && !isComposing && pendingClipboard == nil)
     }
 
     func beginCursorDrag(from point: CGPoint) -> KeySwipe {

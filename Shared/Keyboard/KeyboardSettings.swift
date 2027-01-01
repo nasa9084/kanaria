@@ -16,7 +16,7 @@ enum KeyboardSettings {
             $outerAlignment, $qwertyOuterAlignmentIfSet, $outerWidth, $qwertyOuterWidthIfSet,
             $layouts, $qwertyNumberRow, $qwertyNumberRowWideOnly, $qwertyFlickDigits, $qwertyFlickUppercase,
             $symbolLayout, $flickSymbols, $flickSymbolHints, $functionKeyLayout,
-            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandle, $spaceSwipeMovesCursor, $cursorSwipeStep,
+            $flickDistance, $flickDistanceOverrides, $quickTapTime, $cursorHandlePlace, $spaceSwipeMovesCursor, $cursorSwipeStep,
             $chosenEngine, $zenzaiEnabled, $zenzaiModel,
             $learningMode, $pausedLearningMode, $halfWidthKatakana, $leavesOneTimeCodeFields, $restoresSearchText,
         ]
@@ -407,9 +407,27 @@ enum KeyboardSettings {
     @KeyboardSetting("quickTapTime", standard: QuickTap.defaultTime, range: QuickTap.range, step: QuickTap.step)
     static var quickTapTime: Double
 
-    /// The handle in the candidate strip that moves the cursor (CursorHandle)
-    @KeyboardSetting("cursorHandle", standard: true)
-    static var cursorHandle: Bool
+    /// Where the handle that moves the cursor is (CursorHandle, CursorRow)
+    enum CursorHandlePlace: String, CaseIterable, Identifiable {
+        case none
+        /// In the middle of the candidate strip, while there are no candidates
+        case candidates
+        /// In a thin row of its own between the candidates and the keys, always there. The keyboard grows by it
+        case row
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .none: "出さない"
+            case .candidates: "候補の欄"
+            case .row: "候補とキーの間"
+            }
+        }
+    }
+
+    @KeyboardSetting("cursorHandlePlace", standard: .candidates, choices: CursorHandlePlace.allCases)
+    static var cursorHandlePlace: CursorHandlePlace
 
     /// Swiping sideways on the space key moves the cursor (KeySwipe). Off unless turned on: nothing on the key shows it
     @KeyboardSetting("spaceSwipeMovesCursor")
