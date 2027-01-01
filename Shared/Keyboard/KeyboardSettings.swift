@@ -439,8 +439,6 @@ enum KeyboardSettings {
     enum CursorRowLook: String, CaseIterable, Identifiable {
         /// An upright bar between two arrows
         case arrows
-        /// Lines that go along with the finger, one for each character
-        case scale
         /// Dots that swell near the finger
         case dots
 
@@ -449,7 +447,6 @@ enum KeyboardSettings {
         var title: String {
             switch self {
             case .arrows: "矢印"
-            case .scale: "目盛り"
             case .dots: "点"
             }
         }
