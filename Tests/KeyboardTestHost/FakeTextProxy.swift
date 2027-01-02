@@ -37,6 +37,13 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         markedCaret = nil
     }
 
+    /// The app sets the field's text again, to the same: the composing text stays in it, confirmed
+    func rewriteByHostApp() {
+        before += marked
+        marked = ""
+        markedCaret = nil
+    }
+
     /// The text of a field that the user left
     struct Field {
         var before = "", after = "", marked = ""
@@ -58,6 +65,7 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
     /// The field moved to is connected. iOS deletes unconfirmed text it finds there, unless it was confirmed by then
     func enter(_ field: Field) {
         isBetweenFields = false
+        documentIdentifier = UUID()
         reset(before: field.before, after: field.after)
         if unmarksOnEntering { before += field.marked }
     }
@@ -73,8 +81,9 @@ final class FakeTextProxy: NSObject, UITextDocumentProxy, ObservableObject {
         markedCaret = min(max(position, 0), marked.count)
     }
 
+    /// As in iOS, the composing text is not part of the text around the cursor (only after tapInMarkedText)
     var documentContextBeforeInput: String? {
-        hidesContextDuringCompletion ? "" : before + String(marked.prefix(markedCaret ?? marked.count))
+        hidesContextDuringCompletion ? "" : before + String(marked.prefix(markedCaret ?? 0))
     }
     var documentContextAfterInput: String? {
         hidesContextDuringCompletion ? "" : String(marked.dropFirst(markedCaret ?? marked.count)) + after

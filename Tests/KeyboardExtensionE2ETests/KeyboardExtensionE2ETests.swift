@@ -734,6 +734,77 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
+/// Committing in the fields of CommitProbeFields (suite extension-e2e-commit): nothing of the reading stays behind.
+/// A page's text area and a field emptied by a button never left any. An app that sets the field's text again while the user is
+/// typing did: the reading stays in the field as ordinary text, and what was committed came after it
+final class KeyboardExtensionCommitE2ETests: KeyboardExtensionE2ETestCase {
+    private func field(_ name: String) -> XCUIElement {
+        !name.hasPrefix("probe-web") ? element(name)
+            : app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
+    private func wait(for text: String, in name: String, _ what: String) {
+        func value() -> String {
+            let field = field(name)
+            let value = (field.value as? String) ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        // Long enough for the field to be written again
+        Thread.sleep(forTimeInterval: 1.5)
+        let deadline = Date().addingTimeInterval(15)
+        while value() != text, Date() < deadline { Thread.sleep(forTimeInterval: 0.3) }
+        print("E2E-COMMIT \(name) \(what): 「\(value())」")
+        XCTAssertEqual(value(), text, "\(name) \(what)")
+    }
+
+    /// Type a word, commit a part of it, and then the rest
+    private func check(_ name: String) {
+        app.terminate()
+        app.launchArguments += ["-KanariaCommitFields"]
+        app.launch()
+        guard showKeyboardScreen(), field(name).waitForExistence(timeout: 30) else { return XCTFail("\(name)の欄がない") }
+        field(name).tap()
+        guard element("flick-か").waitForExistence(timeout: 40) else {
+            attachScreen(name)
+            return XCTFail("\(name)でキーが出ない")
+        }
+        ["か", "さ", "た", "な"].forEach { flick($0) }
+        wait(for: "かさたな", in: name, "打った")
+        element("cursor-left").tap()
+        Thread.sleep(forTimeInterval: 1)
+        let first = element("candidate-0").label
+        element("candidate-0").tap()
+        wait(for: first + "な", in: name, "一部を確定")
+        // One that is not the reading itself
+        guard let rest = candidate(where: { $0 != "な" }) else { return XCTFail("\(name) 残りの候補が出ない") }
+        let second = rest.label
+        rest.tap()
+        wait(for: first + second, in: name, "残りを確定")
+        flick("は")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == '確定'")).firstMatch.tap()
+        wait(for: first + second + "は", in: name, "ひらがなで確定")
+    }
+
+    /// Even when only this class is run, do the extension's first launch here
+    func test0WarmUpKeyboard() {
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
+    }
+
+    func testFieldWrittenAgain() { check("probe-rewrite-same") }
+    func testFieldEmptiedAndWrittenAgain() { check("probe-rewrite-emptied") }
+    func testWebPage() { check("probe-web") }
+
+    /// Sent without committing: the text does not come back
+    func testFieldEmptiedByAButton() {
+        check("probe-chat")
+        ["か", "さ", "た"].forEach { flick($0) }
+        element("probe-send").tap()
+        wait(for: "", in: "probe-chat", "確定せずに送信")
+        flick("な")
+        wait(for: "な", in: "probe-chat", "そのあと打った")
+    }
+}
+
 /// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
 /// iOS picks the next keyboard, so which one it is only goes to the log ("E2E-CODE" lines), and leaving Kanaria is checked.
 /// On the iOS 27.2 simulator (2026-12-26) it was mostly iOS's kana keyboard (its digits in a field for digits), but the emoji
