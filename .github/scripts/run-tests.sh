@@ -22,7 +22,7 @@ for name in "$@"; do
   case "$name" in
     ui) suites+=(keyboard-ui app-ui) ;;
     all) suites+=(unit keyboard-ui app-ui app-launch extension-e2e extension-e2e-switch) ;;
-    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-code | extension-e2e-switch | extension-e2e-lexicon) suites+=("$name") ;;
+    unit | smoke | keyboard-ui | app-ui | app-launch | extension-e2e | extension-e2e-touch | extension-e2e-flick | extension-e2e-dictionary | extension-e2e-cursor | extension-e2e-commit | extension-e2e-code | extension-e2e-switch | extension-e2e-lexicon) suites+=("$name") ;;
     KeyboardUITests/* | AppUITests/*)
       [[ "$name" =~ ^[A-Za-z]+/[A-Za-z]+$ ]] || { echo "クラスの名前が正しくない: $name" >&2; exit 2; }
       suites+=("$name") ;;
@@ -47,6 +47,7 @@ only_testing() {
     extension-e2e-flick) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionFlickE2ETests" ;;
     extension-e2e-dictionary) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionUserDictionaryE2ETests" ;;
     extension-e2e-cursor) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCursorE2ETests" ;;
+    extension-e2e-commit) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCommitE2ETests" ;;
     extension-e2e-code) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests" ;;
     extension-e2e-switch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionSwitchE2ETests" ;;
     extension-e2e-lexicon-seed) echo "-only-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests" ;;

@@ -734,6 +734,71 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
+/// Committing in fields that handle it in different ways (suite extension-e2e-commit): nothing of the reading stays behind
+final class KeyboardExtensionCommitE2ETests: KeyboardExtensionE2ETestCase {
+    private func field(_ name: String) -> XCUIElement {
+        name == "probe-chat" ? element(name)
+            : app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
+    private func value(_ name: String) -> String {
+        let field = field(name)
+        let value = (field.value as? String) ?? ""
+        return value == field.placeholderValue ? "" : value
+    }
+
+    private func check(_ name: String) {
+        app.terminate()
+        app.launchArguments = ["-whatsNewSeenVersion", "99", "-KanariaCommitFields"]
+        app.launch()
+        guard showKeyboardScreen(), field(name).waitForExistence(timeout: 30) else { return XCTFail("\(name)の欄がない") }
+        field(name).tap()
+        guard element("flick-か").waitForExistence(timeout: 40) else {
+            attachScreen(name)
+            return XCTFail("\(name)でキーが出ない")
+        }
+        func note(_ what: String) {
+            Thread.sleep(forTimeInterval: 1.5)
+            print("E2E-COMMIT \(name) \(what): 「\(value(name))」")
+        }
+        for round in 1...2 {
+            ["か", "さ", "た", "な"].forEach { flick($0) }
+            note("\(round)回目 打った")
+            element("cursor-left").tap()
+            Thread.sleep(forTimeInterval: 1)
+            print("E2E-COMMIT 候補 \(element("candidate-0").label)")
+            element("candidate-0").tap()
+            note("\(round)回目 一部を確定")
+            flick("は")
+            note("\(round)回目 続けて打った")
+            print("E2E-COMMIT 候補 \(element("candidate-0").label)")
+            element("candidate-0").tap()
+            note("\(round)回目 残りを確定")
+            ["か", "さ"].forEach { flick($0) }
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == '確定'")).firstMatch.tap()
+            note("\(round)回目 ひらがなで確定")
+        }
+        if name == "probe-chat" {
+            ["か", "さ", "た"].forEach { flick($0) }
+            element("probe-send").tap()
+            note("確定せずに送信")
+            flick("な")
+            note("そのあと打った")
+            element("candidate-0").tap()
+            note("そのあと確定")
+        }
+    }
+
+    func test0WarmUpKeyboard() {
+        XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
+    }
+
+    func testChat() { check("probe-chat") }
+    func testWebPlain() { check("probe-web-plain") }
+    func testWebWritten() { check("probe-web-written") }
+    func testWebEditable() { check("probe-web-editable") }
+}
+
 /// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
 /// iOS picks the next keyboard, so which one it is only goes to the log ("E2E-CODE" lines), and leaving Kanaria is checked.
 /// On the iOS 27.2 simulator (2026-12-26) it was mostly iOS's kana keyboard (its digits in a field for digits), but the emoji

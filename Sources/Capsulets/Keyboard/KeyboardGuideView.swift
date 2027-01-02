@@ -78,6 +78,9 @@ struct KeyboardGuideView: View {
                     if FieldProbe.showsSwitchingFields {
                         SwitchingProbeFields()
                     }
+                    if FieldProbe.showsCommitFields {
+                        CommitProbeFields()
+                    }
                     if FieldProbe.showsSearchField {
                         EmptyingProbeField()
                             .frame(height: 30)
@@ -429,6 +432,9 @@ enum FieldProbe {
     /// `-KanariaSearchField`: also show a search field that empties itself once while the user is typing
     static var showsSearchField: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaSearchField") }
 
+    /// `-KanariaCommitFields`: also show fields that handle a commit in different ways (of web pages, and of a chat app)
+    static var showsCommitFields: Bool { ProcessInfo.processInfo.arguments.contains("-KanariaCommitFields") }
+
     static func log(_ message: String) {
         KeyboardLog.add(.conversion, "FIELD \(message)")
     }
@@ -504,6 +510,63 @@ struct EmptyingProbeField: UIViewRepresentable {
                 FieldProbe.log("検索: アプリが空にした")
             }
         }
+    }
+}
+
+/// Fields to commit text in: a web page's text area, one the page writes back into, an editable element,
+/// and an app's field that a button empties, as in a chat
+struct CommitProbeFields: View {
+    @State private var message = ""
+
+    var body: some View {
+        HStack {
+            TextField("メッセージ", text: $message, axis: .vertical)
+                .accessibilityIdentifier("probe-chat")
+                .onChange(of: message) { _, new in FieldProbe.log("チャット: 変わった（\(new.count)文字）") }
+            Button("送信") { message = "" }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("probe-send")
+        }
+        WebProbe()
+            .frame(height: 130)
+    }
+
+    private struct WebProbe: UIViewRepresentable {
+        final class Coordinator: NSObject, WKScriptMessageHandler {
+            func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+                FieldProbe.log("Web: \(message.body)")
+            }
+        }
+
+        func makeCoordinator() -> Coordinator { Coordinator() }
+
+        func makeUIView(context: Context) -> WKWebView {
+            let configuration = WKWebViewConfiguration()
+            configuration.userContentController.add(context.coordinator, name: "probe")
+            let view = WKWebView(frame: .zero, configuration: configuration)
+            view.loadHTMLString(
+                """
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <style>textarea, div { font-size: 17px; width: 280px; height: 28px; display: block; margin: 4px; border: 1px solid }</style>
+                <textarea aria-label="probe-web-plain"></textarea>
+                <textarea aria-label="probe-web-written" id="written"></textarea>
+                <div aria-label="probe-web-editable" role="textbox" contenteditable="true"></div>
+                <script>
+                const length = e => (e.value ?? e.textContent).length
+                for (const type of ["compositionstart", "compositionupdate", "compositionend", "input"]) {
+                  document.addEventListener(type, e => webkit.messageHandlers.probe.postMessage(
+                    `${e.target.getAttribute("aria-label")} ${type} ${e.inputType ?? ""} ${length(e.target)}文字、渡された${(e.data ?? "").length}文字`))
+                }
+                // Writes the text back a little later, as pages do that keep it themselves
+                written.addEventListener("input", e => { const v = written.value; setTimeout(() => { written.value = v }, 0) })
+                </script>
+                """,
+                baseURL: nil
+            )
+            return view
+        }
+
+        func updateUIView(_ view: WKWebView, context: Context) {}
     }
 }
 

@@ -1731,6 +1731,7 @@ final class KeyboardState: ObservableObject {
     #if DEBUG
     /// Debug builds only (the E2E tests read these lines): what iOS reports about the field at this moment, lengths only
     func probeField(_ when: String) {
+        KeyboardLog.add(.conversion, "PROBE2 \(when): 欄 \(proxy?.documentIdentifier.uuidString.prefix(4) ?? "nil")、入力中 \(isComposing)、同じ欄 \(proxy?.documentIdentifier == compositionField)、前\(proxy?.documentContextBeforeInput.map { String($0.count) } ?? "nil")、hasText \(proxy?.hasText ?? false)")
         guard isComposing else { return }
         let before = proxy?.documentContextBeforeInput
         let after = proxy?.documentContextAfterInput
@@ -1850,7 +1851,13 @@ final class KeyboardState: ObservableObject {
     /// the commit is deferred, the committed text disappears, and the remainder gets committed instead.
     /// insertText replaces the unconfirmed text and commits it, so use that
     private func commitMarkedText(as text: String) {
+        #if DEBUG
+        probeField("確定の前")
+        #endif
         proxy?.insertText(text)
+        #if DEBUG
+        probeField("確定の後")
+        #endif
     }
 
     private func finishComposition() {
