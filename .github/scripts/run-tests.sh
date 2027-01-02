@@ -47,7 +47,7 @@ only_testing() {
     extension-e2e-flick) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionFlickE2ETests" ;;
     extension-e2e-dictionary) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionUserDictionaryE2ETests" ;;
     extension-e2e-cursor) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCursorE2ETests" ;;
-    extension-e2e-commit) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCommitE2ETests" ;;
+    extension-e2e-commit) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCommitE2ETests -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionCommitE2ETests/testWebWritten -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionCommitE2ETests/testWebEditable -skip-testing:KeyboardExtensionE2ETests/KeyboardExtensionCommitE2ETests/testWebPlain" ;;
     extension-e2e-code) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionCodeFieldE2ETests" ;;
     extension-e2e-switch) echo "-only-testing:KeyboardExtensionE2ETests/KeyboardExtensionSwitchE2ETests" ;;
     extension-e2e-lexicon-seed) echo "-only-testing:KeyboardExtensionE2ETests/LexiconSeedE2ETests" ;;

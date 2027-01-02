@@ -527,8 +527,47 @@ struct CommitProbeFields: View {
                 .buttonStyle(.borderless)
                 .accessibilityIdentifier("probe-send")
         }
+        ForEach(RewritingField.Way.allCases, id: \.self) { way in
+            RewritingField(way: way).frame(height: 30)
+        }
         WebProbe()
             .frame(height: 130)
+    }
+
+    /// An app that sets the field's text again (to the same) while the user is typing: nothing is unconfirmed afterwards
+    private struct RewritingField: UIViewRepresentable {
+        enum Way: String, CaseIterable { case same, emptied }
+        let way: Way
+
+        func makeUIView(context: Context) -> Field {
+            let field = Field()
+            field.way = way
+            field.font = .preferredFont(forTextStyle: .body)
+            field.accessibilityIdentifier = "probe-rewrite-\(way.rawValue)"
+            field.delegate = field
+            return field
+        }
+
+        func updateUIView(_ field: Field, context: Context) {}
+
+        final class Field: UITextView, UITextViewDelegate {
+            var way = Way.same
+            private var rewritten = 0
+
+            func textViewDidChange(_ view: UITextView) {
+                let marked = markedTextRange.map { offset(from: $0.start, to: $0.end) } ?? 0
+                FieldProbe.log("書き直す欄（\(way.rawValue)）: 変わった（\(text.count)文字、未確定\(marked)文字）")
+                // While the first word is typed, and after a part of it was committed
+                guard (rewritten == 0 && marked == 3) || (rewritten == 1 && marked == 1 && text.count > 1) else { return }
+                rewritten += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    let text = self.text
+                    if self.way == .emptied { self.text = "" }
+                    self.text = text
+                    FieldProbe.log("書き直す欄（\(self.way.rawValue)）: アプリが書き直した")
+                }
+            }
+        }
     }
 
     private struct WebProbe: UIViewRepresentable {

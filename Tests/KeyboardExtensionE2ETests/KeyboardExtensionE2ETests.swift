@@ -737,7 +737,7 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
 /// Committing in fields that handle it in different ways (suite extension-e2e-commit): nothing of the reading stays behind
 final class KeyboardExtensionCommitE2ETests: KeyboardExtensionE2ETestCase {
     private func field(_ name: String) -> XCUIElement {
-        name == "probe-chat" ? element(name)
+        !name.hasPrefix("probe-web") ? element(name)
             : app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
@@ -794,6 +794,8 @@ final class KeyboardExtensionCommitE2ETests: KeyboardExtensionE2ETestCase {
     }
 
     func testChat() { check("probe-chat") }
+    func testRewriteSame() { check("probe-rewrite-same") }
+    func testRewriteEmptied() { check("probe-rewrite-emptied") }
     func testWebPlain() { check("probe-web-plain") }
     func testWebWritten() { check("probe-web-written") }
     func testWebEditable() { check("probe-web-editable") }
