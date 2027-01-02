@@ -306,7 +306,11 @@ final class KeyboardState: ObservableObject {
     private var contextBeforeComposition = ""
 
     private func noteCompositionStart() {
-        if !isComposing { compositionField = proxy?.documentIdentifier }
+        if !isComposing {
+            compositionField = proxy?.documentIdentifier
+            textBeforeComposition = proxy?.documentContextBeforeInput ?? ""
+            mayResumeComposition = true
+        }
         guard Self.conversionObserver != nil, !isComposing else { return }
         compositionNumber += 1
         contextBeforeComposition = proxy?.documentContextBeforeInput ?? ""
@@ -1465,7 +1469,7 @@ final class KeyboardState: ObservableObject {
     private func showSelectedCandidate() {
         guard let index = selectedCandidate, candidates.indices.contains(index) else { return }
         let text: String = candidates[index].text + composing.text.dropFirst(candidates[index].coveredCount)
-        proxy?.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
+        showMarkedText(text)
     }
 
     /// While composing it is "commit", otherwise a newline
@@ -1663,6 +1667,7 @@ final class KeyboardState: ObservableObject {
     /// (or the field still looked non-empty when it did), discard the composing text now.
     /// Otherwise the next key would put the old composing text back into the field together with the new character
     private func reconcileCompositionWithField() {
+        resumeDiscardedComposition()
         guard isComposing else { return }
         #if DEBUG
         probeField("キー")
@@ -1731,7 +1736,6 @@ final class KeyboardState: ObservableObject {
     #if DEBUG
     /// Debug builds only (the E2E tests read these lines): what iOS reports about the field at this moment, lengths only
     func probeField(_ when: String) {
-        KeyboardLog.add(.conversion, "PROBE2 \(when): 欄 \(proxy?.documentIdentifier.uuidString.prefix(4) ?? "nil")、入力中 \(isComposing)、同じ欄 \(proxy?.documentIdentifier == compositionField)、前\(proxy?.documentContextBeforeInput.map { String($0.count) } ?? "nil")、hasText \(proxy?.hasText ?? false)")
         guard isComposing else { return }
         let before = proxy?.documentContextBeforeInput
         let after = proxy?.documentContextAfterInput
@@ -1819,6 +1823,7 @@ final class KeyboardState: ObservableObject {
     /// The keyboard is closing: commit what is being typed as hiragana. But not text that the app just took out of the field
     /// (a search field emptied by leaving it)
     func keyboardWillClose() {
+        discardedComposition = nil
         if isComposing, searchTextRestoration.isWaiting {
             discardComposition(observeField(), note: "（キーボードが閉じる）")
         } else {
@@ -1827,10 +1832,75 @@ final class KeyboardState: ObservableObject {
     }
 
     private func discardComposition(_ observation: ExternalTextChange.Observation, note: String) {
-        KeyboardLog.add("入力欄の変化: \(observation.summary) → 入力欄が空にされたので、入力中の文字を破棄\(note)")
+        let isSameField = compositionField != nil && proxy?.documentIdentifier == compositionField
+        KeyboardLog.add(
+            "入力欄の変化: \(observation.summary)、欄は\(isSameField ? "同じ" : "別") → 入力欄が空にされたので、入力中の文字を破棄\(note)"
+        )
+        let discarded = DiscardedComposition(
+            composing: composing, letterInput: letterInput, shownText: shownText, textBefore: textBeforeComposition
+        )
         finishComposition()
         confirmTextLeftInField()
         resetCompletion()
+        guard isSameField, mayResumeComposition else { return }
+        discardedComposition = discarded
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.resumeDiscardedComposition()
+        }
+    }
+
+    // MARK: - Composing text that the app confirmed
+
+    // An app that sets the field's text again while the user is typing leaves the composing text in it as ordinary text.
+    // The next thing shown or committed would then come after that text instead of replacing it, so delete it first
+
+    /// The unconfirmed text last put into the field
+    private var shownText = ""
+    /// The text before the composing text
+    private var textBeforeComposition = ""
+
+    private static func field(_ before: String, endsWith shownText: String, after textBefore: String) -> Bool {
+        // iOS gives only the text near the cursor, and not always from the same place
+        !shownText.isEmpty && before.hasSuffix(textBefore.suffix(10) + shownText)
+    }
+
+    /// Delete the composing text if it is in the field as ordinary text. Unconfirmed text is not part of the text before the cursor
+    private func takeBackConfirmedText() {
+        guard isComposing, let proxy,
+              Self.field(proxy.documentContextBeforeInput ?? "", endsWith: shownText, after: textBeforeComposition)
+        else { return }
+        KeyboardLog.add("入力中の文字（\(shownText.count)文字）がアプリ側で確定されていたので、置き換える")
+        for _ in shownText { proxy.deleteBackward() }
+        shownText = ""
+    }
+
+    /// Discarded because the field looked empty
+    private struct DiscardedComposition {
+        let composing: ComposingBuffer
+        let letterInput: (any LetterInput)?
+        let shownText: String
+        let textBefore: String
+    }
+
+    private var discardedComposition: DiscardedComposition?
+    /// Only once in a composition, or an app that empties the field at every change would have us put the text back forever
+    private var mayResumeComposition = false
+
+    /// The field was only empty for a moment, and the text is back in it, confirmed: go on composing it
+    private func resumeDiscardedComposition() {
+        guard let discarded = discardedComposition else { return }
+        discardedComposition = nil
+        guard !isComposing, let proxy, proxy.documentIdentifier == compositionField,
+              Self.field(proxy.documentContextBeforeInput ?? "", endsWith: discarded.shownText, after: discarded.textBefore)
+        else { return }
+        KeyboardLog.add("空にされた入力欄に入力中の文字（\(discarded.shownText.count)文字）が戻ったので、入力を続ける")
+        mayResumeComposition = false
+        composing = discarded.composing
+        letterInput = discarded.letterInput
+        shownText = discarded.shownText
+        textBeforeComposition = discarded.textBefore
+        isComposing = true
+        refresh()
     }
 
     /// Commit as hiragana without converting (a candidate selected beside the keys is committed as shown)
@@ -1851,18 +1921,16 @@ final class KeyboardState: ObservableObject {
     /// the commit is deferred, the committed text disappears, and the remainder gets committed instead.
     /// insertText replaces the unconfirmed text and commits it, so use that
     private func commitMarkedText(as text: String) {
-        #if DEBUG
-        probeField("確定の前")
-        #endif
+        takeBackConfirmedText()
         proxy?.insertText(text)
-        #if DEBUG
-        probeField("確定の後")
-        #endif
+        shownText = ""
+        textBeforeComposition += text
     }
 
     private func finishComposition() {
         cancelCandidateRequests()
         searchTextRestoration.reset()
+        shownText = ""
         composing = ComposingBuffer()
         letterInput?.reset()
         candidates = []
@@ -1885,7 +1953,7 @@ final class KeyboardState: ObservableObject {
         // Show the range to convert as selected (when the range is the whole text, just put the cursor at the end)
         let targetLength = target.utf16.count
         let isWhole = composing.isAtEnd
-        proxy?.setMarkedText(
+        showMarkedText(
             text,
             selectedRange: isWhole
                 ? NSRange(location: text.utf16.count, length: 0)
@@ -1994,8 +2062,11 @@ final class KeyboardState: ObservableObject {
         candidateRequests.request(requestedGeneration)
     }
 
-    private func showMarkedText(_ text: String) {
-        proxy?.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
+    /// selectedRange: nil puts the cursor at the end
+    private func showMarkedText(_ text: String, selectedRange: NSRange? = nil) {
+        takeBackConfirmedText()
+        proxy?.setMarkedText(text, selectedRange: selectedRange ?? NSRange(location: text.utf16.count, length: 0))
+        shownText = text
     }
 }
 

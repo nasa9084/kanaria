@@ -734,22 +734,33 @@ final class KeyboardExtensionCursorE2ETests: KeyboardExtensionE2ETestCase {
     }
 }
 
-/// Committing in fields that handle it in different ways (suite extension-e2e-commit): nothing of the reading stays behind
+/// Committing in the fields of CommitProbeFields (suite extension-e2e-commit): nothing of the reading stays behind.
+/// A page's text area and a field emptied by a button never left any. An app that sets the field's text again while the user is
+/// typing did: the reading stays in the field as ordinary text, and what was committed came after it
 final class KeyboardExtensionCommitE2ETests: KeyboardExtensionE2ETestCase {
     private func field(_ name: String) -> XCUIElement {
         !name.hasPrefix("probe-web") ? element(name)
             : app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
-    private func value(_ name: String) -> String {
-        let field = field(name)
-        let value = (field.value as? String) ?? ""
-        return value == field.placeholderValue ? "" : value
+    private func wait(for text: String, in name: String, _ what: String) {
+        func value() -> String {
+            let field = field(name)
+            let value = (field.value as? String) ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        // Long enough for the field to be written again
+        Thread.sleep(forTimeInterval: 1.5)
+        let deadline = Date().addingTimeInterval(15)
+        while value() != text, Date() < deadline { Thread.sleep(forTimeInterval: 0.3) }
+        print("E2E-COMMIT \(name) \(what): 「\(value())」")
+        XCTAssertEqual(value(), text, "\(name) \(what)")
     }
 
+    /// Type a word, commit a part of it, and then the rest
     private func check(_ name: String) {
         app.terminate()
-        app.launchArguments = ["-whatsNewSeenVersion", "99", "-KanariaCommitFields"]
+        app.launchArguments += ["-KanariaCommitFields"]
         app.launch()
         guard showKeyboardScreen(), field(name).waitForExistence(timeout: 30) else { return XCTFail("\(name)の欄がない") }
         field(name).tap()
@@ -757,48 +768,41 @@ final class KeyboardExtensionCommitE2ETests: KeyboardExtensionE2ETestCase {
             attachScreen(name)
             return XCTFail("\(name)でキーが出ない")
         }
-        func note(_ what: String) {
-            Thread.sleep(forTimeInterval: 1.5)
-            print("E2E-COMMIT \(name) \(what): 「\(value(name))」")
-        }
-        for round in 1...2 {
-            ["か", "さ", "た", "な"].forEach { flick($0) }
-            note("\(round)回目 打った")
-            element("cursor-left").tap()
-            Thread.sleep(forTimeInterval: 1)
-            print("E2E-COMMIT 候補 \(element("candidate-0").label)")
-            element("candidate-0").tap()
-            note("\(round)回目 一部を確定")
-            flick("は")
-            note("\(round)回目 続けて打った")
-            print("E2E-COMMIT 候補 \(element("candidate-0").label)")
-            element("candidate-0").tap()
-            note("\(round)回目 残りを確定")
-            ["か", "さ"].forEach { flick($0) }
-            app.descendants(matching: .any).matching(NSPredicate(format: "label == '確定'")).firstMatch.tap()
-            note("\(round)回目 ひらがなで確定")
-        }
-        if name == "probe-chat" {
-            ["か", "さ", "た"].forEach { flick($0) }
-            element("probe-send").tap()
-            note("確定せずに送信")
-            flick("な")
-            note("そのあと打った")
-            element("candidate-0").tap()
-            note("そのあと確定")
-        }
+        ["か", "さ", "た", "な"].forEach { flick($0) }
+        wait(for: "かさたな", in: name, "打った")
+        element("cursor-left").tap()
+        Thread.sleep(forTimeInterval: 1)
+        let first = element("candidate-0").label
+        element("candidate-0").tap()
+        wait(for: first + "な", in: name, "一部を確定")
+        // One that is not the reading itself
+        guard let rest = candidate(where: { $0 != "な" }) else { return XCTFail("\(name) 残りの候補が出ない") }
+        let second = rest.label
+        rest.tap()
+        wait(for: first + second, in: name, "残りを確定")
+        flick("は")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == '確定'")).firstMatch.tap()
+        wait(for: first + second + "は", in: name, "ひらがなで確定")
     }
 
+    /// Even when only this class is run, do the extension's first launch here
     func test0WarmUpKeyboard() {
         XCTAssertTrue(openOurKeyboard(), "Kanaria のキーボードが出ない")
     }
 
-    func testChat() { check("probe-chat") }
-    func testRewriteSame() { check("probe-rewrite-same") }
-    func testRewriteEmptied() { check("probe-rewrite-emptied") }
-    func testWebPlain() { check("probe-web-plain") }
-    func testWebWritten() { check("probe-web-written") }
-    func testWebEditable() { check("probe-web-editable") }
+    func testFieldWrittenAgain() { check("probe-rewrite-same") }
+    func testFieldEmptiedAndWrittenAgain() { check("probe-rewrite-emptied") }
+    func testWebPage() { check("probe-web") }
+
+    /// Sent without committing: the text does not come back
+    func testFieldEmptiedByAButton() {
+        check("probe-chat")
+        ["か", "さ", "た"].forEach { flick($0) }
+        element("probe-send").tap()
+        wait(for: "", in: "probe-chat", "確定せずに送信")
+        flick("な")
+        wait(for: "な", in: "probe-chat", "そのあと打った")
+    }
 }
 
 /// Leaving the fields for one-time codes for the next keyboard (suite extension-e2e-code).
