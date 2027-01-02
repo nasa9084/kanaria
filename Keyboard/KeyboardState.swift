@@ -307,10 +307,10 @@ final class KeyboardState: ObservableObject {
 
     private func noteCompositionStart() {
         if !isComposing {
-            compositionField = proxy?.documentIdentifier
+            compositionField = fieldIdentifier
             textBeforeComposition = proxy?.documentContextBeforeInput ?? ""
-            mayResumeComposition = true
         }
+        mayResumeComposition = true
         guard Self.conversionObserver != nil, !isComposing else { return }
         compositionNumber += 1
         contextBeforeComposition = proxy?.documentContextBeforeInput ?? ""
@@ -1778,9 +1778,20 @@ final class KeyboardState: ObservableObject {
     /// The field the composition started in. iOS gives a new identifier each time a field is entered
     private var compositionField: UUID?
 
+    private var isInCompositionField: Bool { compositionField != nil && fieldIdentifier == compositionField }
+
+    /// proxy.documentIdentifier. Just after the keyboard appeared iOS can still have none, although it is declared to be there,
+    /// and reading it from Swift then crashes (seen in the extension E2E tests)
+    private var fieldIdentifier: UUID? {
+        #if canImport(ObjectiveC)
+        (proxy as? NSObject)?.perform(#selector(getter: UITextDocumentProxy.documentIdentifier))?.takeUnretainedValue() as? UUID
+        #else
+        proxy?.documentIdentifier
+        #endif
+    }
+
     private var mayRestoreSearchText: Bool {
-        KeyboardSettings.restoresSearchText && proxy?.keyboardType == .webSearch && compositionField != nil
-            && proxy?.documentIdentifier == compositionField
+        KeyboardSettings.restoresSearchText && proxy?.keyboardType == .webSearch && isInCompositionField
     }
 
     /// The field is empty although there is composing text: discard the text, or in a search field put it back once
@@ -1832,7 +1843,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func discardComposition(_ observation: ExternalTextChange.Observation, note: String) {
-        let isSameField = compositionField != nil && proxy?.documentIdentifier == compositionField
+        let isSameField = isInCompositionField
         KeyboardLog.add(
             "入力欄の変化: \(observation.summary)、欄は\(isSameField ? "同じ" : "別") → 入力欄が空にされたので、入力中の文字を破棄\(note)"
         )
@@ -1883,14 +1894,14 @@ final class KeyboardState: ObservableObject {
     }
 
     private var discardedComposition: DiscardedComposition?
-    /// Only once in a composition, or an app that empties the field at every change would have us put the text back forever
+    /// Only once after a key or a commit, or an app that empties the field at every change would have us put the text back forever
     private var mayResumeComposition = false
 
     /// The field was only empty for a moment, and the text is back in it, confirmed: go on composing it
     private func resumeDiscardedComposition() {
         guard let discarded = discardedComposition else { return }
         discardedComposition = nil
-        guard !isComposing, let proxy, proxy.documentIdentifier == compositionField,
+        guard !isComposing, let proxy, isInCompositionField,
               Self.field(proxy.documentContextBeforeInput ?? "", endsWith: discarded.shownText, after: discarded.textBefore)
         else { return }
         KeyboardLog.add("空にされた入力欄に入力中の文字（\(discarded.shownText.count)文字）が戻ったので、入力を続ける")
@@ -1925,6 +1936,7 @@ final class KeyboardState: ObservableObject {
         proxy?.insertText(text)
         shownText = ""
         textBeforeComposition += text
+        mayResumeComposition = true
     }
 
     private func finishComposition() {
