@@ -1581,6 +1581,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func choose(_ index: Int) {
+        letGoOfConfirmedTextIfLeft()
         guard candidates.indices.contains(index) else { return }
         var candidate = candidates[index]
         var index = index
@@ -1632,6 +1633,8 @@ final class KeyboardState: ObservableObject {
             if proxy?.hasText != true { confirmTextLeftInField() }
             return
         }
+        letGoOfConfirmedTextIfLeft()
+        guard isComposing else { return }
         let observation = observeField()
         switch ExternalTextChange.decide(observation) {
         case .keep:
@@ -1668,6 +1671,7 @@ final class KeyboardState: ObservableObject {
     /// Otherwise the next key would put the old composing text back into the field together with the new character
     private func reconcileCompositionWithField() {
         resumeDiscardedComposition()
+        letGoOfConfirmedTextIfLeft()
         guard isComposing else { return }
         #if DEBUG
         probeField("キー")
@@ -1883,6 +1887,19 @@ final class KeyboardState: ObservableObject {
         KeyboardLog.add("入力中の文字（\(shownText.count)文字）がアプリ側で確定されていたので、置き換える")
         for _ in shownText { proxy.deleteBackward() }
         shownText = ""
+        resumedOverConfirmedText = false
+    }
+
+    /// The composition goes on over ordinary text in the field (resumeDiscardedComposition), and nothing was shown since
+    private var resumedOverConfirmedText = false
+
+    /// The user moved the cursor away from that text, or it was changed: it is no longer being composed, and stays as it is
+    private func letGoOfConfirmedTextIfLeft() {
+        guard resumedOverConfirmedText, isComposing, ExternalTextChange.decide(observeField()) == .keep,
+              !Self.field(proxy?.documentContextBeforeInput ?? "", endsWith: shownText, after: textBeforeComposition)
+        else { return }
+        KeyboardLog.add("続けていた入力中の文字（\(shownText.count)文字）からカーソルが離れたので、そのまま残す")
+        finishComposition()
     }
 
     /// Discarded because the field looked empty
@@ -1906,17 +1923,20 @@ final class KeyboardState: ObservableObject {
         else { return }
         KeyboardLog.add("空にされた入力欄に入力中の文字（\(discarded.shownText.count)文字）が戻ったので、入力を続ける")
         mayResumeComposition = false
+        // The text is left as it is until the next key or commit replaces it. Shown as unconfirmed again right away,
+        // iOS sometimes deleted it about 0.1 seconds later (seen in the extension E2E tests)
+        resumedOverConfirmedText = true
         composing = discarded.composing
         letterInput = discarded.letterInput
         shownText = discarded.shownText
         textBeforeComposition = discarded.textBefore
-        isComposing = true
-        refresh()
+        refresh(showing: false)
     }
 
     /// Commit as hiragana without converting (a candidate selected beside the keys is committed as shown)
     func commitAsIs() {
         commitSelectionBesideKeys()
+        letGoOfConfirmedTextIfLeft()
         guard isComposing else { return }
         letterInput?.finish(in: &composing)
         commitMarkedText(as: composing.text)
@@ -1943,6 +1963,7 @@ final class KeyboardState: ObservableObject {
         cancelCandidateRequests()
         searchTextRestoration.reset()
         shownText = ""
+        resumedOverConfirmedText = false
         composing = ComposingBuffer()
         letterInput?.reset()
         candidates = []
@@ -1958,19 +1979,22 @@ final class KeyboardState: ObservableObject {
 
     /// Show the composing text again with an underline (unconfirmed) and fetch the candidates again
     /// Only the part from the start to the cursor is converted. Moving the cursor with the arrow keys changes to the candidates for that range
-    private func refresh() {
+    /// showing: false leaves the field alone
+    private func refresh(showing: Bool = true) {
         isComposing = true
         let text = composing.text
         let target = composing.textToConvert
         // Show the range to convert as selected (when the range is the whole text, just put the cursor at the end)
         let targetLength = target.utf16.count
         let isWhole = composing.isAtEnd
-        showMarkedText(
-            text,
-            selectedRange: isWhole
-                ? NSRange(location: text.utf16.count, length: 0)
-                : NSRange(location: 0, length: composing.isAtStart ? 0 : targetLength)
-        )
+        if showing {
+            showMarkedText(
+                text,
+                selectedRange: isWhole
+                    ? NSRange(location: text.utf16.count, length: 0)
+                    : NSRange(location: 0, length: composing.isAtStart ? 0 : targetLength)
+            )
+        }
         composingText = text
         targetText = target
         // While the range is being shrunk, do not show prediction candidates.

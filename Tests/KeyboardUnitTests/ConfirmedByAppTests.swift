@@ -46,11 +46,30 @@ final class ConfirmedByAppTests: KeyboardStateTestCase {
             if waits {
                 try? await Task.sleep(nanoseconds: 400_000_000)
                 XCTAssertTrue(state.isComposing)
+                // Not shown as unconfirmed before the next key: iOS would sometimes delete it
+                XCTAssertEqual(proxy.committed, "あい")
             }
             type("う")
             XCTAssertEqual(proxy.marked, "あいう")
             XCTAssertEqual(proxy.committed, "")
             state.commitAsIs()
         }
+    }
+
+    /// After that, the user moves the cursor away from the text: it stays, and the next key starts anew
+    func testTextLeftAfterGoingOnStaysAsItIs() async {
+        proxy.reset()
+        type("あい")
+        proxy.clearByHostApp()
+        state.handleExternalTextChange()
+        proxy.insertText("あい")
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        XCTAssertTrue(state.isComposing)
+        proxy.adjustTextPosition(byCharacterOffset: -2)
+        type("う")
+        XCTAssertEqual(proxy.marked, "う")
+        XCTAssertEqual(proxy.after, "あい")
+        state.commitAsIs()
+        XCTAssertEqual(proxy.committed, "うあい")
     }
 }
